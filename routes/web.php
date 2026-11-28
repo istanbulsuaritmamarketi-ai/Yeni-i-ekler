@@ -183,8 +183,22 @@ Route::middleware('auth')->group(function () {
         Route::match(['get', 'post'], 'orders/toplu-yazdir', [OrderController::class, 'bulkPrint'])->name('orders.bulkPrint');
         Route::get('orders/export/excel', [OrderController::class, 'exportExcel'])->name('orders.export');
         Route::get('orders/{order}/print', [OrderController::class, 'print'])->name('orders.print');
+        Route::get('orders/{order}/print-a4', [OrderController::class, 'printA4'])->name('orders.printA4');
         Route::post('orders/{order}/upload-photo', [OrderController::class, 'uploadPhoto'])->name('orders.uploadPhoto');
         Route::resource('orders', OrderController::class);
+
+        // 🌸 Özel Gün Toplu Fiyatlandırma & Snapshot Rollback Motoru
+        Route::get('prices', [App\Http\Controllers\Admin\BatchPriceController::class, 'index'])->name('prices.index');
+        Route::post('prices', [App\Http\Controllers\Admin\BatchPriceController::class, 'store'])->name('prices.store');
+        Route::post('prices/{snapshot}/rollback', [App\Http\Controllers\Admin\BatchPriceController::class, 'rollback'])->name('prices.rollback');
+
+        // 🌸 Teslimat Saat Dilimleri Motoru
+        Route::patch('slots/{slot}/toggle', [App\Http\Controllers\Admin\DeliveryTimeSlotController::class, 'toggle'])->name('slots.toggle');
+        Route::resource('slots', App\Http\Controllers\Admin\DeliveryTimeSlotController::class);
+
+        // 🌸 Modül Aç / Kapa (Feature Flags)
+        Route::get('feature-flags', [App\Http\Controllers\Admin\FeatureFlagController::class, 'index'])->name('feature-flags.index');
+        Route::post('feature-flags/{flag}/toggle', [App\Http\Controllers\Admin\FeatureFlagController::class, 'toggle'])->name('feature-flags.toggle');
 
         // 🌸 Çiçekçi Mobil Atölye & Hızlı Kamera Uygulaması
         Route::get('atolye/canli-kontrol', [WorkshopController::class, 'checkNewOrders'])->name('workshop.checkNewOrders');

@@ -142,6 +142,17 @@ class OrderController extends Controller
     }
 
     /**
+     * 🌸 Çiçekçilik Özel: 4'lü Perforajlı A4 İrsaliye, Reçete ve Katlanabilir Zarf Kart Notu Baskısı
+     */
+    public function printA4(Order $order)
+    {
+        $order->load(['items.product', 'region']);
+        $settings = Setting::all()->pluck('value', 'key')->toArray();
+
+        return view('admin.orders.print_a4', compact('order', 'settings'));
+    }
+
+    /**
      * Seçilen Siparişleri 4'lü Perforajlı A4 Kağıdına Toplu Yazdır
      */
     public function bulkPrint(Request $request)

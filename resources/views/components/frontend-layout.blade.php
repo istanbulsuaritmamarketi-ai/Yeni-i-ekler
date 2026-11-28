@@ -7,15 +7,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
     <meta name="HandheldFriendly" content="true">
     <meta name="MobileOptimized" content="width">
-    <meta name="theme-color" content="#1d4ed8">
+    <meta name="theme-color" content="#ab1c52">
     <meta name="format-detection" content="telephone=no">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     @php
-        $pageTitle = $title ?? ($siteSettings['site_title'] ?? 'Tazecicekler.com — Aynı Gün Taze Çiçek & Hediye Siparişi');
-        $pageDescription = $description ?? ($siteSettings['site_slogan'] ?? 'Türkiye genelinde 81 ilde aynı gün hızlı teslimat, fotoğraflı buket onayı, taze ithal çiçekler ve güvenli online ödeme.');
+        $pageTitle = $title ?? ($siteSettings['site_title'] ?? 'TazeBuketler.com — Aynı Gün Taze Çiçek & Hediye Siparişi');
+        $pageDescription = $description ?? ($siteSettings['site_slogan'] ?? 'Türkiye genelinde aynı gün hızlı teslimat, fotoğraflı buket onayı, taze mezat çiçekleri ve güvenli online ödeme.');
         $canonicalUrl = $canonical ?? url()->current();
-        $ogImage = $image ?? asset('images/products/6.png');
+        $ogImage = $image ?? asset('images/logo.png');
     @endphp
 
     <title>{{ $pageTitle }}</title>
@@ -24,12 +24,12 @@
     <link rel="canonical" href="{{ $canonicalUrl }}">
 
     <!-- Favicon & Brand Icons -->
-    <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}?v=3">
-    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}?v=3">
-    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon-32x32.png') }}?v=3">
-    <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('favicon-16x16.png') }}?v=3">
-    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('apple-touch-icon.png') }}?v=3">
-    <link rel="manifest" href="{{ asset('site.webmanifest') }}?v=3">
+    <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}?v=4">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}?v=4">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon-32x32.png') }}?v=4">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('favicon-16x16.png') }}?v=4">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('apple-touch-icon.png') }}?v=4">
+    <link rel="manifest" href="{{ asset('site.webmanifest') }}?v=4">
 
     <!-- Open Graph -->
     <meta property="og:locale" content="tr_TR">
@@ -37,7 +37,7 @@
     <meta property="og:title" content="{{ $pageTitle }}">
     <meta property="og:description" content="{{ $pageDescription }}">
     <meta property="og:url" content="{{ $canonicalUrl }}">
-    <meta property="og:site_name" content="Tazecicekler.com">
+    <meta property="og:site_name" content="TazeBuketler.com">
     <meta property="og:image" content="{{ $ogImage }}">
 
     <!-- Twitter Card -->
@@ -55,17 +55,24 @@
     <!-- CSS Variables & Theme Styles -->
     <style>
         :root {
-            --color-primary: #1d4ed8;
-            --color-primary-hover: #1e40af;
-            --color-primary-light: #eff6ff;
-            --color-primary-dark: #0f2356;
-            --color-accent: #f59e0b;
-            --color-accent-hover: #d97706;
-            --color-accent-light: #fef3c7;
+            --color-primary: #ab1c52;
+            --color-primary-hover: #8e1442;
+            --color-primary-light: #fdf2f6;
+            --color-primary-dark: #6b0d30;
+            --color-secondary: #1d553c;
+            --color-secondary-hover: #16422f;
+            --color-secondary-light: #f2f7f4;
+            --color-accent: #1d553c;
+            --color-accent-hover: #16422f;
+            --color-accent-light: #e2ede6;
         }
         body {
             font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-            font-size: 1.5rem;
+            color: #18201a;
+            background-color: #fafbf9;
+            overflow-x: clip;
+            max-width: 100vw;
+            -webkit-font-smoothing: antialiased;
         }
         .bg-theme-primary { background-color: var(--color-primary) !important; }
         .bg-theme-primary-hover:hover { background-color: var(--color-primary-hover) !important; }
@@ -91,11 +98,11 @@
                 
                 <!-- Logo -->
                 <div class="flex items-center gap-2 sm:gap-4 min-w-0 shrink">
-                    <a href="{{ route('home') }}" class="flex items-center gap-2 sm:gap-2.5 group min-w-0">
-                        <img src="{{ asset('images/logo-badge.png') }}?v=3" alt="Tazecicekler.com" class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl shadow-sm shrink-0 group-hover:scale-105 transition-transform">
+                    <a href="{{ route('home') }}" class="flex items-center gap-2 sm:gap-3 group min-w-0">
+                        <img src="{{ asset('images/logo-badge.png') }}?v={{ @filemtime(public_path('images/logo-badge.png')) ?: 4 }}" alt="TazeBuketler.com" class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl shadow-xs shrink-0 group-hover:scale-105 transition-transform object-contain">
                         <div class="min-w-0">
-                            <span class="text-base xs:text-lg sm:text-2xl font-black text-slate-900 tracking-tight block leading-none truncate">Tazecicekler<span class="text-rose-600">.com</span></span>
-                            <span class="text-[9px] sm:text-[10px] font-bold text-slate-400 tracking-wider uppercase block mt-0.5 truncate hidden xs:block">Taze Çiçek &amp; Hediye</span>
+                            <span class="text-lg sm:text-2xl font-black text-forest-700 tracking-tight block leading-none truncate">Taze<span class="text-rose-600 font-extrabold italic">Buketler</span><span class="text-forest-600 text-xs sm:text-sm font-bold">.com</span></span>
+                            <span class="text-[10px] sm:text-[11px] font-semibold text-slate-500 tracking-wider uppercase block mt-1 truncate hidden xs:block">Aynı Gün Taze Çiçek &amp; Hediye</span>
                         </div>
                     </a>
                 </div>
@@ -390,11 +397,11 @@
                 <!-- Col 1: Brand & Hakkımızda -->
                 <div>
                     <div class="flex items-center gap-2.5 mb-4">
-                        <img src="{{ asset('images/logo-badge.png') }}?v=3" alt="Tazecicekler.com" class="w-10 h-10 rounded-2xl shadow-md border border-slate-700 shrink-0">
-                        <span class="text-2xl font-black text-white tracking-tight">Tazecicekler<span class="text-rose-500">.com</span></span>
+                        <img src="{{ asset('images/logo-badge.png') }}?v={{ @filemtime(public_path('images/logo-badge.png')) ?: 4 }}" alt="TazeBuketler.com" class="w-10 h-10 rounded-2xl shadow-md border border-slate-700 shrink-0 object-contain">
+                        <span class="text-2xl font-black text-white tracking-tight">Taze<span class="text-rose-500 font-extrabold italic">Buketler</span><span class="text-emerald-400 text-lg">.com</span></span>
                     </div>
                     <p class="text-slate-400 text-xs sm:text-sm leading-relaxed">
-                        Tazecicekler.com, sevdiklerinize en taze duyguları ulaştırmak için taze ithal çiçekler, özenli el bağlama buketler ve fotoğraflı teslimat güvencesi sunar.
+                        TazeBuketler.com, sevdiklerinize en taze duyguları ulaştırmak için taze mezat çiçekleri, özenli el bağlama buketler ve fotoğraflı teslimat güvencesi sunar.
                     </p>
                     <div class="flex gap-2.5 mt-6">
                         <a href="https://wa.me/905013798236" target="_blank" class="w-9 h-9 bg-emerald-600 hover:bg-emerald-500 rounded-xl flex items-center justify-center text-white transition">
@@ -461,7 +468,7 @@
 
             <!-- Alt Güvenlik & Telif Bandı -->
             <div class="border-t border-slate-800 pt-6 pb-6 lg:pb-0 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
-                <span>&copy; {{ date('Y') }} Tazecicekler.com A.Ş. Tüm hakları saklıdır.</span>
+                <span>&copy; {{ date('Y') }} TazeBuketler.com Tüm hakları saklıdır.</span>
                 <div class="flex items-center gap-3 text-lg text-slate-400">
                     <i class="fab fa-cc-visa" title="Visa"></i>
                     <i class="fab fa-cc-mastercard" title="Mastercard"></i>

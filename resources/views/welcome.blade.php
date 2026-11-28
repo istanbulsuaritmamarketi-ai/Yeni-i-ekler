@@ -25,7 +25,7 @@
                     <span class="text-xs font-black text-slate-800 group-hover:text-rose-600 transition-colors line-clamp-1">
                         {{ $cat->name }}
                     </span>
-                    <span class="text-[10px] text-slate-400 mt-0.5">Taze Çiçekler</span>
+                    <span class="text-[10px] text-slate-400 mt-0.5">Taze Buketler</span>
                 </a>
             @endforeach
         </div>

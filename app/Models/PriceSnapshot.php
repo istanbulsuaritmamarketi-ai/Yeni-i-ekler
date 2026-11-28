@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class PriceSnapshot extends Model
+{
+    protected $fillable = [
+        'title',
+        'special_occasion',
+        'action_type',
+        'action_value',
+        'category_id',
+        'snapshot_data',
+        'status',
+        'user_id',
+        'applied_at',
+        'rolled_back_at',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'action_value' => 'decimal:2',
+            'snapshot_data' => 'array',
+            'applied_at' => 'datetime',
+            'rolled_back_at' => 'datetime',
+        ];
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function isActive(): bool
+    {
+        return $this->status === 'active';
+    }
+
+    public function isRolledBack(): bool
+    {
+        return $this->status === 'rolled_back';
+    }
+
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->where('status', 'active');
+    }
+}

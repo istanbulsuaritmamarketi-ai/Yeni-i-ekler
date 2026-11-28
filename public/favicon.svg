@@ -1,12 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
-  <!-- Minimalist Modern Tulip Blossom - Tazecicekler.com Brand Mark -->
-  <rect width="100" height="100" rx="28" fill="#1d4ed8"/>
-  <!-- Central Bud Petal -->
-  <path d="M50 19 C62 33 60.5 63 50 73 C39.5 63 38 33 50 19 Z" fill="#ffffff"/>
-  <!-- Left Petal -->
-  <path d="M34 29 C21 45 24 68 44 76 C34 67 32 50 34 29 Z" fill="#ffffff"/>
-  <!-- Right Petal -->
-  <path d="M66 29 C79 45 76 68 56 76 C66 67 68 50 66 29 Z" fill="#ffffff"/>
-  <!-- Base Stem Node -->
-  <circle cx="50" cy="80.5" r="2.8" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="tulipGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#c2185b" />
+      <stop offset="100%" stop-color="#ab1c52" />
+    </linearGradient>
+    <linearGradient id="leafGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2a7a56" />
+      <stop offset="100%" stop-color="#1d553c" />
+    </linearGradient>
+  </defs>
+  <rect width="100" height="100" rx="22" fill="#ffffff" />
+  <path d="M50 18 L57 26 L50 31 L43 26 Z" fill="url(#tulipGrad)" />
+  <path d="M48 27 C42 27 34 32 34 43 C34 54 44 60 50 61 C45 56 42 49 43 41 C44 34 48 29 48 27 Z" fill="url(#tulipGrad)" />
+  <path d="M52 27 C58 27 66 32 66 43 C66 54 56 60 50 61 C55 56 58 49 57 41 C56 34 52 29 52 27 Z" fill="url(#tulipGrad)" />
+  <path d="M50 56 C44 50 30 52 25 61 C28 72 40 76 50 66 C46 62 46 58 50 56 Z" fill="url(#leafGrad)" />
+  <path d="M50 64 C56 56 68 53 74 62 C70 73 57 80 44 83 C30 85 24 82 23 82 C35 81 50 78 58 71 C65 65 60 59 50 64 Z" fill="url(#leafGrad)" />
 </svg>
