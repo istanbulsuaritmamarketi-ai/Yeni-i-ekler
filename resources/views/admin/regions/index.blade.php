@@ -2,18 +2,16 @@
     <x-slot name="header">
         <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3">
             <div>
-                <h2 class="font-bold text-2xl text-gray-800 leading-tight">
-                    İl & İlçe Teslimat Yönetimi (81 İl)
+                <h2 class="font-bold text-2xl text-gray-800 leading-tight">İl & İlçe Teslimat Yönetimi (81 İl)
                 </h2>
-                <p class="text-xs text-gray-500 mt-1">
-                    Türkiye genelindeki 81 il ve 974 ilçenin sipariş ve çiçek teslimat durumunu buradan açıp kapatabilirsiniz.
+                <p class="text-xs text-gray-500 mt-1">Türkiye genelindeki 81 il ve 974 ilçenin sipariş ve çiçek teslimat durumunu buradan açıp kapatabilirsiniz.
                 </p>
             </div>
             
             <!-- Yeni İlçe Ekle Butonu -->
             <button type="button" 
                     onclick="document.getElementById('addDistrictModal').classList.remove('hidden')" 
-                    class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-4 rounded-xl shadow-xs transition-colors text-sm self-start sm:self-auto">
+                    class="inline-flex items-center gap-2 bg-forest-700 hover:bg-forest-800 text-white font-bold py-2.5 px-4 rounded-xl shadow-xs transition-colors text-sm self-start sm:self-auto">
                 <i class="fas fa-plus"></i> Yeni İlçe Ekle
             </button>
         </div>
@@ -37,7 +35,7 @@
             <!-- 1. İSTATİSTİK KARTLARI -->
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-2xs flex items-center gap-4">
-                    <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl shrink-0">
+                    <div class="w-12 h-12 rounded-xl bg-forest-50 text-forest-700 flex items-center justify-center text-xl shrink-0">
                         <i class="fas fa-map"></i>
                     </div>
                     <div>
@@ -129,8 +127,7 @@
                                 <i class="fas fa-bolt"></i>
                             </div>
                             <div>
-                                <h3 class="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
-                                    Hızlı Kurye &amp; VIP Teslimat Ayarları
+                                <h3 class="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">Hızlı Kurye &amp; VIP Teslimat Ayarları
                                     <span class="text-[10px] bg-amber-100 text-amber-800 font-extrabold px-2 py-0.5 rounded-full uppercase">Sipariş Ek Ücreti</span>
                                 </h3>
                                 <p class="text-xs text-slate-500">Müşterinin çiçeğin daha hızlı ulaşmasını istediğinde seçebileceği öncelikli VIP kurye seçeneği ve ek ücreti.</p>
@@ -171,8 +168,7 @@
                                        value="{{ \App\Models\Setting::get('express_courier_subtitle', 'Öncelikli atölye hazırlığı & ekspres motorlu kurye') }}"
                                        class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-800 focus:bg-white focus:outline-none focus:border-amber-500">
                             </div>
-                            <button type="submit" class="bg-amber-500 hover:bg-amber-600 text-white font-black px-4 py-2.5 rounded-xl text-xs transition-colors shadow-xs shrink-0 self-end">
-                                Kaydet
+                            <button type="submit" class="bg-amber-500 hover:bg-amber-600 text-white font-black px-4 py-2.5 rounded-xl text-xs transition-colors shadow-xs shrink-0 self-end">Kaydet
                             </button>
                         </div>
                     </div>
@@ -185,8 +181,7 @@
                     
                     <!-- İl Seçimi (81 İl Dropdown) -->
                     <div class="md:col-span-5">
-                        <label class="block text-xs font-black text-slate-700 mb-1.5">
-                            İl Seçin (81 İl Listesi)
+                        <label class="block text-xs font-black text-slate-700 mb-1.5">İl Seçin (81 İl Listesi)
                         </label>
                         <select name="city" onchange="this.form.submit()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-800 focus:bg-white focus:outline-none focus:border-blue-500">
                             <option value="all" {{ $selectedCity === 'all' ? 'selected' : '' }}>-- Tüm İller (Toplu Görünüm) --</option>
@@ -194,7 +189,7 @@
                                 @php
                                     $isFull = $stat->active_count == $stat->total_count;
                                     $isNone = $stat->active_count == 0;
-                                    $statusIcon = $isFull ? '🟢' : ($isNone ? '🔴' : '🟡');
+                                    $statusIcon = $isFull ? '' : ($isNone ? '' : '');
                                 @endphp
                                 <option value="{{ $cityName }}" {{ $selectedCity === $cityName ? 'selected' : '' }}>
                                     {{ $statusIcon }} {{ $cityName }} ({{ $stat->active_count }}/{{ $stat->total_count }} Açık)
@@ -205,8 +200,7 @@
 
                     <!-- İlçe / İl Arama -->
                     <div class="md:col-span-4">
-                        <label class="block text-xs font-black text-slate-700 mb-1.5">
-                            İlçe Adı ile Hızlı Ara
+                        <label class="block text-xs font-black text-slate-700 mb-1.5">İlçe Adı ile Hızlı Ara
                         </label>
                         <div class="relative">
                             <input type="text" 
@@ -230,8 +224,7 @@
 
                     <!-- Filtre Butonu -->
                     <div class="md:col-span-1 flex gap-1">
-                        <button type="submit" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-2.5 px-3 rounded-xl text-xs transition-colors">
-                            Filtrele
+                        <button type="submit" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-2.5 px-3 rounded-xl text-xs transition-colors">Filtrele
                         </button>
                     </div>
                 </form>
@@ -345,8 +338,7 @@
                             @empty
                                 <tr>
                                     <td colspan="5" class="px-6 py-12 text-center text-slate-400">
-                                        <i class="fas fa-map-marker-alt text-3xl mb-2 block text-slate-300"></i>
-                                        Aradığınız kriterlere uygun ilçe bulunamadı.
+                                        <i class="fas fa-map-marker-alt text-3xl mb-2 block text-slate-300"></i>Aradığınız kriterlere uygun ilçe bulunamadı.
                                     </td>
                                 </tr>
                             @endforelse
@@ -384,11 +376,9 @@
                     </div>
 
                     <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-                        <button type="button" onclick="document.getElementById('addDistrictModal').classList.add('hidden')" class="px-4 py-2 text-xs font-bold text-slate-500 hover:text-slate-700">
-                            Vazgeç
+                        <button type="button" onclick="document.getElementById('addDistrictModal').classList.add('hidden')" class="px-4 py-2 text-xs font-bold text-slate-500 hover:text-slate-700">Vazgeç
                         </button>
-                        <button type="submit" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs shadow-xs">
-                            Kaydet
+                        <button type="submit" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs shadow-xs">Kaydet
                         </button>
                     </div>
                 </form>
@@ -404,8 +394,7 @@
         </div>
     </div>
 
-    <script>
-        function regionManager() {
+    <script>function regionManager() {
             return {
                 async toggleRegion(id) {
                     const checkbox = document.getElementById('toggle-' + id);

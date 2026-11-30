@@ -42,7 +42,7 @@
                 $itemsSummary = $order->items->map(fn($i) => ($i->product->name ?? 'Çiçek') . ' (' . $i->quantity . ' Adet)')->implode(', ');
                 $deliveryDateStr = $order->delivery_date ? \Carbon\Carbon::parse($order->delivery_date)->translatedFormat('d F Y') : 'Bugün';
 
-                $waMsg = "*TAZECİÇEKLER.COM — SİPARİŞ BİLGİLENDİRMESİ*\n\n"
+                $waMsg = "*TAZEBUKETLER.COM — SİPARİŞ BİLGİLENDİRMESİ*\n\n"
                        . "Sayın *" . $order->customer_name . "*,\n\n"
                        . "Sipariş Numaranız: *#" . $order->order_number . "*\n"
                        . "Durum: *" . $order->status . "*\n\n"
@@ -54,7 +54,7 @@
                        . ($order->card_note ? "*Kart Notunuz:* \"" . $order->card_note . "\"\n" : "")
                        . "\n*Toplam Tutar:* " . number_format($order->total_amount, 2, ',', '.') . " TL\n\n"
                        . "*Canlı Sipariş & Fotoğraf Takibi:*\n" . url('/siparis-takip?order_number=' . $order->order_number . '&phone=' . $order->customer_phone) . "\n\n"
-                       . "Tazecicekler.com'u tercih ettiğiniz için teşekkür ederiz!";
+                       . "TazeBuketler.com'u tercih ettiğiniz için teşekkür ederiz!";
 
                 $whatsappUrl = "https://wa.me/" . $cleanPhone . "?text=" . urlencode($waMsg);
             @endphp
@@ -66,8 +66,8 @@
                 <a href="{{ $whatsappUrl }}" target="_blank" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs flex items-center gap-2 shadow-xs transition">
                     <i class="fab fa-whatsapp text-sm"></i> WhatsApp Bildirimi
                 </a>
-                <a href="{{ route('admin.orders.print', $order) }}" target="_blank" class="bg-slate-900 hover:bg-black text-white font-bold px-4 py-2.5 rounded-xl text-xs flex items-center gap-1.5 shadow-xs transition">
-                    <i class="fas fa-print"></i> Fişi Yazdır (A4)
+                <a href="{{ route('admin.orders.printA4', $order) }}" target="_blank" class="bg-forest-700 hover:bg-forest-800 text-white font-bold px-4 py-2.5 rounded-xl text-xs flex items-center gap-1.5 shadow-xs transition">
+                    <i class="fas fa-print"></i> A4 Fiş &amp; Kart Notu Yazdır
                 </a>
                 <form action="{{ route('admin.orders.destroy', $order) }}" method="POST" onsubmit="return confirm('#{{ $order->order_number }} numaralı çiçek siparişini silmek istediğinize emin misiniz?');" class="inline">
                     @csrf

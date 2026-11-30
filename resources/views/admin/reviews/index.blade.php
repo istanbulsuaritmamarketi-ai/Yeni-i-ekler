@@ -2,7 +2,7 @@
     <x-slot name="header">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="flex items-center gap-2.5">
-                <span class="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center text-sm shadow-xs shrink-0">
+                <span class="w-8 h-8 rounded-xl bg-forest-700 text-white flex items-center justify-center text-sm shadow-xs shrink-0">
                     <i class="fas fa-comments"></i>
                 </span>
                 <div>

@@ -3,7 +3,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
                 <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-                    {{ __('🗑️ Silinen Servis Kayıtları (Geri Dönüşüm Kutusu)') }}
+                    {{ __(' Silinen Servis Kayıtları (Geri Dönüşüm Kutusu)') }}
                 </h2>
                 <p class="text-xs text-gray-500 mt-0.5">Silinen servis taleplerini inceleyebilir, geri yükleyebilir veya kalıcı olarak temizleyebilirsiniz</p>
             </div>

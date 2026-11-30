@@ -5,15 +5,17 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        <title>{{ config('app.name', 'Yiğit Core') }} | Giriş &amp; Kayıt</title>
+        <title>{{ config('app.name', 'Taze Buketler') }} | Giriş &amp; Kayıt</title>
 
         <!-- Favicon & Brand Icons -->
-        <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}?v=3">
-        <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}?v=3">
-        <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon-32x32.png') }}?v=3">
-        <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('favicon-16x16.png') }}?v=3">
-        <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('apple-touch-icon.png') }}?v=3">
-        <link rel="manifest" href="{{ asset('site.webmanifest') }}?v=3">
+        @php $favVer = file_exists(public_path('favicon.ico')) ? filemtime(public_path('favicon.ico')) : time(); @endphp
+        <link rel="icon" type="image/x-icon" href="/favicon.ico?v={{ $favVer }}">
+        <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico?v={{ $favVer }}">
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg?v={{ $favVer }}">
+        <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v={{ $favVer }}">
+        <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v={{ $favVer }}">
+        <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v={{ $favVer }}">
+        <link rel="manifest" href="/site.webmanifest?v={{ $favVer }}">
 
         <!-- Fonts & Icons -->
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -21,12 +23,12 @@
         <!-- Dynamic Theme CSS Variables -->
         <style>
             :root {
-                --color-primary: {{ $currentTheme['primary'] ?? '#4f46e5' }};
-                --color-primary-hover: {{ $currentTheme['primary_hover'] ?? '#4338ca' }};
-                --color-primary-light: {{ $currentTheme['primary_light'] ?? '#e0e7ff' }};
-                --color-primary-dark: {{ $currentTheme['primary_dark'] ?? '#312e81' }};
-                --color-accent: {{ $currentTheme['accent'] ?? '#06b6d4' }};
-                --color-accent-hover: {{ $currentTheme['accent_hover'] ?? '#0891b2' }};
+                --color-primary: {{ $currentTheme['primary'] ?? '#ab1c52' }};
+                --color-primary-hover: {{ $currentTheme['primary_hover'] ?? '#8e1442' }};
+                --color-primary-light: {{ $currentTheme['primary_light'] ?? '#fdf2f6' }};
+                --color-primary-dark: {{ $currentTheme['primary_dark'] ?? '#6b0d30' }};
+                --color-accent: {{ $currentTheme['accent'] ?? '#1d553c' }};
+                --color-accent-hover: {{ $currentTheme['accent_hover'] ?? '#16422f' }};
             }
             .bg-theme-primary { background-color: var(--color-primary) !important; }
             .bg-theme-primary-hover:hover { background-color: var(--color-primary-hover) !important; }

@@ -2,14 +2,13 @@
     <x-slot name="header">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-2xl bg-blue-600 text-white flex items-center justify-center text-lg shadow-sm shrink-0">
+                <div class="w-10 h-10 rounded-2xl bg-rose-600 text-white flex items-center justify-center text-lg shadow-sm shrink-0">
                     <i class="fas fa-camera"></i>
                 </div>
                 <div>
                     <h2 class="font-black text-xl sm:text-2xl text-slate-900 leading-tight flex items-center gap-2">
                         <span>Çiçekçi Atölye &amp; Mobil Kamera</span>
-                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-black bg-blue-100 text-blue-700 uppercase tracking-wider">
-                            Mobil Hızlı Mod
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-black bg-blue-100 text-blue-700 uppercase tracking-wider">Mobil Hızlı Mod
                         </span>
                     </h2>
                     <p class="text-xs text-slate-500 mt-0.5">Siparişleri hızlı hazırla, kamerasından foto çek, tek dokunuşla kuryeye veya onaya ilet</p>
@@ -56,12 +55,10 @@
                             <i class="fas fa-search"></i>
                         </div>
                     </div>
-                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-2.5 rounded-2xl transition shadow-xs active:scale-95">
-                        Bul
+                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-2.5 rounded-2xl transition shadow-xs active:scale-95">Bul
                     </button>
                     @if(!empty($search))
-                        <a href="{{ route('admin.workshop.index', ['tab' => $tab]) }}" class="bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold px-3 py-2.5 rounded-2xl transition flex items-center">
-                            Sıfırla
+                        <a href="{{ route('admin.workshop.index', ['tab' => $tab]) }}" class="bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold px-3 py-2.5 rounded-2xl transition flex items-center">Sıfırla
                         </a>
                     @endif
                 </form>
@@ -420,8 +417,7 @@
                         <i class="fas fa-spa"></i>
                     </div>
                     <h3 class="text-base font-black text-slate-800">Bu sekmede şu an işlem bekleyen sipariş bulunmuyor</h3>
-                    <p class="text-xs text-slate-500 max-w-md mx-auto">
-                        Tebrikler! Atölyedeki çiçekler hazırlandı veya aradığınız kriterde sipariş yok.
+                    <p class="text-xs text-slate-500 max-w-md mx-auto">Tebrikler! Atölyedeki çiçekler hazırlandı veya aradığınız kriterde sipariş yok.
                     </p>
                     <a href="{{ route('admin.workshop.index', ['tab' => 'all']) }}" 
                        class="inline-flex items-center gap-2 text-xs font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 px-4 py-2.5 rounded-2xl transition">
@@ -434,7 +430,7 @@
         </div>
 
         <!-- ============================================================= -->
-        <!-- 📸 MOBİL KAMERA ÇEKİM & HIZLI YÜKLEME MODALI                    -->
+        <!--  MOBİL KAMERA ÇEKİM & HIZLI YÜKLEME MODALI                    -->
         <!-- ============================================================= -->
         <div x-show="showCaptureModal" 
              x-cloak 
@@ -473,8 +469,7 @@
                                 </div>
                                 <div>
                                     <div class="font-black text-slate-800 text-sm">Çiçeğin Fotoğrafını Çekin</div>
-                                    <p class="text-xs text-slate-500 mt-1 max-w-xs">
-                                        Telefonunuzun arka kamerası açılacaktır. Hazırladığınız çiçeği net bir şekilde fotoğraflayın.
+                                    <p class="text-xs text-slate-500 mt-1 max-w-xs">Telefonunuzun arka kamerası açılacaktır. Hazırladığınız çiçeği net bir şekilde fotoğraflayın.
                                     </p>
                                 </div>
 
@@ -521,8 +516,7 @@
                     <!-- Çekilen Fotoğraf Sonrası Hızlı Eylem Seçenekleri -->
                     <template x-if="capturedImage">
                         <div class="space-y-2 pt-2">
-                            <div class="text-[11px] font-black uppercase text-slate-400 tracking-wider">
-                                Fotoğrafı Kaydet ve Durumu Güncelle:
+                            <div class="text-[11px] font-black uppercase text-slate-400 tracking-wider">Fotoğrafı Kaydet ve Durumu Güncelle:
                             </div>
 
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -551,8 +545,7 @@
                 <!-- Modal Alt Barı -->
                 <div class="p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs">
                     <span class="text-slate-400 font-medium">Yeniçiçek Atölye Uygulaması</span>
-                    <button type="button" @click="closeCaptureModal()" class="text-slate-600 hover:text-slate-900 font-bold px-3 py-1.5 rounded-xl">
-                        Vazgeç
+                    <button type="button" @click="closeCaptureModal()" class="text-slate-600 hover:text-slate-900 font-bold px-3 py-1.5 rounded-xl">Vazgeç
                     </button>
                 </div>
 
@@ -560,7 +553,7 @@
         </div>
 
         <!-- ============================================================= -->
-        <!-- 📷 FİŞ QR KOD OKUYUCU MODALI                                   -->
+        <!--  FİŞ QR KOD OKUYUCU MODALI                                   -->
         <!-- ============================================================= -->
         <div id="qr-modal" class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/85 backdrop-blur-sm hidden flex items-center justify-center p-4">
             <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
@@ -575,8 +568,7 @@
                 </div>
 
                 <div class="p-4 space-y-4">
-                    <p class="text-xs text-slate-500 text-center">
-                        Yazdırılan A4 sipariş fişindeki sağ alt QR kodu kameranıza yaklaştırın.
+                    <p class="text-xs text-slate-500 text-center">Yazdırılan A4 sipariş fişindeki sağ alt QR kodu kameranıza yaklaştırın.
                     </p>
 
                     <!-- QR Okuyucu Kamera Alanı -->
@@ -589,8 +581,7 @@
                             <input type="text" id="manual-qr-input" placeholder="Örn: YC-20261009-8472" 
                                    class="flex-1 px-3 py-2 border border-slate-200 rounded-xl text-xs uppercase font-mono">
                             <button type="button" onclick="handleManualQrSubmit()" 
-                                    class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-2 rounded-xl">
-                                Git
+                                    class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-2 rounded-xl">Git
                             </button>
                         </div>
                     </div>
@@ -599,7 +590,7 @@
         </div>
 
         <!-- ============================================================= -->
-        <!-- 🔍 RESİM BÜYÜTME MODALI                                        -->
+        <!--  RESİM BÜYÜTME MODALI                                        -->
         <!-- ============================================================= -->
         <div id="image-preview-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm hidden flex items-center justify-center p-4" onclick="closeImagePreviewModal()">
             <div class="relative max-w-3xl max-h-[90vh] bg-transparent flex flex-col items-center" onclick="event.stopPropagation()">
@@ -616,8 +607,7 @@
     <!-- HTML5 QR KOD OKUYUCU KÜTÜPHANESİ (CDN) -->
     <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
 
-    <script>
-        function workshopApp() {
+    <script>function workshopApp() {
             return {
                 showCaptureModal: false,
                 activeOrderId: null,

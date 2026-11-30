@@ -45,8 +45,7 @@
             </div>
         </div>
 
-        <button onclick="window.print()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-5 py-2 rounded-xl shadow text-xs flex items-center gap-2 transition-colors">
-            🖨️ Fişi Yazdır (A4)
+        <button onclick="window.print()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-5 py-2 rounded-xl shadow text-xs flex items-center gap-2 transition-colors">Fişi Yazdır (A4)
         </button>
     </div>
 
@@ -63,8 +62,7 @@
                 <p class="text-xs text-gray-500">İstanbul / Türkiye | İletişim: {{ $settings['receipt_phone'] ?? ($settings['phone'] ?? '0850 ...') }}</p>
             </div>
             <div class="text-right">
-                <span class="inline-block bg-emerald-50 text-emerald-800 text-xs font-extrabold px-3 py-1 rounded-lg border border-emerald-200 mb-1">
-                    TEKNİK SERVİS FİŞİ
+                <span class="inline-block bg-emerald-50 text-emerald-800 text-xs font-extrabold px-3 py-1 rounded-lg border border-emerald-200 mb-1">TEKNİK SERVİS FİŞİ
                 </span>
                 <p class="text-sm font-bold text-gray-900">#SRV-{{ str_pad($service->id, 5, '0', STR_PAD_LEFT) }}</p>
                 <p class="text-xs text-gray-500">{{ $service->created_at->translatedFormat('d F Y - H:i') }}</p>
@@ -126,7 +124,7 @@
                     <!-- Nakit Kutusu -->
                     <label class="flex items-center gap-1.5">
                         <span id="boxNakit" class="w-4 h-4 border-2 border-gray-500 rounded flex items-center justify-center font-bold text-[11px] bg-white">
-                            {{ $service->payment_method == 'Nakit' ? '✓' : '' }}
+                            {{ $service->payment_method == 'Nakit' ? '' : '' }}
                         </span>
                         <span>Nakit</span>
                     </label>
@@ -134,7 +132,7 @@
                     <!-- Kredi Kartı / POS Kutusu -->
                     <label class="flex items-center gap-1.5">
                         <span id="boxPOS" class="w-4 h-4 border-2 border-gray-500 rounded flex items-center justify-center font-bold text-[11px] bg-white">
-                            {{ in_array($service->payment_method, ['POS', 'Kredi Kartı / POS', 'Kredi Kartı']) ? '✓' : '' }}
+                            {{ in_array($service->payment_method, ['POS', 'Kredi Kartı / POS', 'Kredi Kartı']) ? '' : '' }}
                         </span>
                         <span>Kredi Kartı / POS</span>
                     </label>
@@ -142,7 +140,7 @@
                     <!-- Havale / EFT Kutusu -->
                     <label class="flex items-center gap-1.5">
                         <span id="boxHavale" class="w-4 h-4 border-2 border-gray-500 rounded flex items-center justify-center font-bold text-[11px] bg-white">
-                            {{ in_array($service->payment_method, ['Havale', 'Havale / EFT', 'EFT']) ? '✓' : '' }}
+                            {{ in_array($service->payment_method, ['Havale', 'Havale / EFT', 'EFT']) ? '' : '' }}
                         </span>
                         <span>Havale / EFT</span>
                     </label>
@@ -188,8 +186,7 @@
     </div>
 
     <!-- Dinamik Ücret ve Tahsilat Güncelleme Scripti -->
-    <script>
-        function updatePrintPrice(val) {
+    <script>function updatePrintPrice(val) {
             val = val.trim();
             const digitalBox = document.getElementById('digitalPriceBox');
             const blankBox = document.getElementById('blankPriceBox');
@@ -210,9 +207,9 @@
         }
 
         function updatePrintPayment(method) {
-            document.getElementById('boxNakit').innerText = (method === 'Nakit') ? '✓' : '';
-            document.getElementById('boxPOS').innerText = (method === 'POS' || method === 'Kredi Kartı / POS') ? '✓' : '';
-            document.getElementById('boxHavale').innerText = (method === 'Havale' || method === 'Havale / EFT') ? '✓' : '';
+            document.getElementById('boxNakit').innerText = (method === 'Nakit') ? '' : '';
+            document.getElementById('boxPOS').innerText = (method === 'POS' || method === 'Kredi Kartı / POS') ? '' : '';
+            document.getElementById('boxHavale').innerText = (method === 'Havale' || method === 'Havale / EFT') ? '' : '';
         }
     </script>
 

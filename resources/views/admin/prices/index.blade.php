@@ -6,15 +6,13 @@
                     <i class="fas fa-tags"></i>
                 </span>
                 <div>
-                    <h2 class="font-black text-xl text-slate-900 leading-tight">
-                        Özel Gün Toplu Fiyatlandırma &amp; Rollback
+                    <h2 class="font-black text-xl text-slate-900 leading-tight">Özel Gün Toplu Fiyatlandırma &amp; Rollback
                     </h2>
                     <p class="text-xs text-slate-500 mt-0.5">Sevgililer Günü, Anneler Günü veya mezat artışlarında tek tıkla % artış uygulayın ve tek tıkla eski fiyatlara geri dönün.</p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
-                <span class="text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 border border-slate-200">
-                    Aktif Ürün Sayısı: <strong>{{ $totalProductCount }}</strong>
+                <span class="text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 border border-slate-200">Aktif Ürün Sayısı: <strong>{{ $totalProductCount }}</strong>
                 </span>
             </div>
         </div>
@@ -29,7 +27,7 @@
                         <i class="fas fa-check-circle text-emerald-600 text-lg"></i>
                         <span>{{ session('status') }}</span>
                     </div>
-                    <button type="button" onclick="this.parentElement.remove()" class="text-emerald-700 hover:text-emerald-900 font-bold">✕</button>
+                    <button type="button" onclick="this.parentElement.remove()" class="text-emerald-700 hover:text-emerald-900 font-bold"></button>
                 </div>
             @endif
 
@@ -49,14 +47,12 @@
                     <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
                         <div class="space-y-2">
                             <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/20 text-xs font-extrabold uppercase tracking-wider text-amber-100">
-                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-300 animate-pulse"></span>
-                                Şu Anda Yürürlükte
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-300 animate-pulse"></span>Şu Anda Yürürlükte
                             </div>
                             <h2 class="text-2xl sm:text-3xl font-black tracking-tight">
                                 {{ $activeSnapshot->title }}
                             </h2>
-                            <p class="text-xs sm:text-sm text-amber-100 leading-relaxed max-w-2xl">
-                                Bu özel gün fiyat artışı <strong>{{ $activeSnapshot->applied_at ? $activeSnapshot->applied_at->format('d.m.Y H:i') : '' }}</strong> tarihinde 
+                            <p class="text-xs sm:text-sm text-amber-100 leading-relaxed max-w-2xl">Bu özel gün fiyat artışı <strong>{{ $activeSnapshot->applied_at ? $activeSnapshot->applied_at->format('d.m.Y H:i') : '' }}</strong> tarihinde 
                                 <strong>{{ count($activeSnapshot->snapshot_data ?? []) }}</strong> adet ürüne uygulandı. 
                                 Kapsam: <strong>{{ $activeSnapshot->category?->name ?? 'Tüm Çiçek Kataloğu' }}</strong>.
                             </p>
@@ -90,17 +86,13 @@
                         <i class="fas fa-magic text-rose-500 mr-1"></i> Özel Gün Hızlı Şablonları:
                     </label>
                     <div class="flex flex-wrap gap-2.5">
-                        <button type="button" onclick="fillPreset('14 Şubat Sevgililer Günü %25 Zam', 'sevgililer_gunu', 'percentage', 25)" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-300 text-xs font-bold text-slate-800 transition shadow-2xs cursor-pointer">
-                            🌹 14 Şubat Sevgililer Günü (%25)
+                        <button type="button" onclick="fillPreset('14 Şubat Sevgililer Günü %25 Zam', 'sevgililer_gunu', 'percentage', 25)" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-300 text-xs font-bold text-slate-800 transition shadow-2xs cursor-pointer">14 Şubat Sevgililer Günü (%25)
                         </button>
-                        <button type="button" onclick="fillPreset('Anneler Günü %20 Özel Fiyatlandırma', 'anneler_gunu', 'percentage', 20)" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-300 text-xs font-bold text-slate-800 transition shadow-2xs cursor-pointer">
-                            💐 Anneler Günü (%20)
+                        <button type="button" onclick="fillPreset('Anneler Günü %20 Özel Fiyatlandırma', 'anneler_gunu', 'percentage', 20)" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-300 text-xs font-bold text-slate-800 transition shadow-2xs cursor-pointer">Anneler Günü (%20)
                         </button>
-                        <button type="button" onclick="fillPreset('Öğretmenler Günü +150 TL Artış', 'ogretmenler_gunu', 'fixed', 150)" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-300 text-xs font-bold text-slate-800 transition shadow-2xs cursor-pointer">
-                            🌸 Öğretmenler Günü (+150 ₺)
+                        <button type="button" onclick="fillPreset('Öğretmenler Günü +150 TL Artış', 'ogretmenler_gunu', 'fixed', 150)" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-300 text-xs font-bold text-slate-800 transition shadow-2xs cursor-pointer">Öğretmenler Günü (+150 ₺)
                         </button>
-                        <button type="button" onclick="fillPreset('Kadınlar Günü %15 Fiyat Güncellemesi', 'kadinlar_gunu', 'percentage', 15)" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-300 text-xs font-bold text-slate-800 transition shadow-2xs cursor-pointer">
-                            🌷 8 Mart Dünya Kadınlar Günü (%15)
+                        <button type="button" onclick="fillPreset('Kadınlar Günü %15 Fiyat Güncellemesi', 'kadinlar_gunu', 'percentage', 15)" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-300 text-xs font-bold text-slate-800 transition shadow-2xs cursor-pointer">8 Mart Dünya Kadınlar Günü (%15)
                         </button>
                     </div>
                 </div>
@@ -202,12 +194,10 @@
                                     <td class="py-4 px-6 text-center">
                                         @if($snap->isActive())
                                             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                                                Yürürlükte
+                                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>Yürürlükte
                                             </span>
                                         @else
-                                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200">
-                                                Geri Alındı
+                                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200">Geri Alındı
                                             </span>
                                         @endif
                                     </td>
@@ -215,8 +205,7 @@
                                         @if($snap->isActive())
                                             <form action="{{ route('admin.prices.rollback', $snap) }}" method="POST" onsubmit="return confirm('Eski fiyatlara dönmek istediğinizden emin misiniz?')" class="inline">
                                                 @csrf
-                                                <button type="submit" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold border border-amber-200 transition cursor-pointer">
-                                                    Geri Al (Rollback)
+                                                <button type="submit" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold border border-amber-200 transition cursor-pointer">Geri Al (Rollback)
                                                 </button>
                                             </form>
                                         @else
@@ -226,8 +215,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="7" class="py-10 text-center text-sm text-slate-400">
-                                        Henüz kaydedilmiş bir özel gün fiyatlandırması bulunmuyor.
+                                    <td colspan="7" class="py-10 text-center text-sm text-slate-400">Henüz kaydedilmiş bir özel gün fiyatlandırması bulunmuyor.
                                     </td>
                                 </tr>
                             @endforelse
@@ -245,8 +233,7 @@
         </div>
     </div>
 
-    <script>
-        function fillPreset(title, occasion, type, val) {
+    <script>function fillPreset(title, occasion, type, val) {
             document.getElementById('title').value = title;
             document.getElementById('special_occasion').value = occasion;
             document.getElementById('action_type').value = type;

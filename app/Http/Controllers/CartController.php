@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Coupon;
 use App\Models\Customer;
+use App\Models\FeatureFlag;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
@@ -48,6 +49,14 @@ class CartController extends Controller
 
     public function add(Request $request, $id)
     {
+        if (! FeatureFlag::enabled('online_sales', true)) {
+            if ($request->expectsJson()) {
+                return response()->json(['success' => false, 'message' => 'Online sipariş alımı şu an kapalıdır. Çok yakında hizmetinizdeyiz.'], 403);
+            }
+
+            return back()->with('error', 'Online sipariş alımı şu an geçici olarak kapalıdır. Çok yakında hizmetinizdeyiz.');
+        }
+
         $product = Product::findOrFail($id);
         $cart = session()->get('cart', []);
 
@@ -228,6 +237,10 @@ class CartController extends Controller
 
     public function checkout()
     {
+        if (! FeatureFlag::enabled('online_sales', true)) {
+            return redirect()->route('cart.index')->with('error', 'Online sipariş alımı şu an geçici olarak kapalıdır. Çok yakında hizmetinizdeyiz.');
+        }
+
         $cart = session()->get('cart', []);
         if (empty($cart)) {
             return redirect()->route('home');
@@ -281,6 +294,10 @@ class CartController extends Controller
 
     public function processCheckout(Request $request)
     {
+        if (! FeatureFlag::enabled('online_sales', true)) {
+            return redirect()->route('cart.index')->with('error', 'Online sipariş alımı şu an geçici olarak kapalıdır. Çok yakında hizmetinizdeyiz.');
+        }
+
         $request->validate([
             'customer_name' => 'required|string|max:255',
             'customer_phone' => 'required|string|max:255',

@@ -1,28 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" width="100%" height="100%">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="100%" height="100%">
   <defs>
-    <linearGradient id="catBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#fff1f2"/>
-      <stop offset="100%" stop-color="#ffe4e6"/>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fdf2f6"/>
+      <stop offset="55%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#f2f7f4"/>
     </linearGradient>
-    <linearGradient id="catPetal" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#f43f5e"/>
-      <stop offset="100%" stop-color="#e11d48"/>
+    <linearGradient id="tulipGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#d92d73"/>
+      <stop offset="100%" stop-color="#ab1c52"/>
+    </linearGradient>
+    <linearGradient id="leafGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#357755"/>
+      <stop offset="100%" stop-color="#1d553c"/>
     </linearGradient>
   </defs>
-
-  <rect width="300" height="300" rx="32" fill="url(#catBg)"/>
-  <circle cx="150" cy="150" r="90" fill="#ffffff" opacity="0.8"/>
-
-  <!-- Minimalist stylized blossom -->
-  <g transform="translate(150, 140)">
-    <!-- Stem & Leaves -->
-    <path d="M 0 25 C 0 55 -2 75 0 85" fill="none" stroke="#10b981" stroke-width="4.5" stroke-linecap="round"/>
-    <path d="M 0 55 C -15 50 -26 40 -26 28 C -13 30 0 45 0 55 Z" fill="#10b981"/>
-    <path d="M 0 65 C 15 60 26 50 26 38 C 13 40 0 55 0 65 Z" fill="#059669"/>
-    
-    <!-- Flower Petals -->
-    <path d="M 0 20 C -25 10 -40 -15 -30 -45 C -10 -35 0 -10 0 20 Z" fill="#2563eb"/>
-    <path d="M 0 20 C 25 10 40 -15 30 -45 C 10 -35 0 -10 0 20 Z" fill="#2563eb"/>
-    <path d="M 0 15 C -15 -15 -12 -55 0 -65 C 12 -55 15 -15 0 15 Z" fill="url(#catPetal)"/>
+  <rect width="600" height="600" rx="36" fill="url(#bgGrad)"/>
+  <circle cx="300" cy="270" r="145" fill="#ffffff" opacity="0.9"/>
+  <g transform="translate(300, 275) scale(3.2) translate(-50, -50)">
+    <path d="M50 18 L57 26 L50 31 L43 26 Z" fill="url(#tulipGrad)"/>
+    <path d="M48 27 C42 27 34 32 34 43 C34 54 44 60 50 61 C45 56 42 49 43 41 C44 34 48 29 48 27 Z" fill="url(#tulipGrad)"/>
+    <path d="M52 27 C58 27 66 32 66 43 C66 54 56 60 50 61 C55 56 58 49 57 41 C56 34 52 29 52 27 Z" fill="url(#tulipGrad)"/>
+    <path d="M50 56 C44 50 30 52 25 61 C28 72 40 76 50 66 C46 62 46 58 50 56 Z" fill="url(#leafGrad)"/>
+    <path d="M50 64 C56 56 68 53 74 62 C70 73 57 80 44 83 C30 85 24 82 23 82 C35 81 50 78 58 71 C65 65 60 59 50 64 Z" fill="url(#leafGrad)"/>
   </g>
+  <text x="300" y="485" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="900" fill="#1d553c">
+    Taze<tspan fill="#ab1c52" font-style="italic">Buketler</tspan>.com
+  </text>
 </svg>

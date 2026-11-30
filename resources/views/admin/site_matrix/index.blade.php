@@ -26,8 +26,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div class="flex items-center gap-2">
                         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-black border border-emerald-400/30">
-                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                            YİĞİT MASTER ENGINE v2.5
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>YİĞİT MASTER ENGINE v2.5
                         </span>
                         <span class="text-xs text-slate-400">• Çift cPanel & Çoklu Repo Mimarisi</span>
                     </div>
@@ -63,7 +62,7 @@
                                 :class="activeTab === 'sync_codes' ? 'bg-amber-500 text-slate-950 shadow-md' : 'text-slate-300 hover:text-white'"
                                 class="px-4 py-2 rounded-xl text-xs font-black transition-all flex items-center gap-2">
                             <i class="fas fa-terminal"></i>
-                            <span>⚡ Terminal &amp; Sync Kodları</span>
+                            <span> Terminal &amp; Sync Kodları</span>
                         </button>
                     </div>
                 </div>
@@ -95,13 +94,13 @@
                         <i class="fab fa-github text-white text-base"></i>
                         <span class="text-slate-200"><strong>Çoklu Repo Kuralı:</strong> Her site kendi GitHub reposuna sahiptir. Laragon'da kodla &rarr; Git'e push et &rarr; Cenuta cPanel terminalinde <code class="bg-black/40 px-2 py-0.5 rounded text-amber-300">git pull origin main</code> çalıştır.</span>
                     </div>
-                    <span class="text-[11px] text-emerald-400 font-bold hidden sm:inline-block">✅ Sıfır Çakışma Garantisi</span>
+                    <span class="text-[11px] text-emerald-400 font-bold hidden sm:inline-block"> Sıfır Çakışma Garantisi</span>
                 </div>
             </div>
         </div>
 
         <!-- ================================================================= -->
-        <!-- SEKME 1: 📋 14 CORE MODÜLÜ SÖZLÜĞÜ (KART KATALOĞU & HAFIZA REHBERİ)-->
+        <!-- SEKME 1:  14 CORE MODÜLÜ SÖZLÜĞÜ (KART KATALOĞU & HAFIZA REHBERİ)-->
         <!-- ================================================================= -->
         <div x-show="activeTab === 'dictionary'" x-transition:enter="transition ease-out duration-200" class="space-y-6">
             
@@ -172,7 +171,7 @@
                             <!-- Dosya & Rota Bilgisi -->
                             <div class="bg-gray-50 p-2.5 rounded-xl border border-gray-200/60 font-mono text-[11px] text-gray-700">
                                 <div class="text-[9px] uppercase font-bold text-gray-400 mb-0.5">Bağlı Çekirdek Dosyalar:</div>
-                                <div class="truncate text-slate-800" title="{{ $m['key_files'] ?? '' }}">📁 {{ $m['key_files'] ?? 'Nötr Core Bileşeni' }}</div>
+                                <div class="truncate text-slate-800" title="{{ $m['key_files'] ?? '' }}"> {{ $m['key_files'] ?? 'Nötr Core Bileşeni' }}</div>
                             </div>
 
                             <!-- Aktif Olduğu Siteler -->
@@ -197,7 +196,7 @@
         </div>
 
         <!-- ================================================================= -->
-        <!-- SEKME 2: 📊 ÇOKLU WEB SİTESİ MATRİSİ (İNTERAKTİF TABLO)           -->
+        <!-- SEKME 2:  ÇOKLU WEB SİTESİ MATRİSİ (İNTERAKTİF TABLO)           -->
         <!-- ================================================================= -->
         <div x-show="activeTab === 'matrix'" x-transition:enter="transition ease-out duration-200" class="space-y-6">
             
@@ -223,8 +222,7 @@
                     <table class="w-full text-left text-xs border-collapse">
                         <thead class="bg-slate-900 text-white uppercase tracking-wider font-bold">
                             <tr>
-                                <th class="py-4 px-5 sticky left-0 bg-slate-900 z-20 min-w-[240px] border-r border-slate-800">
-                                    Web Sitesi &amp; Sektör
+                                <th class="py-4 px-5 sticky left-0 bg-slate-900 z-20 min-w-[240px] border-r border-slate-800">Web Sitesi &amp; Sektör
                                 </th>
                                 <th class="py-4 px-4 min-w-[170px] border-r border-slate-800">Sunucu / cPanel</th>
                                 @foreach($modules as $mKey => $m)
@@ -289,7 +287,7 @@
         </div>
 
         <!-- ================================================================= -->
-        <!-- SEKME 3: 📱 BAĞIMSIZ PLATFORMLAR & MOBİL APP'LER (İTÜ PETEK VB.)   -->
+        <!-- SEKME 3:  BAĞIMSIZ PLATFORMLAR & MOBİL APP'LER (İTÜ PETEK VB.)   -->
         <!-- ================================================================= -->
         <div x-show="activeTab === 'apps'" x-transition:enter="transition ease-out duration-200" class="space-y-6">
             
@@ -299,8 +297,7 @@
                 </div>
                 <div>
                     <h4 class="font-black text-indigo-950 text-sm">Bağımsız Platform &amp; Mobil Uygulama Mimarisi</h4>
-                    <p class="text-xs text-indigo-800 mt-0.5 leading-relaxed">
-                        Bu projeler standart e-ticaret veya kurumsal tanıtım sitelerinden farklıdır. Kendine ait <strong>React Native / Expo SPA</strong> arayüzü, <strong>Laravel Sanctum REST API</strong> motoru ve özel veritabanı şemalarıyla tam bağımsız olarak çalışır.
+                    <p class="text-xs text-indigo-800 mt-0.5 leading-relaxed">Bu projeler standart e-ticaret veya kurumsal tanıtım sitelerinden farklıdır. Kendine ait <strong>React Native / Expo SPA</strong> arayüzü, <strong>Laravel Sanctum REST API</strong> motoru ve özel veritabanı şemalarıyla tam bağımsız olarak çalışır.
                     </p>
                 </div>
             </div>
@@ -366,7 +363,7 @@
         </div>
 
         <!-- ================================================================= -->
-        <!-- SEKME 4: ⚡ ÇOKLU SİTE TERMİNAL, KLONLAMA & SYNC KODLARI KONSOLU -->
+        <!-- SEKME 4:  ÇOKLU SİTE TERMİNAL, KLONLAMA & SYNC KODLARI KONSOLU -->
         <!-- ================================================================= -->
         <div x-show="activeTab === 'sync_codes'" x-transition:enter="transition ease-out duration-200" class="space-y-6">
             
@@ -377,8 +374,7 @@
                         <i class="fas fa-terminal text-amber-400"></i>
                         <span>Çoklu Site Senkronizasyon &amp; Operasyon Konsolu</span>
                     </h3>
-                    <p class="text-xs text-slate-400 mt-1 max-w-2xl leading-relaxed">
-                        Her site bağımsız bir klasör ve repoya sahiptir. Master Core'da geliştirdiğiniz ortak servisleri, sitemap ve denetçileri diğer sitelere tek tıkla aktarabilir veya yeni bir siteyi saniyeler içinde klonlayabilirsiniz.
+                    <p class="text-xs text-slate-400 mt-1 max-w-2xl leading-relaxed">Her site bağımsız bir klasör ve repoya sahiptir. Master Core'da geliştirdiğiniz ortak servisleri, sitemap ve denetçileri diğer sitelere tek tıkla aktarabilir veya yeni bir siteyi saniyeler içinde klonlayabilirsiniz.
                     </p>
                 </div>
 
@@ -387,14 +383,14 @@
                             @click="navigator.clipboard.writeText('php artisan site:sync --dry-run'); copiedCmd = 't_sim'; setTimeout(() => copiedCmd = '', 2000)"
                             class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold text-xs transition flex items-center gap-1.5 border border-slate-700">
                         <i class="fas fa-vial text-amber-400"></i>
-                        <span x-text="copiedCmd === 't_sim' ? '✓ Kopyalandı' : 'Simülasyon (Dry-Run)'"></span>
+                        <span x-text="copiedCmd === 't_sim' ? ' Kopyalandı' : 'Simülasyon (Dry-Run)'"></span>
                     </button>
 
                     <button type="button" 
                             @click="navigator.clipboard.writeText('php artisan site:sync all'); copiedCmd = 't_sync_all'; setTimeout(() => copiedCmd = '', 2000)"
                             class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs transition flex items-center gap-1.5 shadow-md">
                         <i class="fas fa-bolt"></i>
-                        <span x-text="copiedCmd === 't_sync_all' ? '✓ Kopyalandı' : 'Tüm Siteleri Güncelle (all)'"></span>
+                        <span x-text="copiedCmd === 't_sync_all' ? ' Kopyalandı' : 'Tüm Siteleri Güncelle (all)'"></span>
                     </button>
                 </div>
             </div>
@@ -409,7 +405,7 @@
                     <button type="button" 
                             @click="navigator.clipboard.writeText('php artisan site:audit'); copiedCmd = 'm_audit'; setTimeout(() => copiedCmd = '', 2000)"
                             class="mt-3 w-full py-1.5 rounded-lg bg-gray-100 hover:bg-emerald-50 hover:text-emerald-700 text-gray-700 font-bold text-[11px] transition">
-                        <span x-text="copiedCmd === 'm_audit' ? '✓ Kopyalandı' : 'Kopyala'"></span>
+                        <span x-text="copiedCmd === 'm_audit' ? ' Kopyalandı' : 'Kopyala'"></span>
                     </button>
                 </div>
 
@@ -421,7 +417,7 @@
                     <button type="button" 
                             @click="navigator.clipboard.writeText('vendor/bin/pint --format agent'); copiedCmd = 'm_pint'; setTimeout(() => copiedCmd = '', 2000)"
                             class="mt-3 w-full py-1.5 rounded-lg bg-gray-100 hover:bg-indigo-50 hover:text-indigo-700 text-gray-700 font-bold text-[11px] transition">
-                        <span x-text="copiedCmd === 'm_pint' ? '✓ Kopyalandı' : 'Kopyala'"></span>
+                        <span x-text="copiedCmd === 'm_pint' ? ' Kopyalandı' : 'Kopyala'"></span>
                     </button>
                 </div>
 
@@ -433,7 +429,7 @@
                     <button type="button" 
                             @click="navigator.clipboard.writeText('npm run build'); copiedCmd = 'm_npm'; setTimeout(() => copiedCmd = '', 2000)"
                             class="mt-3 w-full py-1.5 rounded-lg bg-gray-100 hover:bg-amber-50 hover:text-amber-700 text-gray-700 font-bold text-[11px] transition">
-                        <span x-text="copiedCmd === 'm_npm' ? '✓ Kopyalandı' : 'Kopyala'"></span>
+                        <span x-text="copiedCmd === 'm_npm' ? ' Kopyalandı' : 'Kopyala'"></span>
                     </button>
                 </div>
 
@@ -445,7 +441,7 @@
                     <button type="button" 
                             @click="navigator.clipboard.writeText('php artisan test --compact'); copiedCmd = 'm_test'; setTimeout(() => copiedCmd = '', 2000)"
                             class="mt-3 w-full py-1.5 rounded-lg bg-gray-100 hover:bg-cyan-50 hover:text-cyan-700 text-gray-700 font-bold text-[11px] transition">
-                        <span x-text="copiedCmd === 'm_test' ? '✓ Kopyalandı' : 'Kopyala'"></span>
+                        <span x-text="copiedCmd === 'm_test' ? ' Kopyalandı' : 'Kopyala'"></span>
                     </button>
                 </div>
             </div>
@@ -473,8 +469,7 @@
                                 <div>
                                     <div class="flex items-center gap-2">
                                         <h5 class="text-base font-black text-gray-900">{{ $site['name'] }}</h5>
-                                        <span class="px-2 py-0.5 rounded-md text-[9px] font-mono font-bold bg-slate-900 text-amber-300">
-                                            Kod: {{ $code }}
+                                        <span class="px-2 py-0.5 rounded-md text-[9px] font-mono font-bold bg-slate-900 text-amber-300">Kod: {{ $code }}
                                         </span>
                                     </div>
                                     <p class="text-xs text-gray-500 mt-0.5">{{ $site['sector'] }}</p>
@@ -523,7 +518,7 @@
                                     <button type="button" 
                                             @click="navigator.clipboard.writeText('{{ $syncCmd }}'); copiedCmd = 's_{{ $code }}'; setTimeout(() => copiedCmd = '', 2000)"
                                             class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-[10px] transition shrink-0">
-                                        <span x-text="copiedCmd === 's_{{ $code }}' ? '✓' : 'Kopyala'"></span>
+                                        <span x-text="copiedCmd === 's_{{ $code }}' ? '' : 'Kopyala'"></span>
                                     </button>
                                 </div>
 
@@ -536,7 +531,7 @@
                                     <button type="button" 
                                             @click="navigator.clipboard.writeText('{{ addslashes($cloneCmd) }}'); copiedCmd = 'c_{{ $code }}'; setTimeout(() => copiedCmd = '', 2000)"
                                             class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-slate-300 font-bold text-[10px] transition shrink-0">
-                                        <span x-text="copiedCmd === 'c_{{ $code }}' ? '✓' : 'Kopyala'"></span>
+                                        <span x-text="copiedCmd === 'c_{{ $code }}' ? '' : 'Kopyala'"></span>
                                     </button>
                                 </div>
 
@@ -546,14 +541,14 @@
                                             @click="navigator.clipboard.writeText('{{ addslashes($envSnippet) }}'); copiedCmd = 'env_{{ $code }}'; setTimeout(() => copiedCmd = '', 2000)"
                                             class="py-1.5 px-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-mono text-[10px] font-bold transition flex items-center justify-center gap-1">
                                         <i class="fas fa-cog text-cyan-600"></i>
-                                        <span x-text="copiedCmd === 'env_{{ $code }}' ? '✓ .env Kopyalandı' : '.env Ayarını Al'"></span>
+                                        <span x-text="copiedCmd === 'env_{{ $code }}' ? ' .env Kopyalandı' : '.env Ayarını Al'"></span>
                                     </button>
 
                                     <button type="button" 
                                             @click="navigator.clipboard.writeText('{{ addslashes($cpanelCmd) }}'); copiedCmd = 'cp_{{ $code }}'; setTimeout(() => copiedCmd = '', 2000)"
                                             class="py-1.5 px-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-mono text-[10px] font-bold transition flex items-center justify-center gap-1">
                                         <i class="fas fa-server text-purple-600"></i>
-                                        <span x-text="copiedCmd === 'cp_{{ $code }}' ? '✓ SSH Kopyalandı' : 'Cenuta SSH Kodu'"></span>
+                                        <span x-text="copiedCmd === 'cp_{{ $code }}' ? ' SSH Kopyalandı' : 'Cenuta SSH Kodu'"></span>
                                     </button>
                                 </div>
                             </div>
@@ -588,7 +583,7 @@
                             <div class="text-amber-300 mt-0.5">cd C:\laragon\www\petek && npm run dev</div>
                         </div>
                         <button type="button" @click="navigator.clipboard.writeText('cd C:\\laragon\\www\\petek && npm run dev'); copiedCmd = 'petek_dev'; setTimeout(() => copiedCmd = '', 2000)" class="px-2 py-1 bg-white/10 rounded text-[10px] shrink-0 font-sans font-bold">
-                            <span x-text="copiedCmd === 'petek_dev' ? '✓' : 'Kopyala'"></span>
+                            <span x-text="copiedCmd === 'petek_dev' ? '' : 'Kopyala'"></span>
                         </button>
                     </div>
 
@@ -598,7 +593,7 @@
                             <div class="text-emerald-300 mt-0.5">npx expo start</div>
                         </div>
                         <button type="button" @click="navigator.clipboard.writeText('cd C:\\laragon\\www\\petek && npx expo start'); copiedCmd = 'petek_expo'; setTimeout(() => copiedCmd = '', 2000)" class="px-2 py-1 bg-white/10 rounded text-[10px] shrink-0 font-sans font-bold">
-                            <span x-text="copiedCmd === 'petek_expo' ? '✓' : 'Kopyala'"></span>
+                            <span x-text="copiedCmd === 'petek_expo' ? '' : 'Kopyala'"></span>
                         </button>
                     </div>
 
@@ -608,7 +603,7 @@
                             <div class="text-cyan-300 mt-0.5">npx tsc --noEmit</div>
                         </div>
                         <button type="button" @click="navigator.clipboard.writeText('cd C:\\laragon\\www\\petek && npx tsc --noEmit'); copiedCmd = 'petek_tsc'; setTimeout(() => copiedCmd = '', 2000)" class="px-2 py-1 bg-white/10 rounded text-[10px] shrink-0 font-sans font-bold">
-                            <span x-text="copiedCmd === 'petek_tsc' ? '✓' : 'Kopyala'"></span>
+                            <span x-text="copiedCmd === 'petek_tsc' ? '' : 'Kopyala'"></span>
                         </button>
                     </div>
                 </div>

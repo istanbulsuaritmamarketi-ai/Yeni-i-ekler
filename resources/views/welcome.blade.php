@@ -4,7 +4,7 @@
     <x-hero-banner-grid />
 
     <!-- 3. KATEGORİ VİTRİNİ -->
-    <section class="max-w-[1536px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 py-8 sm:py-12 w-full overflow-hidden">
+    <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 py-8 sm:py-12 w-full overflow-hidden">
         <div class="flex items-center justify-between mb-6">
             <div>
                 <h2 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">Kategorileri Keşfedin</h2>
@@ -32,7 +32,7 @@
     </section>
 
     <!-- 4. GÜNÜN ÇOK SATAN ÇİÇEKLERİ (PRODUCT GRID) -->
-    <section class="max-w-[1536px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 py-6 sm:py-8 w-full overflow-hidden">
+    <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 py-6 sm:py-8 w-full overflow-hidden">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
             <div>
                 <div class="inline-flex items-center gap-1.5 text-xs font-black text-rose-600 uppercase tracking-wider mb-1">
@@ -104,7 +104,7 @@
     </section>
 
     <!-- 4.5. KENDİ BUKETİNİ KENDİN OLUŞTUR (ÖZEL ATÖLYE BANNERI) -->
-    <section class="max-w-[1536px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 my-6 sm:my-10 w-full overflow-hidden">
+    <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 my-6 sm:my-10 w-full overflow-hidden">
         <div class="relative bg-gradient-to-br from-rose-950 via-pink-900 to-slate-900 rounded-3xl p-6 sm:p-12 text-white shadow-xl overflow-hidden border border-rose-500/20">
             <div class="absolute -right-16 -top-16 w-80 h-80 bg-rose-500/20 rounded-full blur-3xl pointer-events-none"></div>
             <div class="absolute -left-16 -bottom-16 w-80 h-80 bg-pink-500/20 rounded-full blur-3xl pointer-events-none"></div>
@@ -182,7 +182,7 @@
     </section>
 
     <!-- 5. AYNI GÜN TESLİMAT ÇİÇEKLERİ (Sade, Ferah, Büyük Kartlar & Akıcı Kaydırma) -->
-    <section class="max-w-[1536px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 my-6 sm:my-10 w-full overflow-hidden"
+    <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 my-6 sm:my-10 w-full overflow-hidden"
              x-data="{
                  scrollLeft() { $refs.slider.scrollBy({ left: -320, behavior: 'smooth' }); },
                  scrollRight() { $refs.slider.scrollBy({ left: 320, behavior: 'smooth' }); }
@@ -292,7 +292,7 @@
 
 
     <!-- 7. MÜŞTERİ YORUMLARI & GOOGLE HARİTALAR CANLI ENTEGRASYONU -->
-    <section class="max-w-[1536px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 py-8 sm:py-14 my-4 w-full overflow-hidden">
+    <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 py-8 sm:py-14 my-4 w-full overflow-hidden">
         <div class="bg-white border border-slate-200/90 rounded-3xl p-4 sm:p-10 shadow-xs w-full max-w-full overflow-hidden">
             
             <!-- Google Başlık & Canlı Değerlendirme Rozeti -->

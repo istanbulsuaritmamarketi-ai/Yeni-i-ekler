@@ -4,7 +4,7 @@
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">
                 {{ __('İndirim Kuponları & Promosyonlar') }}
             </h2>
-            <a href="{{ route('admin.coupons.create') }}" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-xl text-sm flex items-center gap-2 shadow-sm">
+            <a href="{{ route('admin.coupons.create') }}" class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs flex items-center gap-2 shadow-xs transition active:scale-95">
                 <i class="fas fa-plus"></i> Yeni Kupon Oluştur
             </a>
         </div>

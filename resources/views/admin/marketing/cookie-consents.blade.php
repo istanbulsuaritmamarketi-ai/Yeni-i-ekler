@@ -25,12 +25,10 @@
             <!-- 1. HUKUKİ DAYANAK & MEVZUAT BİLGİLENDİRMESİ -->
             <div class="bg-gradient-to-r from-blue-900 to-indigo-950 text-white rounded-3xl p-6 shadow-md relative overflow-hidden">
                 <div class="relative z-10 max-w-3xl">
-                    <span class="bg-emerald-500/30 text-emerald-300 text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider border border-emerald-400/30">
-                        ⚖️ HUKUKİ GEÇERLİLİK &amp; KANITLAMA
+                    <span class="bg-emerald-500/30 text-emerald-300 text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider border border-emerald-400/30">HUKUKİ GEÇERLİLİK &amp; KANITLAMA
                     </span>
                     <h3 class="text-lg font-black mt-2">6698 Sayılı KVKK Uyarınca Açık Rızanın İspat Yükümlülüğü</h3>
-                    <p class="text-xs text-blue-100/80 mt-1 leading-relaxed">
-                        KVKK Kurumu'nun Çerez Rehberi gereğince zorunlu olmayan (analitik ve pazarlama) çerezler için açık rıza alınması ve bu rızanın <strong>veri sorumlusu tarafından ispatlanabilir</strong> şekilde kayıt altına alınması şarttır. Aşağıdaki kayıtlar resmi denetimlerde zaman damgası, IP ve onay türü ile yasal delil niteliği taşır.
+                    <p class="text-xs text-blue-100/80 mt-1 leading-relaxed">KVKK Kurumu'nun Çerez Rehberi gereğince zorunlu olmayan (analitik ve pazarlama) çerezler için açık rıza alınması ve bu rızanın <strong>veri sorumlusu tarafından ispatlanabilir</strong> şekilde kayıt altına alınması şarttır. Aşağıdaki kayıtlar resmi denetimlerde zaman damgası, IP ve onay türü ile yasal delil niteliği taşır.
                     </p>
                 </div>
                 <div class="absolute -right-10 -bottom-10 w-48 h-48 bg-cyan-500/10 rounded-full blur-2xl pointer-events-none"></div>
@@ -135,10 +133,10 @@
                                         <div class="flex items-center gap-1.5">
                                             <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-gray-100 text-gray-700" title="Zorunlu">Zorunlu</span>
                                             <span class="px-1.5 py-0.2 rounded text-[10px] font-bold {{ $consent->analytics ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800' }}" title="Analitik (Google)">
-                                                {{ $consent->analytics ? '✓ Analitik' : '✕ Analitik' }}
+                                                {{ $consent->analytics ? ' Analitik' : ' Analitik' }}
                                             </span>
                                             <span class="px-1.5 py-0.2 rounded text-[10px] font-bold {{ $consent->marketing ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800' }}" title="Pazarlama (Meta Pixel)">
-                                                {{ $consent->marketing ? '✓ Pazarlama' : '✕ Pazarlama' }}
+                                                {{ $consent->marketing ? ' Pazarlama' : ' Pazarlama' }}
                                             </span>
                                         </div>
                                     </td>
@@ -151,8 +149,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="6" class="py-8 text-center text-gray-400 text-xs font-medium">
-                                        Henüz kaydedilmiş çerez onay logu bulunmuyor.
+                                    <td colspan="6" class="py-8 text-center text-gray-400 text-xs font-medium">Henüz kaydedilmiş çerez onay logu bulunmuyor.
                                     </td>
                                 </tr>
                             @endforelse

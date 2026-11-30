@@ -3,7 +3,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
                 <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-                    {{ __('✅ Yapılan İşler (Tamamlanan Servis & Montajlar)') }}
+                    {{ __(' Yapılan İşler (Tamamlanan Servis & Montajlar)') }}
                 </h2>
                 <p class="text-xs text-gray-500 mt-0.5">Başarıyla tamamlanan tüm filtre değişimi, montaj ve teknik servis operasyonları</p>
             </div>
@@ -194,7 +194,7 @@
                                             if (str_starts_with($cleanPhone, '0')) $cleanPhone = '9' . $cleanPhone;
                                             elseif (!str_starts_with($cleanPhone, '90') && strlen($cleanPhone) == 10) $cleanPhone = '90' . $cleanPhone;
                                             
-                                            $thankYouMsg = "Merhaba Sn. " . $job->customer_name . ",\n\nİstanbul Su Arıtma Marketi olarak gerçekleştirdiğimiz " . $job->service_type . " işleminin tamamlandığını bildirmek isteriz. Bizi tercih ettiğiniz için teşekkür eder, sağlıklı ve temiz suyla dolu güzel günler dileriz! 💧\n\nMemnuniyetiniz bizim için çok değerli.";
+                                            $thankYouMsg = "Merhaba Sn. " . $job->customer_name . ",\n\nİstanbul Su Arıtma Marketi olarak gerçekleştirdiğimiz " . $job->service_type . " işleminin tamamlandığını bildirmek isteriz. Bizi tercih ettiğiniz için teşekkür eder, sağlıklı ve temiz suyla dolu güzel günler dileriz! \n\nMemnuniyetiniz bizim için çok değerli.";
                                         @endphp
                                         <a href="https://wa.me/{{ $cleanPhone }}?text={{ urlencode($thankYouMsg) }}" target="_blank" 
                                             class="p-1.5 bg-green-50 hover:bg-green-100 text-green-700 rounded-lg transition-colors inline-block" title="Müşteriye WhatsApp Teşekkür Mesajı Gönder">
@@ -202,8 +202,7 @@
                                         </a>
 
                                         <!-- Detay & Yönet -->
-                                        <a href="{{ route('admin.services.show', $job) }}" class="px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg transition-colors inline-block">
-                                            Detay &rarr;
+                                        <a href="{{ route('admin.services.show', $job) }}" class="px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg transition-colors inline-block">Detay &rarr;
                                         </a>
                                     </td>
                                 </tr>

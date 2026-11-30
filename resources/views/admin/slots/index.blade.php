@@ -6,8 +6,7 @@
                     <i class="fas fa-clock"></i>
                 </span>
                 <div>
-                    <h2 class="font-black text-xl text-slate-900 leading-tight">
-                        Teslimat Saat Dilimleri
+                    <h2 class="font-black text-xl text-slate-900 leading-tight">Teslimat Saat Dilimleri
                     </h2>
                     <p class="text-xs text-slate-500 mt-0.5">Sipariş tamamlama aşamasında müşteriye sunulan teslimat aralıkları ve VIP ekspres kurye ücretleri.</p>
                 </div>
@@ -30,7 +29,7 @@
                         <i class="fas fa-check-circle text-emerald-600 text-lg"></i>
                         <span>{{ session('status') }}</span>
                     </div>
-                    <button type="button" onclick="this.parentElement.remove()" class="text-emerald-700 hover:text-emerald-900 font-bold">✕</button>
+                    <button type="button" onclick="this.parentElement.remove()" class="text-emerald-700 hover:text-emerald-900 font-bold"></button>
                 </div>
             @endif
 
@@ -40,8 +39,7 @@
                         <h3 class="text-base font-black text-slate-900">Tanımlı Teslimat Aralıkları ({{ $slots->count() }})</h3>
                         <p class="text-xs text-slate-500 mt-0.5">Müşteriler sepet ve ödeme adımında bu aralıklardan birini seçerek sipariş verir.</p>
                     </div>
-                    <span class="text-xs font-bold text-slate-600 px-3 py-1 rounded-xl bg-slate-100 border border-slate-200">
-                        Aynı gün ve ileri tarihli siparişlerde geçerlidir
+                    <span class="text-xs font-bold text-slate-600 px-3 py-1 rounded-xl bg-slate-100 border border-slate-200">Aynı gün ve ileri tarihli siparişlerde geçerlidir
                     </span>
                 </div>
 
@@ -81,8 +79,7 @@
                                     </td>
                                     <td class="py-4 px-6 text-center">
                                         @if($slot->is_vip)
-                                            <span class="px-3 py-1 rounded-full text-xs font-black bg-amber-50 text-amber-700 border border-amber-200">
-                                                VIP Özel Saat
+                                            <span class="px-3 py-1 rounded-full text-xs font-black bg-amber-50 text-amber-700 border border-amber-200">VIP Özel Saat
                                             </span>
                                         @else
                                             <span class="text-xs text-slate-500 font-semibold">Normal</span>

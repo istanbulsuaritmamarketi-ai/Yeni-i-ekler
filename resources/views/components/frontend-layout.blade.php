@@ -24,12 +24,14 @@
     <link rel="canonical" href="{{ $canonicalUrl }}">
 
     <!-- Favicon & Brand Icons -->
-    <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}?v=4">
-    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}?v=4">
-    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon-32x32.png') }}?v=4">
-    <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('favicon-16x16.png') }}?v=4">
-    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('apple-touch-icon.png') }}?v=4">
-    <link rel="manifest" href="{{ asset('site.webmanifest') }}?v=4">
+    @php $favVer = file_exists(public_path('favicon.ico')) ? filemtime(public_path('favicon.ico')) : time(); @endphp
+    <link rel="icon" type="image/x-icon" href="/favicon.ico?v={{ $favVer }}">
+    <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico?v={{ $favVer }}">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v={{ $favVer }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v={{ $favVer }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v={{ $favVer }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v={{ $favVer }}">
+    <link rel="manifest" href="/site.webmanifest?v={{ $favVer }}">
 
     <!-- Open Graph -->
     <meta property="og:locale" content="tr_TR">
@@ -93,7 +95,7 @@
 
     <!-- ANA HEADER & ARAMA & SEPET ALANI -->
     <header class="bg-white shadow-xs sticky top-0 z-40 border-b border-rose-100 w-full max-w-full overflow-x-hidden">
-        <div class="max-w-[1536px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 w-full">
+        <div class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 w-full">
             <div class="flex justify-between items-center h-16 sm:h-22 gap-2 sm:gap-4 w-full">
                 
                 <!-- Logo -->
@@ -211,7 +213,7 @@
 
         <!-- ÇİÇEK KATEGORİ GEZİNTİ ŞERİDİ (Desktop & Mobile Scroll) -->
         <div class="bg-white border-t border-rose-50 shadow-2xs w-full overflow-hidden">
-            <div class="max-w-[1536px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 w-full overflow-hidden">
+            <div class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 w-full overflow-hidden">
                 <nav class="flex items-center space-x-1 sm:space-x-2 py-2 sm:py-2.5 overflow-x-auto no-scrollbar text-xs font-bold text-slate-700 whitespace-nowrap touch-pan-x">
                     <a href="{{ route('custom-bouquet.index') }}" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-rose-600 text-white hover:bg-rose-700 transition shadow-xs font-black">
                         <i class="fas fa-magic text-white/80"></i>
@@ -317,11 +319,20 @@
         </div>
     </header>
 
+    @if(! \App\Models\FeatureFlag::enabled('online_sales', true))
+        <div class="bg-[#0a2217] text-white border-b border-[#16422f] py-2.5 px-4 text-center text-xs sm:text-sm font-bold">
+            <div class="max-w-[1720px] mx-auto flex items-center justify-center gap-2 flex-wrap">
+                <span class="inline-block w-2 h-2 rounded-full bg-rose-400 animate-pulse"></span>
+                <span>Mağazamız hazırlık aşamasındadır — Online sipariş alımı çok yakında açılacaktır.</span>
+            </div>
+        </div>
+    @endif
+
     <!-- Flash Bildirimleri (Çıkış, Giriş & Bilgi Mesajları) -->
     @if(session('success'))
         <div x-data="{ show: true }" x-show="show" x-init="setTimeout(() => show = false, 5000)" 
              class="bg-emerald-600 text-white text-xs font-bold px-4 py-2.5 shadow-md relative z-30 transition-all">
-            <div class="max-w-[1536px] mx-auto flex items-center justify-between gap-3">
+            <div class="max-w-[1720px] mx-auto flex items-center justify-between gap-3">
                 <div class="flex items-center gap-2">
                     <i class="fas fa-check-circle text-sm"></i>
                     <span>{{ session('success') }}</span>
@@ -333,7 +344,7 @@
     @if(session('error'))
         <div x-data="{ show: true }" x-show="show" x-init="setTimeout(() => show = false, 6000)" 
              class="bg-red-600 text-white text-xs font-bold px-4 py-2.5 shadow-md relative z-30 transition-all">
-            <div class="max-w-[1536px] mx-auto flex items-center justify-between gap-3">
+            <div class="max-w-[1720px] mx-auto flex items-center justify-between gap-3">
                 <div class="flex items-center gap-2">
                     <i class="fas fa-exclamation-circle text-sm"></i>
                     <span>{{ session('error') }}</span>
@@ -352,7 +363,7 @@
     <footer class="bg-slate-900 text-white mt-16 border-t-4 border-rose-600 pb-20 lg:pb-0">
         <!-- 4'lü Güven Bantı -->
         <div class="bg-slate-950/80 py-8 px-4 sm:px-6 lg:px-8 border-b border-slate-800">
-            <div class="max-w-[1536px] mx-auto grid grid-cols-2 lg:grid-cols-4 gap-6 text-center sm:text-left">
+            <div class="max-w-[1720px] mx-auto grid grid-cols-2 lg:grid-cols-4 gap-6 text-center sm:text-left">
                 <div class="flex flex-col sm:flex-row items-center gap-3">
                     <div class="w-12 h-12 rounded-2xl bg-rose-900/50 text-rose-400 flex items-center justify-center text-xl flex-shrink-0">
                         <i class="fas fa-truck-fast"></i>
@@ -392,7 +403,7 @@
             </div>
         </div>
 
-        <div class="max-w-[1536px] mx-auto pt-14 pb-10 px-4 sm:px-6 lg:px-8 xl:px-12">
+        <div class="max-w-[1720px] mx-auto pt-14 pb-10 px-4 sm:px-6 lg:px-8 xl:px-12">
             <div class="grid grid-cols-1 md:grid-cols-4 gap-10 mb-12">
                 <!-- Col 1: Brand & Hakkımızda -->
                 <div>
@@ -407,7 +418,7 @@
                         <a href="https://wa.me/905013798236" target="_blank" class="w-9 h-9 bg-emerald-600 hover:bg-emerald-500 rounded-xl flex items-center justify-center text-white transition">
                             <i class="fab fa-whatsapp"></i>
                         </a>
-                        <a href="#" class="w-9 h-9 bg-rose-600 hover:bg-rose-500 rounded-xl flex items-center justify-center text-white transition">
+                        <a href="{{ $siteSettings['instagram_url'] ?? 'https://instagram.com/tazebuketler' }}" target="_blank" rel="noopener" class="w-9 h-9 bg-rose-600 hover:bg-rose-500 rounded-xl flex items-center justify-center text-white transition" aria-label="Instagram">
                             <i class="fab fa-instagram"></i>
                         </a>
                     </div>

@@ -3,18 +3,18 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
                 <h2 class="font-black text-2xl text-slate-800 leading-tight flex items-center gap-2.5">
-                    <span class="w-10 h-10 rounded-2xl bg-blue-600 text-white flex items-center justify-center text-lg shadow-sm">
+                    <span class="w-10 h-10 rounded-2xl bg-forest-700 text-white flex items-center justify-center text-lg shadow-sm">
                         <i class="fas fa-magic"></i>
                     </span>
                     <span>Buket Malzemeleri &amp; Sihirbaz Yönetimi</span>
                 </h2>
                 <p class="text-xs text-slate-500 mt-1">
-                    "Kendi Buketini Oluştur" sihirbazında müşteriye sunulan tekli dal çiçekleri, ambalaj kağıtlarını ve kurdeleleri yönetin.
+                    "Kendi Buketini Oluştur" sihirbazında müşteriye sunulan canlı mezat dal çiçeklerini, ambalaj kağıtlarını ve kurdeleleri yönetin.
                 </p>
             </div>
             
             <a href="{{ route('custom-bouquet.index') }}" target="_blank"
-               class="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-2xl text-xs font-black border border-blue-200 transition shadow-xs">
+               class="inline-flex items-center gap-2 px-4 py-2.5 bg-forest-50 hover:bg-forest-100 text-forest-700 rounded-2xl text-xs font-black border border-forest-200 transition shadow-xs">
                 <i class="fas fa-external-link-alt"></i>
                 <span>Canlı Buket Sihirbazını Aç</span>
             </a>
@@ -62,7 +62,7 @@
                 </div>
             @endif
 
-            <!-- 📸 GÖRSEL VE PİKSEL ÖNERİSİ BİLGİLENDİRME BANDI -->
+            <!--  GÖRSEL VE PİKSEL ÖNERİSİ BİLGİLENDİRME BANDI -->
             <div class="bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 rounded-3xl p-5 border border-blue-200/80 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div class="flex items-start sm:items-center gap-3.5">
                     <div class="w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center text-xl shrink-0 shadow-xs">
@@ -73,8 +73,7 @@
                             <span>Önerilen Görsel Boyutu: <strong>800 × 800 Piksel (1:1 Kare)</strong></span>
                             <span class="text-[10px] font-black bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full uppercase">Önemli İpucu</span>
                         </h4>
-                        <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">
-                            Çiçek veya kurdelelerinizin fotoğraflarını kare (800x800 px) olarak yüklerseniz, buket sihirbazında ve cep telefonlarında pürüzsüz ve profesyonel görünür. Sistem yüklediğiniz görselleri otomatik olarak optimize eder.
+                        <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">Çiçek veya kurdelelerinizin fotoğraflarını kare (800x800 px) olarak yüklerseniz, buket sihirbazında ve cep telefonlarında pürüzsüz ve profesyonel görünür. Sistem yüklediğiniz görselleri otomatik olarak optimize eder.
                         </p>
                     </div>
                 </div>
@@ -137,7 +136,7 @@
             </div>
 
             <!-- ============================================================== -->
-            <!-- TAB 1: 🌸 TEKLİ DAL ÇİÇEKLER (STEMS) -->
+            <!-- TAB 1:  TEKLİ DAL ÇİÇEKLER (STEMS) -->
             <!-- ============================================================== -->
             <div x-show="tab === 'stems'" class="space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -160,8 +159,7 @@
                         </div>
                         <div>
                             <h4 class="font-black text-base text-slate-900">Henüz Çiçek Eklenmedi</h4>
-                            <p class="text-xs text-slate-500 mt-1 max-w-md mx-auto">
-                                Çiçek listeniz şu an sıfır. Yukarıdaki "Yeni Tekli Çiçek Ekle" butonuna basarak ilk dal çiçeğinizi, fotoğrafını ve dal fiyatını ekleyin.
+                            <p class="text-xs text-slate-500 mt-1 max-w-md mx-auto">Çiçek listeniz şu an sıfır. Yukarıdaki "Yeni Tekli Çiçek Ekle" butonuna basarak ilk dal çiçeğinizi, fotoğrafını ve dal fiyatını ekleyin.
                             </p>
                         </div>
                         <button type="button" @click="openStemModal()"
@@ -225,7 +223,7 @@
             </div>
 
             <!-- ============================================================== -->
-            <!-- TAB 2: 💐 BUKET BOYUTLARI (SIZES)                               -->
+            <!-- TAB 2:  BUKET BOYUTLARI (SIZES)                               -->
             <!-- ============================================================== -->
             <div x-show="tab === 'sizes'" x-cloak class="space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -246,8 +244,7 @@
                         <div class="text-3xl mb-3 text-blue-600"><i class="fas fa-layer-group"></i></div>
                         <h4 class="font-black text-slate-800 text-sm">Henüz buket boyutu eklenmemiş</h4>
                         <p class="text-xs text-slate-500 mt-1">Müşterilerinize Standart, Büyük veya Mega buket formu sunmak için boyut ekleyin.</p>
-                        <button type="button" @click="openSizeModal()" class="mt-4 px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold">
-                            İlk Boyutu Ekle
+                        <button type="button" @click="openSizeModal()" class="mt-4 px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold">İlk Boyutu Ekle
                         </button>
                     </div>
                 @else
@@ -323,7 +320,7 @@
             </div>
 
             <!-- ============================================================== -->
-            <!-- TAB 3: 🎁 AMBALAJ & PAKET KAĞITLARI (PACKAGES) -->
+            <!-- TAB 3:  AMBALAJ & PAKET KAĞITLARI (PACKAGES) -->
             <!-- ============================================================== -->
             <div x-show="tab === 'packages'" x-cloak class="space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -346,8 +343,7 @@
                         </div>
                         <div>
                             <h4 class="font-black text-base text-slate-900">Henüz Ambalaj Eklenmedi</h4>
-                            <p class="text-xs text-slate-500 mt-1 max-w-md mx-auto">
-                                Buket ambalaj kağıdı seçeneklerini ekleyerek müşterilerinizin buket paketini kişiselleştirmesini sağlayın.
+                            <p class="text-xs text-slate-500 mt-1 max-w-md mx-auto">Buket ambalaj kağıdı seçeneklerini ekleyerek müşterilerinizin buket paketini kişiselleştirmesini sağlayın.
                             </p>
                         </div>
                         <button type="button" @click="openPackageModal()"
@@ -373,8 +369,7 @@
                                                 +₺{{ number_format($pkg->price, 0, ',', '.') }}
                                             </span>
                                         @else
-                                            <span class="absolute bottom-2 right-2 text-[10px] font-black bg-emerald-700/85 text-white px-2 py-0.5 rounded-lg">
-                                                Ücretsiz
+                                            <span class="absolute bottom-2 right-2 text-[10px] font-black bg-emerald-700/85 text-white px-2 py-0.5 rounded-lg">Ücretsiz
                                             </span>
                                         @endif
                                     </div>
@@ -416,7 +411,7 @@
             </div>
 
             <!-- ============================================================== -->
-            <!-- TAB 3: 🎀 SÜSLEME KURDELELERİ (RIBBONS) -->
+            <!-- TAB 3:  SÜSLEME KURDELELERİ (RIBBONS) -->
             <!-- ============================================================== -->
             <div x-show="tab === 'ribbons'" x-cloak class="space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -439,8 +434,7 @@
                         </div>
                         <div>
                             <h4 class="font-black text-base text-slate-900">Henüz Kurdele Eklenmedi</h4>
-                            <p class="text-xs text-slate-500 mt-1 max-w-md mx-auto">
-                                Buket süsleme kurdelesi ekleyerek müşterilerin zevkine uygun kurdeleyi seçmesini sağlayın.
+                            <p class="text-xs text-slate-500 mt-1 max-w-md mx-auto">Buket süsleme kurdelesi ekleyerek müşterilerin zevkine uygun kurdeleyi seçmesini sağlayın.
                             </p>
                         </div>
                         <button type="button" @click="openRibbonModal()"
@@ -504,7 +498,7 @@
             </div>
 
             <!-- ============================================================== -->
-            <!-- TAB 4: ⚙️ GENEL ATÖLYE KURALLARI (SETTINGS) -->
+            <!-- TAB 4:  GENEL ATÖLYE KURALLARI (SETTINGS) -->
             <!-- ============================================================== -->
             <div x-show="tab === 'settings'" x-cloak class="max-w-2xl bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs space-y-6">
                 <div>
@@ -548,7 +542,7 @@
         </div>
 
         <!-- ============================================================== -->
-        <!-- MODAL: 🌸 TEKLİ ÇİÇEK EKLE / DÜZENLE -->
+        <!-- MODAL:  TEKLİ ÇİÇEK EKLE / DÜZENLE -->
         <!-- ============================================================== -->
         <div x-show="stemModal" x-cloak class="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
             <div @click.outside="stemModal = false" class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl space-y-5">
@@ -595,8 +589,7 @@
                         </div>
 
                         <div class="col-span-2">
-                            <label class="block text-xs font-black text-slate-700 mb-1">
-                                Çiçek Fotoğrafı (Önerilen: 800 × 800 px Kare)
+                            <label class="block text-xs font-black text-slate-700 mb-1">Çiçek Fotoğrafı (Önerilen: 800 × 800 px Kare)
                             </label>
                             <input type="file" name="image" accept="image/*"
                                    class="block w-full text-xs text-slate-600 border border-slate-300 rounded-2xl p-2 file:mr-3 file:py-1 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
@@ -605,8 +598,7 @@
                     </div>
 
                     <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
-                        <button type="button" @click="stemModal = false" class="py-2.5 px-4 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
-                            Vazgeç
+                        <button type="button" @click="stemModal = false" class="py-2.5 px-4 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">Vazgeç
                         </button>
                         <button type="submit" class="py-2.5 px-5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs shadow-xs transition">
                             <span x-text="editingStem ? 'Güncelle' : 'Çiçeği Kaydet'"></span>
@@ -617,7 +609,7 @@
         </div>
 
         <!-- ============================================================== -->
-        <!-- MODAL: 💐 BUKET BOYUTU EKLE / DÜZENLE                          -->
+        <!-- MODAL:  BUKET BOYUTU EKLE / DÜZENLE                          -->
         <!-- ============================================================== -->
         <div x-show="sizeModal" x-cloak class="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
             <div @click.outside="sizeModal = false" class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl space-y-5">
@@ -678,8 +670,7 @@
                     </div>
 
                     <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
-                        <button type="button" @click="sizeModal = false" class="py-2.5 px-4 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
-                            Vazgeç
+                        <button type="button" @click="sizeModal = false" class="py-2.5 px-4 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">Vazgeç
                         </button>
                         <button type="submit" class="py-2.5 px-5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs shadow-xs transition">
                             <span x-text="editingSize ? 'Güncelle' : 'Boyutu Kaydet'"></span>
@@ -690,7 +681,7 @@
         </div>
 
         <!-- ============================================================== -->
-        <!-- MODAL: 🎁 AMBALAJ KAĞIDI EKLE / DÜZENLE -->
+        <!-- MODAL:  AMBALAJ KAĞIDI EKLE / DÜZENLE -->
         <!-- ============================================================== -->
         <div x-show="packageModal" x-cloak class="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
             <div @click.outside="packageModal = false" class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl space-y-5">
@@ -737,8 +728,7 @@
                         </div>
 
                         <div class="col-span-2">
-                            <label class="block text-xs font-black text-slate-700 mb-1">
-                                Ambalaj Fotoğrafı (Önerilen: 800 × 800 px)
+                            <label class="block text-xs font-black text-slate-700 mb-1">Ambalaj Fotoğrafı (Önerilen: 800 × 800 px)
                             </label>
                             <input type="file" name="image" accept="image/*"
                                    class="block w-full text-xs text-slate-600 border border-slate-300 rounded-2xl p-2 file:mr-3 file:py-1 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-amber-50 file:text-amber-700 hover:file:bg-amber-100">
@@ -746,8 +736,7 @@
                     </div>
 
                     <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
-                        <button type="button" @click="packageModal = false" class="py-2.5 px-4 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
-                            Vazgeç
+                        <button type="button" @click="packageModal = false" class="py-2.5 px-4 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">Vazgeç
                         </button>
                         <button type="submit" class="py-2.5 px-5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs shadow-xs transition">
                             <span x-text="editingPackage ? 'Güncelle' : 'Ambalajı Kaydet'"></span>
@@ -758,7 +747,7 @@
         </div>
 
         <!-- ============================================================== -->
-        <!-- MODAL: 🎀 KURDELE EKLE / DÜZENLE -->
+        <!-- MODAL:  KURDELE EKLE / DÜZENLE -->
         <!-- ============================================================== -->
         <div x-show="ribbonModal" x-cloak class="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
             <div @click.outside="ribbonModal = false" class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl space-y-5">
@@ -799,8 +788,7 @@
                         </div>
 
                         <div class="col-span-2">
-                            <label class="block text-xs font-black text-slate-700 mb-1">
-                                Kurdele Fotoğrafı (Önerilen: 800 × 800 px)
+                            <label class="block text-xs font-black text-slate-700 mb-1">Kurdele Fotoğrafı (Önerilen: 800 × 800 px)
                             </label>
                             <input type="file" name="image" accept="image/*"
                                    class="block w-full text-xs text-slate-600 border border-slate-300 rounded-2xl p-2 file:mr-3 file:py-1 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100">
@@ -808,8 +796,7 @@
                     </div>
 
                     <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
-                        <button type="button" @click="ribbonModal = false" class="py-2.5 px-4 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
-                            Vazgeç
+                        <button type="button" @click="ribbonModal = false" class="py-2.5 px-4 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">Vazgeç
                         </button>
                         <button type="submit" class="py-2.5 px-5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs shadow-xs transition">
                             <span x-text="editingRibbon ? 'Güncelle' : 'Kurdeleyi Kaydet'"></span>
@@ -822,8 +809,7 @@
     </div>
 
     <!-- AJAX TOGGLE SCRIPTS -->
-    <script>
-        function toggleStem(id) {
+    <script>function toggleStem(id) {
             fetch('{{ url('admin/buket-malzemeleri/cicekler') }}/' + id + '/toggle', {
                 method: 'PATCH',
                 headers: {

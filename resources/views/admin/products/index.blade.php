@@ -187,8 +187,8 @@
                                                 </span>
                                             @endif
                                             @if($product->has_free_installation)
-                                                <span class="text-[10px] text-blue-600 font-semibold flex items-center gap-1">
-                                                    <i class="fas fa-tools text-[9px]"></i> Ücretsiz Montaj
+                                                <span class="text-[10px] text-forest-700 font-bold flex items-center gap-1">
+                                                    <i class="fas fa-truck text-[9px]"></i> Aynı Gün Teslimat
                                                 </span>
                                             @endif
                                         </div>

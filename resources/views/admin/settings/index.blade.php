@@ -85,8 +85,7 @@
 
                             <!-- Favicon -->
                             <div class="pt-2 border-t border-gray-100">
-                                <label class="block text-xs font-bold text-gray-700 mb-1">
-                                    Favicon (Tarayıcı Sekmesindeki Küçük Simge)
+                                <label class="block text-xs font-bold text-gray-700 mb-1">Favicon (Tarayıcı Sekmesindeki Küçük Simge)
                                 </label>
                                 
                                 <!-- Tarayıcı Sekme Önizlemesi -->
@@ -143,8 +142,7 @@
                             </h3>
                             <p class="text-xs text-gray-400 mt-0.5">Sitenin en tepesindeki sabit güven duyurusu. Artık sağa-sola kaymaz/oynamaz, sabittir.</p>
                         </div>
-                        <span class="bg-emerald-50 text-emerald-700 text-[11px] font-black px-3 py-1 rounded-full border border-emerald-100">
-                            Sabit Şerit
+                        <span class="bg-emerald-50 text-emerald-700 text-[11px] font-black px-3 py-1 rounded-full border border-emerald-100">Sabit Şerit
                         </span>
                     </div>
 
@@ -203,8 +201,7 @@
                         <!-- 1. Kategori -->
                         <div class="p-4 bg-slate-50/80 rounded-2xl border border-slate-200/70">
                             <label class="block text-xs font-black text-gray-800 mb-1 flex items-center gap-1.5">
-                                <span class="w-5 h-5 bg-blue-600 text-white rounded-full flex items-center justify-center text-[10px] font-black">1</span>
-                                1. Kategori Kutusu
+                                <span class="w-5 h-5 bg-blue-600 text-white rounded-full flex items-center justify-center text-[10px] font-black">1</span>1. Kategori Kutusu
                             </label>
                             <select name="home_cat_1" class="shadow-sm border border-gray-300 rounded-xl w-full py-2 px-3 text-gray-900 text-xs font-semibold focus:ring-blue-500 focus:border-blue-500">
                                 <option value="">-- Varsayılan (Otomatik) --</option>
@@ -220,8 +217,7 @@
                         <!-- 2. Kategori -->
                         <div class="p-4 bg-slate-50/80 rounded-2xl border border-slate-200/70">
                             <label class="block text-xs font-black text-gray-800 mb-1 flex items-center gap-1.5">
-                                <span class="w-5 h-5 bg-emerald-600 text-white rounded-full flex items-center justify-center text-[10px] font-black">2</span>
-                                2. Kategori Kutusu
+                                <span class="w-5 h-5 bg-emerald-600 text-white rounded-full flex items-center justify-center text-[10px] font-black">2</span>2. Kategori Kutusu
                             </label>
                             <select name="home_cat_2" class="shadow-sm border border-gray-300 rounded-xl w-full py-2 px-3 text-gray-900 text-xs font-semibold focus:ring-emerald-500 focus:border-emerald-500">
                                 <option value="">-- Varsayılan (Otomatik) --</option>
@@ -238,11 +234,9 @@
                         <div class="p-4 bg-indigo-50/70 rounded-2xl border border-indigo-200/70 flex flex-col justify-between">
                             <div>
                                 <label class="block text-xs font-black text-indigo-900 mb-1 flex items-center gap-1.5">
-                                    <span class="w-5 h-5 bg-indigo-600 text-white rounded-full flex items-center justify-center text-[10px] font-black">3</span>
-                                    3. Kutu: Diğer Kategoriler
+                                    <span class="w-5 h-5 bg-indigo-600 text-white rounded-full flex items-center justify-center text-[10px] font-black">3</span>3. Kutu: Diğer Kategoriler
                                 </label>
-                                <p class="text-[11px] text-indigo-700/80 mt-1 leading-snug">
-                                    Bu kutucuk sabittir. Tıklayan müşterileri doğrudan sistemdeki tüm kategorilerin listelendiği <strong>/kategoriler</strong> sayfasına yönlendirir.
+                                <p class="text-[11px] text-indigo-700/80 mt-1 leading-snug">Bu kutucuk sabittir. Tıklayan müşterileri doğrudan sistemdeki tüm kategorilerin listelendiği <strong>/kategoriler</strong> sayfasına yönlendirir.
                                 </p>
                             </div>
                             <div class="mt-2 text-[10px] font-bold text-indigo-600 bg-white py-1 px-2.5 rounded-lg border border-indigo-200 inline-block text-center">
@@ -261,8 +255,7 @@
                             </h3>
                             <p class="text-xs text-gray-400 mt-0.5">Ana sayfanın en tepesinde, büyük buton-kartlar şeklinde öne çıkarılacak 4 temel fiyat/performans ürününü seçin.</p>
                         </div>
-                        <span class="bg-blue-50 text-blue-600 text-[11px] font-black px-3 py-1 rounded-full border border-blue-100">
-                            En Üst Bölüm
+                        <span class="bg-blue-50 text-blue-600 text-[11px] font-black px-3 py-1 rounded-full border border-blue-100">En Üst Bölüm
                         </span>
                     </div>
 
@@ -270,8 +263,7 @@
                         <!-- 1. Fırsat Ürünü -->
                         <div class="p-4 bg-slate-50/80 rounded-2xl border border-slate-200/70">
                             <label class="block text-xs font-black text-gray-800 mb-1 flex items-center gap-1.5">
-                                <span class="w-5 h-5 bg-blue-600 text-white rounded-full flex items-center justify-center text-[10px] font-black">1</span>
-                                1. Fırsat Ürünü
+                                <span class="w-5 h-5 bg-blue-600 text-white rounded-full flex items-center justify-center text-[10px] font-black">1</span>1. Fırsat Ürünü
                             </label>
                             <select name="top_deal_1" class="shadow-sm border border-gray-300 rounded-xl w-full py-2 px-3 text-gray-900 text-xs font-semibold focus:ring-blue-500 focus:border-blue-500">
                                 <option value="">-- Varsayılan (Otomatik Seç) --</option>
@@ -286,8 +278,7 @@
                         <!-- 2. Fırsat Ürünü -->
                         <div class="p-4 bg-slate-50/80 rounded-2xl border border-slate-200/70">
                             <label class="block text-xs font-black text-gray-800 mb-1 flex items-center gap-1.5">
-                                <span class="w-5 h-5 bg-blue-600 text-white rounded-full flex items-center justify-center text-[10px] font-black">2</span>
-                                2. Fırsat Ürünü
+                                <span class="w-5 h-5 bg-blue-600 text-white rounded-full flex items-center justify-center text-[10px] font-black">2</span>2. Fırsat Ürünü
                             </label>
                             <select name="top_deal_2" class="shadow-sm border border-gray-300 rounded-xl w-full py-2 px-3 text-gray-900 text-xs font-semibold focus:ring-blue-500 focus:border-blue-500">
                                 <option value="">-- Varsayılan (Otomatik Seç) --</option>
@@ -302,8 +293,7 @@
                         <!-- 3. Fırsat Ürünü -->
                         <div class="p-4 bg-slate-50/80 rounded-2xl border border-slate-200/70">
                             <label class="block text-xs font-black text-gray-800 mb-1 flex items-center gap-1.5">
-                                <span class="w-5 h-5 bg-blue-600 text-white rounded-full flex items-center justify-center text-[10px] font-black">3</span>
-                                3. Fırsat Ürünü
+                                <span class="w-5 h-5 bg-blue-600 text-white rounded-full flex items-center justify-center text-[10px] font-black">3</span>3. Fırsat Ürünü
                             </label>
                             <select name="top_deal_3" class="shadow-sm border border-gray-300 rounded-xl w-full py-2 px-3 text-gray-900 text-xs font-semibold focus:ring-blue-500 focus:border-blue-500">
                                 <option value="">-- Varsayılan (Otomatik Seç) --</option>
@@ -318,8 +308,7 @@
                         <!-- 4. Fırsat Ürünü -->
                         <div class="p-4 bg-slate-50/80 rounded-2xl border border-slate-200/70">
                             <label class="block text-xs font-black text-gray-800 mb-1 flex items-center gap-1.5">
-                                <span class="w-5 h-5 bg-blue-600 text-white rounded-full flex items-center justify-center text-[10px] font-black">4</span>
-                                4. Fırsat Ürünü
+                                <span class="w-5 h-5 bg-blue-600 text-white rounded-full flex items-center justify-center text-[10px] font-black">4</span>4. Fırsat Ürünü
                             </label>
                             <select name="top_deal_4" class="shadow-sm border border-gray-300 rounded-xl w-full py-2 px-3 text-gray-900 text-xs font-semibold focus:ring-blue-500 focus:border-blue-500">
                                 <option value="">-- Varsayılan (Otomatik Seç) --</option>
@@ -384,11 +373,9 @@
                             <h3 class="text-base font-black text-purple-950 flex items-center gap-2">
                                 <span class="w-7 h-7 rounded-xl bg-purple-600 text-white flex items-center justify-center text-xs shadow-xs">
                                     <i class="fas fa-robot"></i>
-                                </span>
-                                Yapay Zeka (AI) ve Otomatik Ürün Özelleştirme
+                                </span>Yapay Zeka (AI) ve Otomatik Ürün Özelleştirme
                             </h3>
-                            <p class="text-xs text-purple-800/80 mt-1">
-                                Çektiğiniz veya eklediğiniz ürünlerin başlıklarını, açıklamalarını ve SEO metinlerini tek tıkla <strong>İstanbul Su Arıtma Marketi</strong> kurumsal diline ve satış hedeflerinize göre uyarlar.
+                            <p class="text-xs text-purple-800/80 mt-1">Çektiğiniz veya eklediğiniz ürünlerin başlıklarını, açıklamalarını ve SEO metinlerini tek tıkla <strong>İstanbul Su Arıtma Marketi</strong> kurumsal diline ve satış hedeflerinize göre uyarlar.
                             </p>
                         </div>
                         <a href="https://aistudio.google.com/app/apikey" target="_blank" class="inline-flex items-center gap-1.5 text-xs font-black bg-white hover:bg-purple-100 text-purple-700 px-3.5 py-2 rounded-xl border border-purple-200 shadow-2xs transition-colors whitespace-nowrap">
@@ -451,8 +438,7 @@
                     </div>
 
                     <div>
-                        <label class="block text-xs font-black text-gray-800 mb-1">
-                            Firma Adı &amp; Özel Yapay Zeka Talimatı (Prompt)
+                        <label class="block text-xs font-black text-gray-800 mb-1">Firma Adı &amp; Özel Yapay Zeka Talimatı (Prompt)
                         </label>
                         <textarea name="ai_system_prompt" rows="3" 
                                   class="shadow-sm border border-gray-300 rounded-2xl w-full p-3 text-xs text-gray-800 focus:ring-purple-500 focus:border-purple-500"
@@ -468,11 +454,9 @@
                             <h3 class="text-base font-black text-amber-950 flex items-center gap-2">
                                 <span class="w-7 h-7 rounded-xl bg-amber-500 text-white flex items-center justify-center text-xs shadow-xs">
                                     <i class="fas fa-gift"></i>
-                                </span>
-                                Yeni Müşteri Hoş Geldin Promosyonu (Otomatik Kupon)
+                                </span>Yeni Müşteri Hoş Geldin Promosyonu (Otomatik Kupon)
                             </h3>
-                            <p class="text-xs text-amber-800/80 mt-1">
-                                Web sitenize yeni kayıt olan her müşterinin hesabına otomatik tanımlanacak indirim kuponunu buradan yönetebilirsiniz.
+                            <p class="text-xs text-amber-800/80 mt-1">Web sitenize yeni kayıt olan her müşterinin hesabına otomatik tanımlanacak indirim kuponunu buradan yönetebilirsiniz.
                             </p>
                         </div>
                         <div class="flex items-center gap-2">
@@ -525,18 +509,16 @@
                     </div>
                 </div>
 
-                <!-- 8. 🌸 KENDİ BUKETİNİ OLUŞTUR & ÇİÇEK ATÖLYESİ AYARLARI -->
+                <!-- 8.  KENDİ BUKETİNİ OLUŞTUR & ÇİÇEK ATÖLYESİ AYARLARI -->
                 <div class="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-sm space-y-6 mt-6">
                     <div class="border-b border-slate-200/60 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
                             <h3 class="text-base font-black text-slate-900 flex items-center gap-2">
                                 <span class="w-7 h-7 rounded-xl bg-blue-600 text-white flex items-center justify-center text-xs shadow-xs">
                                     <i class="fas fa-magic"></i>
-                                </span>
-                                Kendi Buketini Oluştur &amp; Tekli Dal Fiyatları
+                                </span>Kendi Buketini Oluştur &amp; Tekli Dal Fiyatları
                             </h3>
-                            <p class="text-xs text-slate-500 mt-1">
-                                Müşterilerin tekli çiçek seçerek özel buket hazırladığı sihirbazın dal fiyatlarını, stok durumunu ve kurallarını belirleyin.
+                            <p class="text-xs text-slate-500 mt-1">Müşterilerin tekli çiçek seçerek özel buket hazırladığı sihirbazın dal fiyatlarını, stok durumunu ve kurallarını belirleyin.
                             </p>
                         </div>
                         <div class="flex items-center gap-2">
@@ -553,8 +535,7 @@
 
                     <!-- Minimum Dal Kuralı -->
                     <div class="max-w-xs">
-                        <label class="block text-xs font-black text-slate-800 mb-1">
-                            Minimum Çiçek Dalı Zorunluluğu
+                        <label class="block text-xs font-black text-slate-800 mb-1">Minimum Çiçek Dalı Zorunluluğu
                         </label>
                         <div class="flex items-center gap-2">
                             <input class="shadow-sm border border-gray-300 rounded-xl w-32 py-2 px-3 text-gray-900 text-xs font-black focus:ring-blue-500 focus:border-blue-500 text-center" 
@@ -567,23 +548,22 @@
 
                     <!-- Tekli Dal Fiyatları Izgarası -->
                     <div>
-                        <h4 class="text-xs font-black text-slate-900 uppercase tracking-wider mb-3">
-                            Tekli Çiçek Çeşitleri, Dal Fiyatları ve Hal Stok Durumu
+                        <h4 class="text-xs font-black text-slate-900 uppercase tracking-wider mb-3">Tekli Çiçek Çeşitleri, Dal Fiyatları ve Hal Stok Durumu
                         </h4>
 
                         @php
                             $stemList = [
-                                ['id' => 'red_rose', 'name' => 'Ekvador Kırmızı Gül', 'icon' => '🌹', 'default' => 55],
-                                ['id' => 'white_rose', 'name' => 'Krem Beyaz Gül', 'icon' => '🤍', 'default' => 50],
-                                ['id' => 'pink_rose', 'name' => 'Pudra Pembe Gül', 'icon' => '🌸', 'default' => 50],
-                                ['id' => 'yellow_rose', 'name' => 'Sarı Gül', 'icon' => '💛', 'default' => 45],
-                                ['id' => 'daisy', 'name' => 'Kır Papatyası', 'icon' => '🌼', 'default' => 35],
-                                ['id' => 'tulip', 'name' => 'İthal Pembe/Mor Lale', 'icon' => '🌷', 'default' => 45],
-                                ['id' => 'lily', 'name' => 'Kokulu Lilyum (Zambak)', 'icon' => '⚜️', 'default' => 75],
-                                ['id' => 'peony', 'name' => 'İthal Şakayık (Peony)', 'icon' => '🌺', 'default' => 85],
-                                ['id' => 'hydrangea', 'name' => 'İthal Mavi Ortanca', 'icon' => '💠', 'default' => 110],
-                                ['id' => 'gypsophila', 'name' => 'Beyaz Cipsofilya', 'icon' => '✨', 'default' => 30],
-                                ['id' => 'eucalyptus', 'name' => 'Gümüşi Okaliptüs', 'icon' => '🌿', 'default' => 30],
+                                ['id' => 'red_rose', 'name' => 'Ekvador Kırmızı Gül', 'icon' => '', 'default' => 55],
+                                ['id' => 'white_rose', 'name' => 'Krem Beyaz Gül', 'icon' => '', 'default' => 50],
+                                ['id' => 'pink_rose', 'name' => 'Pudra Pembe Gül', 'icon' => '', 'default' => 50],
+                                ['id' => 'yellow_rose', 'name' => 'Sarı Gül', 'icon' => '', 'default' => 45],
+                                ['id' => 'daisy', 'name' => 'Kır Papatyası', 'icon' => '', 'default' => 35],
+                                ['id' => 'tulip', 'name' => 'İthal Pembe/Mor Lale', 'icon' => '', 'default' => 45],
+                                ['id' => 'lily', 'name' => 'Kokulu Lilyum (Zambak)', 'icon' => '', 'default' => 75],
+                                ['id' => 'peony', 'name' => 'İthal Şakayık (Peony)', 'icon' => '', 'default' => 85],
+                                ['id' => 'hydrangea', 'name' => 'İthal Mavi Ortanca', 'icon' => '', 'default' => 110],
+                                ['id' => 'gypsophila', 'name' => 'Beyaz Cipsofilya', 'icon' => '', 'default' => 30],
+                                ['id' => 'eucalyptus', 'name' => 'Gümüşi Okaliptüs', 'icon' => '', 'default' => 30],
                             ];
                         @endphp
 

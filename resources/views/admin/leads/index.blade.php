@@ -23,7 +23,7 @@
     <div class="py-6">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
 
-            <!-- 📊 İSTATİSTİK KARTLARI -->
+            <!--  İSTATİSTİK KARTLARI -->
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 <div class="bg-white p-5 rounded-3xl border border-gray-100 shadow-sm flex items-center gap-4">
                     <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl font-bold">
@@ -66,7 +66,7 @@
                 </div>
             </div>
 
-            <!-- 🔍 FİLTRELEME & ARAMA FORMU -->
+            <!--  FİLTRELEME & ARAMA FORMU -->
             <div class="bg-white p-5 rounded-3xl border border-gray-100 shadow-sm">
                 <form method="GET" action="{{ route('admin.leads.index') }}" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
                     <div class="sm:col-span-2">
@@ -77,10 +77,10 @@
                     <div>
                         <select name="status" class="w-full text-xs font-bold rounded-2xl border-gray-300 focus:ring-blue-500 focus:border-blue-500 py-2.5">
                             <option value="">Tüm Durumlar</option>
-                            <option value="new" {{ request('status') == 'new' ? 'selected' : '' }}>🟡 Yeni (Aranacak)</option>
-                            <option value="contacted" {{ request('status') == 'contacted' ? 'selected' : '' }}>🟣 İletişime Geçildi</option>
-                            <option value="converted" {{ request('status') == 'converted' ? 'selected' : '' }}>🟢 Satış Yapıldı</option>
-                            <option value="cancelled" {{ request('status') == 'cancelled' ? 'selected' : '' }}>⚪ İptal / İlgilenmiyor</option>
+                            <option value="new" {{ request('status') == 'new' ? 'selected' : '' }}> Yeni (Aranacak)</option>
+                            <option value="contacted" {{ request('status') == 'contacted' ? 'selected' : '' }}> İletişime Geçildi</option>
+                            <option value="converted" {{ request('status') == 'converted' ? 'selected' : '' }}> Satış Yapıldı</option>
+                            <option value="cancelled" {{ request('status') == 'cancelled' ? 'selected' : '' }}> İptal / İlgilenmiyor</option>
                         </select>
                     </div>
                     <div class="flex gap-2">
@@ -96,7 +96,7 @@
                 </form>
             </div>
 
-            <!-- 📋 LEAD TABLOSU -->
+            <!--  LEAD TABLOSU -->
             <div class="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
                 <div class="overflow-x-auto">
                     <table class="w-full text-left border-collapse">
@@ -125,10 +125,10 @@
 
                                     $wpMsg = "Merhaba " . $leadName . ",\n\n"
                                            . config('app.name', 'Müşteri Hizmetleri') . " ekibinden ulaşıyorum.\n"
-                                           . "Sitemiz üzerinden oluşturduğunuz talep ve kazandığınız *" . $prize . "*" . $code . " için ulaşıyoruz! 🎉\n\n"
+                                           . "Sitemiz üzerinden oluşturduğunuz talep ve kazandığınız *" . $prize . "*" . $code . " için ulaşıyoruz! \n\n"
                                            . "Size en uygun seçenek ve teklifleri görüşmek için müsait misiniz?\n\n"
-                                           . "📞 İletişim Hattı: " . ($siteSettings['phone'] ?? '0850 555 55 55') . "\n"
-                                           . "🌐 " . config('app.url', url('/'));
+                                           . " İletişim Hattı: " . ($siteSettings['phone'] ?? '0850 555 55 55') . "\n"
+                                           . " " . config('app.url', url('/'));
 
                                     $wpUrl = "https://wa.me/" . $cleanPhone . "?text=" . urlencode($wpMsg);
                                 @endphp
@@ -145,7 +145,7 @@
                                         </div>
                                         @if($lead->district)
                                             <span class="inline-block text-[10px] text-gray-500 bg-gray-100 px-2 py-0.5 rounded-md mt-1">
-                                                📍 {{ $lead->district }}
+                                                 {{ $lead->district }}
                                             </span>
                                         @endif
                                     </td>
@@ -157,8 +157,7 @@
                                             {{ $lead->prize_won ?: 'Genel Teklif Talebi' }}
                                         </div>
                                         @if($lead->coupon_code)
-                                            <div class="font-mono text-[11px] text-gray-600 mt-1">
-                                                Kupon: <strong class="text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded">{{ $lead->coupon_code }}</strong>
+                                            <div class="font-mono text-[11px] text-gray-600 mt-1">Kupon: <strong class="text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded">{{ $lead->coupon_code }}</strong>
                                             </div>
                                         @endif
                                     </td>
@@ -167,11 +166,11 @@
                                     <td class="p-4 text-gray-500 text-[11px]">
                                         <span class="inline-flex items-center gap-1 bg-gray-100 text-gray-700 px-2 py-0.5 rounded-md font-bold text-[10px]">
                                             @if($lead->source == 'spin_wheel')
-                                                🎡 Şans Çarkı
+                                                 Şans Çarkı
                                             @elseif($lead->source == 'water_test')
-                                                💧 Su Testi Talebi
+                                                 Su Testi Talebi
                                             @else
-                                                📄 {{ $lead->source }}
+                                                 {{ $lead->source }}
                                             @endif
                                         </span>
                                         <div class="mt-1 font-medium text-gray-400">
@@ -191,10 +190,10 @@
                                                     {{ $lead->status == 'contacted' ? 'bg-purple-100 text-purple-800' : '' }}
                                                     {{ $lead->status == 'converted' ? 'bg-emerald-100 text-emerald-800' : '' }}
                                                     {{ $lead->status == 'cancelled' ? 'bg-gray-100 text-gray-600' : '' }}">
-                                                <option value="new" {{ $lead->status == 'new' ? 'selected' : '' }}>🟡 Yeni</option>
-                                                <option value="contacted" {{ $lead->status == 'contacted' ? 'selected' : '' }}>🟣 İletişime Geçildi</option>
-                                                <option value="converted" {{ $lead->status == 'converted' ? 'selected' : '' }}>🟢 Satış Yapıldı</option>
-                                                <option value="cancelled" {{ $lead->status == 'cancelled' ? 'selected' : '' }}>⚪ İptal</option>
+                                                <option value="new" {{ $lead->status == 'new' ? 'selected' : '' }}> Yeni</option>
+                                                <option value="contacted" {{ $lead->status == 'contacted' ? 'selected' : '' }}> İletişime Geçildi</option>
+                                                <option value="converted" {{ $lead->status == 'converted' ? 'selected' : '' }}> Satış Yapıldı</option>
+                                                <option value="cancelled" {{ $lead->status == 'cancelled' ? 'selected' : '' }}> İptal</option>
                                             </select>
                                         </form>
                                     </td>
@@ -218,8 +217,7 @@
                             @empty
                                 <tr>
                                     <td colspan="5" class="p-8 text-center text-gray-400">
-                                        <i class="fas fa-bullseye text-4xl mb-3 text-gray-300 block"></i>
-                                        Henüz aday müşteri kaydı bulunmuyor. Şans çarkı veya formlardan gelen numaralar burada listelenecektir.
+                                        <i class="fas fa-bullseye text-4xl mb-3 text-gray-300 block"></i>Henüz aday müşteri kaydı bulunmuyor. Şans çarkı veya formlardan gelen numaralar burada listelenecektir.
                                     </td>
                                 </tr>
                             @endforelse

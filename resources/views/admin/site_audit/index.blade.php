@@ -63,8 +63,7 @@
                         <h1 class="text-xl sm:text-2xl font-black text-white">
                             {{ config('app.name', 'Master Engine') }} Sistem Denetimi
                         </h1>
-                        <p class="text-xs text-slate-400">
-                            Son tarama: <span class="font-mono text-slate-300">{{ $audit['checked_at'] }}</span> • Toplam <strong class="text-white">{{ $audit['total_checks'] }}</strong> sistem kontrolü • <strong class="text-indigo-400">{{ $urlAudit['scanned_urls_count'] ?? 0 }} URL</strong> &amp; <strong class="text-emerald-400">{{ $urlAudit['total_buttons_found'] ?? 0 }} Buton</strong> tarandı.
+                        <p class="text-xs text-slate-400">Son tarama: <span class="font-mono text-slate-300">{{ $audit['checked_at'] }}</span> • Toplam <strong class="text-white">{{ $audit['total_checks'] }}</strong> sistem kontrolü • <strong class="text-indigo-400">{{ $urlAudit['scanned_urls_count'] ?? 0 }} URL</strong> &amp; <strong class="text-emerald-400">{{ $urlAudit['total_buttons_found'] ?? 0 }} Buton</strong> tarandı.
                         </p>
                     </div>
                 </div>
@@ -115,12 +114,12 @@
                     :class="mainTab === 'snippets' ? 'bg-slate-900 text-white shadow-xs' : 'text-gray-600 hover:text-gray-900'"
                     class="px-5 py-2.5 rounded-xl text-xs font-black transition flex items-center gap-2">
                 <i class="fas fa-terminal text-amber-400"></i>
-                <span>3. ⚡ Kod Kasası &amp; Yapışkan Notlar</span>
+                <span>3.  Kod Kasası &amp; Yapışkan Notlar</span>
             </button>
         </div>
 
         <!-- ================================================================= -->
-        <!-- ANA SEKME 1: 📊 SİSTEM SAĞLIĞI & AYAR DENETİMLERİ                 -->
+        <!-- ANA SEKME 1:  SİSTEM SAĞLIĞI & AYAR DENETİMLERİ                 -->
         <!-- ================================================================= -->
         <div x-show="mainTab === 'system'" x-transition:enter="transition ease-out duration-200" class="space-y-6">
             
@@ -167,8 +166,7 @@
                             <i class="fas fa-shield-check"></i>
                         </div>
                         <h3 class="text-base font-black text-emerald-950">Harika! Sitede Sıfır Kritik Sistem Hatası</h3>
-                        <p class="text-xs text-emerald-800 max-w-md mx-auto">
-                            Tüm yasal KVKK sayfaları, iletişim numaraları ve temel rotalar eksiksiz çalışıyor.
+                        <p class="text-xs text-emerald-800 max-w-md mx-auto">Tüm yasal KVKK sayfaları, iletişim numaraları ve temel rotalar eksiksiz çalışıyor.
                         </p>
                     </div>
                 @else
@@ -234,8 +232,7 @@
                     </div>
                     <div>
                         <h4 class="font-black text-indigo-950 text-sm">Akıllı Büyüme &amp; Satış Tavsiyeleri</h4>
-                        <p class="text-xs text-indigo-800 mt-0.5 leading-relaxed">
-                            Bu öneriler teknik bir hata değildir. Ancak sitenize eklendiğinde Google sıralamasını, müşteri güvenini ve satış dönüşüm oranlarını doğrudan artıracak adımlardır.
+                        <p class="text-xs text-indigo-800 mt-0.5 leading-relaxed">Bu öneriler teknik bir hata değildir. Ancak sitenize eklendiğinde Google sıralamasını, müşteri güvenini ve satış dönüşüm oranlarını doğrudan artıracak adımlardır.
                         </p>
                     </div>
                 </div>
@@ -279,7 +276,7 @@
         </div>
 
         <!-- ================================================================= -->
-        <!-- ANA SEKME 2: 🌐 DERİN SİTEMAP & BUTON SAĞLIK TARAMASI             -->
+        <!-- ANA SEKME 2:  DERİN SİTEMAP & BUTON SAĞLIK TARAMASI             -->
         <!-- ================================================================= -->
         <div x-show="mainTab === 'crawler'" x-transition:enter="transition ease-out duration-200" class="space-y-6">
             
@@ -337,7 +334,7 @@
                                                 {{ $page['category'] }}
                                             </span>
                                             <span class="text-xs font-mono text-gray-400">
-                                                ⚡ {{ $page['time_ms'] }}ms
+                                                 {{ $page['time_ms'] }}ms
                                             </span>
                                         </div>
 
@@ -414,7 +411,7 @@
         </div>
 
         <!-- ================================================================= -->
-        <!-- ANA SEKME 3: ⚡ GELİŞTİRİCİ KOD KASASI & YAPIŞKAN NOTLAR          -->
+        <!-- ANA SEKME 3:  GELİŞTİRİCİ KOD KASASI & YAPIŞKAN NOTLAR          -->
         <!-- ================================================================= -->
         <div x-show="mainTab === 'snippets'" x-transition:enter="transition ease-out duration-200" class="space-y-8">
             
@@ -440,14 +437,13 @@
                             </div>
                             <h4 class="font-black text-gray-900 text-sm">Canlı Projeyi Çek &amp; Önbellek Sıfırla</h4>
                             <p class="text-xs text-gray-500">Git'ten son master commit'leri çeker ve web sitesini anında günceller.</p>
-                            <div class="bg-slate-900 rounded-xl p-3 font-mono text-[11px] text-amber-300 break-all select-all">
-                                git pull origin main &amp;&amp; php artisan optimize:clear
+                            <div class="bg-slate-900 rounded-xl p-3 font-mono text-[11px] text-amber-300 break-all select-all">git pull origin main &amp;&amp; php artisan optimize:clear
                             </div>
                         </div>
                         <button type="button" @click="copySnippet('git pull origin main && php artisan optimize:clear')" 
                                 class="mt-4 w-full py-2 rounded-xl bg-slate-100 hover:bg-indigo-600 hover:text-white text-gray-700 text-xs font-black transition flex items-center justify-center gap-1.5">
                             <i class="fas fa-copy"></i>
-                            <span x-text="copiedText === 'git pull origin main && php artisan optimize:clear' ? '✓ Kopyalandı!' : 'Komutu Kopyala'"></span>
+                            <span x-text="copiedText === 'git pull origin main && php artisan optimize:clear' ? ' Kopyalandı!' : 'Komutu Kopyala'"></span>
                         </button>
                     </div>
 
@@ -460,14 +456,13 @@
                             </div>
                             <h4 class="font-black text-gray-900 text-sm">Terminalden Buton &amp; Kalite Taraması</h4>
                             <p class="text-xs text-gray-500">Tüm sitemap URL'lerini ve butonlarını terminal ekranında anında denetler.</p>
-                            <div class="bg-slate-900 rounded-xl p-3 font-mono text-[11px] text-emerald-400 break-all select-all">
-                                php artisan site:audit
+                            <div class="bg-slate-900 rounded-xl p-3 font-mono text-[11px] text-emerald-400 break-all select-all">php artisan site:audit
                             </div>
                         </div>
                         <button type="button" @click="copySnippet('php artisan site:audit')" 
                                 class="mt-4 w-full py-2 rounded-xl bg-slate-100 hover:bg-emerald-600 hover:text-white text-gray-700 text-xs font-black transition flex items-center justify-center gap-1.5">
                             <i class="fas fa-copy"></i>
-                            <span x-text="copiedText === 'php artisan site:audit' ? '✓ Kopyalandı!' : 'Komutu Kopyala'"></span>
+                            <span x-text="copiedText === 'php artisan site:audit' ? ' Kopyalandı!' : 'Komutu Kopyala'"></span>
                         </button>
                     </div>
 
@@ -480,14 +475,13 @@
                             </div>
                             <h4 class="font-black text-gray-900 text-sm">Canlıda Veritabanı Tablolarını Güncelle</h4>
                             <p class="text-xs text-gray-500">Cenuta üzerinde yeni eklenen tabloları onay beklemeden doğrudan uygular.</p>
-                            <div class="bg-slate-900 rounded-xl p-3 font-mono text-[11px] text-purple-300 break-all select-all">
-                                php artisan migrate --force
+                            <div class="bg-slate-900 rounded-xl p-3 font-mono text-[11px] text-purple-300 break-all select-all">php artisan migrate --force
                             </div>
                         </div>
                         <button type="button" @click="copySnippet('php artisan migrate --force')" 
                                 class="mt-4 w-full py-2 rounded-xl bg-slate-100 hover:bg-purple-600 hover:text-white text-gray-700 text-xs font-black transition flex items-center justify-center gap-1.5">
                             <i class="fas fa-copy"></i>
-                            <span x-text="copiedText === 'php artisan migrate --force' ? '✓ Kopyalandı!' : 'Komutu Kopyala'"></span>
+                            <span x-text="copiedText === 'php artisan migrate --force' ? ' Kopyalandı!' : 'Komutu Kopyala'"></span>
                         </button>
                     </div>
 
@@ -500,14 +494,13 @@
                             </div>
                             <h4 class="font-black text-gray-900 text-sm">Müşteri Kaydını Kapat (Kurumsal/İnşaat)</h4>
                             <p class="text-xs text-gray-500">Halka açık kayıt olmayı engeller, header'daki giriş butonunu gizler.</p>
-                            <div class="bg-slate-900 rounded-xl p-3 font-mono text-[11px] text-amber-300 break-all select-all">
-                                ENABLE_CUSTOMER_REGISTRATION=false
+                            <div class="bg-slate-900 rounded-xl p-3 font-mono text-[11px] text-amber-300 break-all select-all">ENABLE_CUSTOMER_REGISTRATION=false
                             </div>
                         </div>
                         <button type="button" @click="copySnippet('ENABLE_CUSTOMER_REGISTRATION=false')" 
                                 class="mt-4 w-full py-2 rounded-xl bg-slate-100 hover:bg-amber-600 hover:text-white text-gray-700 text-xs font-black transition flex items-center justify-center gap-1.5">
                             <i class="fas fa-copy"></i>
-                            <span x-text="copiedText === 'ENABLE_CUSTOMER_REGISTRATION=false' ? '✓ Kopyalandı!' : 'Anahtarı Kopyala'"></span>
+                            <span x-text="copiedText === 'ENABLE_CUSTOMER_REGISTRATION=false' ? ' Kopyalandı!' : 'Anahtarı Kopyala'"></span>
                         </button>
                     </div>
 
@@ -520,14 +513,13 @@
                             </div>
                             <h4 class="font-black text-gray-900 text-sm">Özel İlçe Seçimi (Yerel SEO)</h4>
                             <p class="text-xs text-gray-500">39 ilçe yerine yalnızca hizmet verdiğiniz bölgeleri aktif eder.</p>
-                            <div class="bg-slate-900 rounded-xl p-3 font-mono text-[11px] text-blue-300 break-all select-all">
-                                ACTIVE_DISTRICTS=kadikoy,umraniye,uskudar
+                            <div class="bg-slate-900 rounded-xl p-3 font-mono text-[11px] text-blue-300 break-all select-all">ACTIVE_DISTRICTS=kadikoy,umraniye,uskudar
                             </div>
                         </div>
                         <button type="button" @click="copySnippet('ACTIVE_DISTRICTS=kadikoy,umraniye,uskudar')" 
                                 class="mt-4 w-full py-2 rounded-xl bg-slate-100 hover:bg-blue-600 hover:text-white text-gray-700 text-xs font-black transition flex items-center justify-center gap-1.5">
                             <i class="fas fa-copy"></i>
-                            <span x-text="copiedText === 'ACTIVE_DISTRICTS=kadikoy,umraniye,uskudar' ? '✓ Kopyalandı!' : 'Anahtarı Kopyala'"></span>
+                            <span x-text="copiedText === 'ACTIVE_DISTRICTS=kadikoy,umraniye,uskudar' ? ' Kopyalandı!' : 'Anahtarı Kopyala'"></span>
                         </button>
                     </div>
 
@@ -540,14 +532,13 @@
                             </div>
                             <h4 class="font-black text-gray-900 text-sm">CSS &amp; JS Asset'lerini Derle</h4>
                             <p class="text-xs text-gray-500">Tailwind ve Vite dosyalarını üretime hazır optimize edilmiş hale getirir.</p>
-                            <div class="bg-slate-900 rounded-xl p-3 font-mono text-[11px] text-rose-300 break-all select-all">
-                                npm run build
+                            <div class="bg-slate-900 rounded-xl p-3 font-mono text-[11px] text-rose-300 break-all select-all">npm run build
                             </div>
                         </div>
                         <button type="button" @click="copySnippet('npm run build')" 
                                 class="mt-4 w-full py-2 rounded-xl bg-slate-100 hover:bg-rose-600 hover:text-white text-gray-700 text-xs font-black transition flex items-center justify-center gap-1.5">
                             <i class="fas fa-copy"></i>
-                            <span x-text="copiedText === 'npm run build' ? '✓ Kopyalandı!' : 'Komutu Kopyala'"></span>
+                            <span x-text="copiedText === 'npm run build' ? ' Kopyalandı!' : 'Komutu Kopyala'"></span>
                         </button>
                     </div>
 
@@ -609,11 +600,9 @@
                 <div x-show="stickyNotes.length === 0" class="bg-gray-50 border-2 border-dashed border-gray-200 rounded-3xl p-8 text-center space-y-3">
                     <i class="fas fa-sticky-note text-gray-300 text-4xl"></i>
                     <h4 class="text-sm font-black text-gray-700">Henüz Eklenmiş Yapışkan Not Yok</h4>
-                    <p class="text-xs text-gray-500 max-w-sm mx-auto">
-                        Cenuta şifreleriniz, müşteri istekleri veya unutmak istemediğiniz kodlar için hemen bir not oluşturun.
+                    <p class="text-xs text-gray-500 max-w-sm mx-auto">Cenuta şifreleriniz, müşteri istekleri veya unutmak istemediğiniz kodlar için hemen bir not oluşturun.
                     </p>
-                    <button type="button" @click="openNoteModal = true" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold text-xs">
-                        İlk Notunu Oluştur
+                    <button type="button" @click="openNoteModal = true" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold text-xs">İlk Notunu Oluştur
                     </button>
                 </div>
             </div>
@@ -656,11 +645,9 @@
                     </div>
 
                     <div class="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
-                        <button type="button" @click="openNoteModal = false" class="px-4 py-2 rounded-xl text-gray-600 hover:bg-gray-100 text-xs font-bold">
-                            Vazgeç
+                        <button type="button" @click="openNoteModal = false" class="px-4 py-2 rounded-xl text-gray-600 hover:bg-gray-100 text-xs font-bold">Vazgeç
                         </button>
-                        <button type="button" @click="saveNote()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black shadow-xs">
-                            Notu Kaydet
+                        <button type="button" @click="saveNote()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black shadow-xs">Notu Kaydet
                         </button>
                     </div>
                 </div>
@@ -671,8 +658,7 @@
     </div>
 
     <!-- Alpine.js Controller -->
-    <script>
-        function siteAuditApp() {
+    <script>function siteAuditApp() {
             return {
                 mainTab: 'system',
                 systemSubTab: 'bugs',
@@ -699,14 +685,14 @@
                         this.stickyNotes = [
                             {
                                 id: 1,
-                                title: '🚀 Cenuta Canlı Dağıtım',
+                                title: ' Cenuta Canlı Dağıtım',
                                 content: 'git pull origin main && php artisan optimize:clear\n\nHer Git push sonrası Cenuta cPanel terminalinde bu komut çalıştırılmalıdır.',
                                 color: 'yellow',
                                 date: '26.09.2026'
                             },
                             {
                                 id: 2,
-                                title: '👤 Kurumsal Müşteri Kaydı',
+                                title: ' Kurumsal Müşteri Kaydı',
                                 content: 'ENABLE_CUSTOMER_REGISTRATION=false\n\nİnşaat ve kurumsal sitelerde gereksiz üye kayıt butonunu gizler.',
                                 color: 'blue',
                                 date: '26.09.2026'

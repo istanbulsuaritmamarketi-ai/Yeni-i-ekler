@@ -561,7 +561,7 @@
                         </div>
                     </div>
 
-                    <!-- 🏷️ UYUMLU MARKALAR & ALT MODELLER (ÇOKLU SEÇİM) -->
+                    <!--  UYUMLU MARKALAR & ALT MODELLER (ÇOKLU SEÇİM) -->
                     <div class="border border-gray-200 rounded-2xl p-4 bg-gray-50/60">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-2.5">
                             <label class="block text-gray-800 text-xs font-black flex items-center gap-1.5">
@@ -598,22 +598,19 @@
                     <!-- Fiyat ve İndirim Alanları (3'lü Grid) -->
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                         <div>
-                            <label class="block text-gray-700 text-xs font-bold mb-1" for="price">
-                                Normal Satış Fiyatı (TL) <span class="text-red-500">*</span>
+                            <label class="block text-gray-700 text-xs font-bold mb-1" for="price">Normal Satış Fiyatı (TL) <span class="text-red-500">*</span>
                             </label>
                             <input class="border border-gray-300 rounded-2xl w-full py-2.5 px-3.5 text-blue-600 font-black text-sm focus:border-blue-500 focus:ring-blue-500" id="price" name="price" type="number" step="0.01" value="{{ old('price', $product->price) }}" required>
                             <p class="text-[10px] text-gray-400 mt-1">İndirim girilirse üzeri çizili eski fiyat olur.</p>
                         </div>
                         <div>
-                            <label class="block text-rose-700 text-xs font-extrabold mb-1" for="campaign_price">
-                                🏷️ İndirimli / Kampanya Fiyatı (TL)
+                            <label class="block text-rose-700 text-xs font-extrabold mb-1" for="campaign_price">İndirimli / Kampanya Fiyatı (TL)
                             </label>
                             <input class="border border-rose-200 bg-rose-50/40 rounded-2xl w-full py-2.5 px-3.5 text-rose-600 font-black text-sm focus:border-rose-500 focus:ring-rose-500" id="campaign_price" name="campaign_price" type="number" step="0.01" value="{{ old('campaign_price', $product->campaign_price) }}" placeholder="Örn: 4990 (Boşsa indirim yok)">
                             <p class="text-[10px] text-rose-500 mt-1">Doldurulursa sitede % İndirimli olarak satılır.</p>
                         </div>
                         <div>
-                            <label class="block text-gray-700 text-xs font-bold mb-1" for="cost_price">
-                                Maliyet Fiyatı (TL) <span class="text-gray-400 font-normal">(Gizli)</span>
+                            <label class="block text-gray-700 text-xs font-bold mb-1" for="cost_price">Maliyet Fiyatı (TL) <span class="text-gray-400 font-normal">(Gizli)</span>
                             </label>
                             <input class="border border-amber-200 bg-amber-50/50 rounded-2xl w-full py-2.5 px-3.5 text-gray-800 text-xs font-bold focus:border-amber-500 focus:ring-amber-500" id="cost_price" name="cost_price" type="number" step="0.01" value="{{ old('cost_price', $product->cost_price) }}">
                             <p class="text-[10px] text-gray-400 mt-1">Sadece admin panelde kâr hesabı için görünür.</p>
@@ -629,19 +626,18 @@
                             <button type="button" @click="showAiImageBox = !showAiImageBox"
                                     class="inline-flex items-center gap-1.5 text-xs font-black text-purple-700 hover:text-purple-800 bg-purple-100 hover:bg-purple-200/80 px-3 py-1.5 rounded-xl transition-colors cursor-pointer w-fit">
                                 <i class="fas fa-paint-brush"></i>
-                                <span x-text="showAiImageBox ? 'Yapay Zeka Panelini Gizle' : '🎨 Yapay Zeka ile Yeni Görsel Üret'"></span>
+                                <span x-text="showAiImageBox ? 'Yapay Zeka Panelini Gizle' : ' Yapay Zeka ile Yeni Görsel Üret'"></span>
                             </button>
                         </div>
 
-                        <!-- 🎨 Yapay Zeka ile Stüdyo Görseli Üretme & Galeriye Ekleme -->
+                        <!--  Yapay Zeka ile Stüdyo Görseli Üretme & Galeriye Ekleme -->
                         <div x-show="showAiImageBox" x-cloak class="p-4 bg-gradient-to-r from-purple-50 to-indigo-50 rounded-2xl border border-purple-200 space-y-3">
                             <div class="flex items-start justify-between gap-2">
                                 <div>
                                     <h4 class="text-xs font-black text-purple-950 flex items-center gap-1.5">
                                         <i class="fas fa-wand-magic-sparkles text-purple-600"></i> Yapay Zeka E-Ticaret Fotoğraf Stüdyosu
                                     </h4>
-                                    <p class="text-[11px] text-purple-800 mt-0.5">
-                                        Bu ürün için sıfırdan 4K beyaz stüdyo fonunda e-ticaret fotoğrafı ürettirin ve doğrudan galeriye ekleyin.
+                                    <p class="text-[11px] text-purple-800 mt-0.5">Bu ürün için sıfırdan 4K beyaz stüdyo fonunda e-ticaret fotoğrafı ürettirin ve doğrudan galeriye ekleyin.
                                     </p>
                                 </div>
                             </div>
@@ -675,7 +671,7 @@
                                                     class="text-xs font-black text-white bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
                                                     title="Yapay Zeka Görsel Stüdyosu (Gemini & Canva)">
                                                 <i class="fas fa-wand-magic-sparkles"></i>
-                                                <span>🎨 AI ile Düzenle</span>
+                                                <span> AI ile Düzenle</span>
                                             </button>
                                             <button type="button" @click="formatCoverToEcommerce()" :disabled="coverLoading"
                                                     class="text-xs font-bold text-purple-700 hover:text-white hover:bg-purple-600 bg-purple-50 border border-purple-200 px-2.5 py-1.5 rounded-xl transition-all flex items-center gap-1 cursor-pointer"
@@ -704,7 +700,7 @@
                                                 <span class="text-[10px] text-gray-500" x-text="manualCoverSize"></span>
                                             </div>
                                             <span class="text-xs font-bold text-gray-800 block truncate max-w-xs" x-text="manualCoverName"></span>
-                                            <span class="text-[10px] text-emerald-700 font-bold">✓ Ürünü Güncelle butonuna basınca kaydedilecek</span>
+                                            <span class="text-[10px] text-emerald-700 font-bold"> Ürünü Güncelle butonuna basınca kaydedilecek</span>
                                         </div>
                                     </div>
                                     <button type="button" @click="clearManualCover()" class="text-xs text-rose-600 hover:text-rose-800 p-2 rounded-xl hover:bg-rose-50 transition-colors" title="Kaldır">
@@ -722,11 +718,9 @@
                                 <div x-show="manualGalleryFiles.length > 0" x-cloak class="mb-3 p-3 bg-blue-50/70 rounded-2xl border border-blue-200">
                                     <div class="flex items-center justify-between mb-2">
                                         <span class="text-xs font-black text-gray-800 flex items-center gap-1.5">
-                                            <i class="fas fa-images text-blue-600"></i>
-                                            Yüklenecek Galeri (<span x-text="manualGalleryFiles.length"></span> Adet)
+                                            <i class="fas fa-images text-blue-600"></i>Yüklenecek Galeri (<span x-text="manualGalleryFiles.length"></span> Adet)
                                         </span>
-                                        <button type="button" @click="clearManualGallery()" class="text-[10px] font-bold text-rose-600 hover:underline cursor-pointer">
-                                            Temizle
+                                        <button type="button" @click="clearManualGallery()" class="text-[10px] font-bold text-rose-600 hover:underline cursor-pointer">Temizle
                                         </button>
                                     </div>
                                     <div class="grid grid-cols-4 sm:grid-cols-5 gap-2 max-h-36 overflow-y-auto p-1">
@@ -748,8 +742,7 @@
                         @if($product->images->count() > 0)
                             <div class="pt-4 border-t border-blue-100" x-show="galleryCount > 0">
                                 <div class="flex items-center justify-between mb-3">
-                                    <label class="block text-xs font-black text-gray-800">
-                                        Mevcut Galeri Fotoğrafları (<span x-text="galleryCount"></span> Adet)
+                                    <label class="block text-xs font-black text-gray-800">Mevcut Galeri Fotoğrafları (<span x-text="galleryCount"></span> Adet)
                                     </label>
                                     <span class="text-[11px] text-gray-500">İstediğiniz görseli tek tıkla AI ile düzenleyebilir, beyaz fona alabilir veya silebilirsiniz</span>
                                 </div>
@@ -765,7 +758,7 @@
                                                         class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white text-[9px] font-black py-1 px-1.5 rounded-lg shadow-2xs transition-all flex items-center justify-center gap-1 cursor-pointer"
                                                         title="Bu Görseli Yapay Zeka ile Düzenle (Gemini & Canva)">
                                                     <i class="fas fa-wand-magic-sparkles text-[8px]"></i>
-                                                    <span>🎨 AI Düzenle</span>
+                                                    <span> AI Düzenle</span>
                                                 </button>
 
                                                 <div class="flex items-center justify-between gap-1">
@@ -821,7 +814,7 @@
                         <span x-text="errorMsg"></span>
                     </div>
 
-                    <!-- 🤖 Yapay Zeka Metin Yazarı Paneli (Tüm Metinler) -->
+                    <!--  Yapay Zeka Metin Yazarı Paneli (Tüm Metinler) -->
                     <div class="p-4 bg-gradient-to-r from-purple-50 via-indigo-50/60 to-blue-50 rounded-2xl border border-purple-200 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div class="flex items-center gap-2.5">
                             <span class="w-9 h-9 rounded-xl bg-purple-600 text-white flex items-center justify-center text-sm shadow-xs flex-shrink-0">
@@ -836,7 +829,7 @@
                                 class="bg-purple-600 hover:bg-purple-700 disabled:bg-purple-400 text-white text-xs font-black px-4 py-2.5 rounded-xl shadow-xs transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer flex-shrink-0">
                             <i class="fas fa-spinner fa-spin" x-show="fieldLoading.all" x-cloak></i>
                             <i class="fas fa-wand-magic-sparkles" x-show="!fieldLoading.all"></i>
-                            <span x-text="fieldLoading.all ? 'Tüm Metinler Yazılıyor...' : '✨ Tüm Metinleri AI ile Yeniden Yaz'"></span>
+                            <span x-text="fieldLoading.all ? 'Tüm Metinler Yazılıyor...' : ' Tüm Metinleri AI ile Yeniden Yaz'"></span>
                         </button>
                     </div>
 
@@ -1021,7 +1014,7 @@
             </div>
         </div>
 
-        <!-- 🎨 YAPAY ZEKA GÖRSEL STÜDYOSU MODALI (Gemini & Canva) -->
+        <!--  YAPAY ZEKA GÖRSEL STÜDYOSU MODALI (Gemini & Canva) -->
         <div x-show="showStudioModal" x-cloak class="fixed inset-0 z-50 overflow-y-auto" style="display: none;">
             <!-- Backdrop -->
             <div class="fixed inset-0 bg-gray-900/70 backdrop-blur-sm transition-opacity" @click="showStudioModal = false"></div>
@@ -1065,8 +1058,7 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <!-- Orijinal Seçilen Görsel -->
                             <div class="bg-gray-50 border border-gray-200 rounded-2xl p-4 flex flex-col items-center justify-between text-center relative group">
-                                <span class="absolute top-3 left-3 bg-gray-800/80 text-white text-[10px] font-black px-2.5 py-1 rounded-lg backdrop-blur-xs">
-                                    1. MEVCUT GÖRSEL
+                                <span class="absolute top-3 left-3 bg-gray-800/80 text-white text-[10px] font-black px-2.5 py-1 rounded-lg backdrop-blur-xs">1. MEVCUT GÖRSEL
                                 </span>
                                 <span class="absolute top-3 right-3 text-[10px] font-bold text-gray-400" x-text="studioTargetType === 'cover' ? 'Ana Kapak' : 'Galeri Fotoğrafı'"></span>
                                 <div class="w-full h-56 flex items-center justify-center my-3">
@@ -1126,8 +1118,7 @@
                                         </span>
                                         <span class="text-xs font-black text-purple-950">Gemini Stüdyo Çekimi (Yeniden Yarat)</span>
                                     </div>
-                                    <p class="text-[11px] text-gray-500 leading-snug">
-                                        Gemini Vision cihazı tanır; kirli tezgahı, su lekelerini ve filigranları yok edip bembeyaz katalog fotoğrafı üretir.
+                                    <p class="text-[11px] text-gray-500 leading-snug">Gemini Vision cihazı tanır; kirli tezgahı, su lekelerini ve filigranları yok edip bembeyaz katalog fotoğrafı üretir.
                                     </p>
                                 </button>
 
@@ -1140,8 +1131,7 @@
                                         </span>
                                         <span class="text-xs font-black text-blue-950">Canva Tarzı Arka Planı Temizle</span>
                                     </div>
-                                    <p class="text-[11px] text-gray-500 leading-snug">
-                                        Orijinal ürünü korur; arkasındaki gereksiz fonu silip 1:1 e-ticaret beyaz tuvaline ortalar.
+                                    <p class="text-[11px] text-gray-500 leading-snug">Orijinal ürünü korur; arkasındaki gereksiz fonu silip 1:1 e-ticaret beyaz tuvaline ortalar.
                                     </p>
                                 </button>
                             </div>
@@ -1178,15 +1168,13 @@
                             <span x-show="studioResultPreview" class="text-emerald-700 font-bold flex items-center gap-1">
                                 <i class="fas fa-check"></i> Yeni görsel hazır! Değiştirmek veya eklemek için sağdaki butonları kullanın.
                             </span>
-                            <span x-show="!studioResultPreview">
-                                Düzenleme sonucunu beğenene kadar dilediğiniz kadar yeniden üretebilirsiniz.
+                            <span x-show="!studioResultPreview">Düzenleme sonucunu beğenene kadar dilediğiniz kadar yeniden üretebilirsiniz.
                             </span>
                         </div>
 
                         <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
                             <button type="button" @click="showStudioModal = false"
-                                    class="px-4 py-2 bg-white border border-gray-300 hover:bg-gray-100 text-gray-700 text-xs font-bold rounded-xl transition-colors cursor-pointer">
-                                Vazgeç
+                                    class="px-4 py-2 bg-white border border-gray-300 hover:bg-gray-100 text-gray-700 text-xs font-bold rounded-xl transition-colors cursor-pointer">Vazgeç
                             </button>
 
                             <button type="button" x-show="studioResultPreview" @click="applyStudioResult('add')" :disabled="studioLoading"
@@ -1210,8 +1198,7 @@
 
     <!-- Quill.js Başlatma Scripti -->
     <script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
+    <script>document.addEventListener('DOMContentLoaded', function () {
             const toolbarOptions = [
                 [{ 'header': [1, 2, 3, 4, false] }],
                 ['bold', 'italic', 'underline', 'strike'],

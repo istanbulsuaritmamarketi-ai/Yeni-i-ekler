@@ -135,28 +135,23 @@
                 <div class="flex flex-wrap items-center gap-1.5 font-bold">
                     <button type="button" @click="slotChoice = '1'" 
                             class="px-3 py-1.5 rounded-xl border transition text-xs"
-                            :class="slotChoice === '1' ? 'bg-blue-600 text-white border-blue-600 font-black shadow-xs' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'">
-                        1. Göz (Üst)
+                            :class="slotChoice === '1' ? 'bg-blue-600 text-white border-blue-600 font-black shadow-xs' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'">1. Göz (Üst)
                     </button>
                     <button type="button" @click="slotChoice = '2'" 
                             class="px-3 py-1.5 rounded-xl border transition text-xs"
-                            :class="slotChoice === '2' ? 'bg-blue-600 text-white border-blue-600 font-black shadow-xs' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'">
-                        2. Göz
+                            :class="slotChoice === '2' ? 'bg-blue-600 text-white border-blue-600 font-black shadow-xs' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'">2. Göz
                     </button>
                     <button type="button" @click="slotChoice = '3'" 
                             class="px-3 py-1.5 rounded-xl border transition text-xs"
-                            :class="slotChoice === '3' ? 'bg-blue-600 text-white border-blue-600 font-black shadow-xs' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'">
-                        3. Göz
+                            :class="slotChoice === '3' ? 'bg-blue-600 text-white border-blue-600 font-black shadow-xs' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'">3. Göz
                     </button>
                     <button type="button" @click="slotChoice = '4'" 
                             class="px-3 py-1.5 rounded-xl border transition text-xs"
-                            :class="slotChoice === '4' ? 'bg-blue-600 text-white border-blue-600 font-black shadow-xs' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'">
-                        4. Göz (Alt)
+                            :class="slotChoice === '4' ? 'bg-blue-600 text-white border-blue-600 font-black shadow-xs' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'">4. Göz (Alt)
                     </button>
                     <button type="button" @click="slotChoice = 'all'" 
                             class="px-3 py-1.5 rounded-xl border transition text-xs"
-                            :class="slotChoice === 'all' ? 'bg-slate-900 text-white border-slate-900 font-black shadow-xs' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'">
-                        4 Gözü Doldur (4 Kopya)
+                            :class="slotChoice === 'all' ? 'bg-slate-900 text-white border-slate-900 font-black shadow-xs' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'">4 Gözü Doldur (4 Kopya)
                     </button>
                 </div>
             </div>
@@ -255,8 +250,7 @@
                                     <div class="flex items-center gap-1.5">
                                         <span class="font-mono font-black text-[11px] text-slate-900">#{{ $currentOrder->order_number }}</span>
                                         @if($currentOrder->delivery_fee > 0)
-                                            <span class="bg-blue-600 text-white text-[7.5px] font-black px-1.5 py-0.2 rounded font-sans uppercase">
-                                                VIP HIZLI
+                                            <span class="bg-blue-600 text-white text-[7.5px] font-black px-1.5 py-0.2 rounded font-sans uppercase">VIP HIZLI
                                             </span>
                                         @endif
                                     </div>
@@ -312,12 +306,10 @@
                                 <!-- Tahsilat Durumu -->
                                 <div>
                                     @if($currentOrder->payment_method === 'cash' || $currentOrder->payment_method === 'cod')
-                                        <span class="font-black text-amber-900 bg-amber-100 px-1.5 py-0.5 rounded border border-amber-300">
-                                            KAPIDA: ₺{{ number_format($currentOrder->total_amount, 0, ',', '.') }}
+                                        <span class="font-black text-amber-900 bg-amber-100 px-1.5 py-0.5 rounded border border-amber-300">KAPIDA: ₺{{ number_format($currentOrder->total_amount, 0, ',', '.') }}
                                         </span>
                                     @else
-                                        <span class="font-black text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
-                                            ✓ ÖDENDİ (POS)
+                                        <span class="font-black text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">ÖDENDİ (POS)
                                         </span>
                                     @endif
                                 </div>

@@ -1,4 +1,4 @@
-{{-- 🔔 ÇİÇEKÇİ CANLI SİPARİŞ BİLDİRİMİ & ZİL / SES MOTORU --}}
+{{--  ÇİÇEKÇİ CANLI SİPARİŞ BİLDİRİMİ & ZİL / SES MOTORU --}}
 <div x-data="orderSoundNotifier()" x-init="initNotifier()" class="relative">
 
     <!-- Üst Bar Hızlı Bildirim & Ses Kontrol Butonu -->
@@ -21,7 +21,7 @@
         </button>
     </div>
 
-    <!-- 🌟 EKRANDA PARLAYAN YENİ SİPARİŞ BİLDİRİM KARTI (TOAST / MODAL) -->
+    <!--  EKRANDA PARLAYAN YENİ SİPARİŞ BİLDİRİM KARTI (TOAST / MODAL) -->
     <template x-for="notif in activeNotifications" :key="notif.id">
         <div class="fixed bottom-5 right-5 z-[9999] max-w-sm w-full bg-white rounded-3xl shadow-2xl border-2 border-blue-400 p-4 transform transition-all duration-300 animate-bounce-short ring-4 ring-blue-200/60"
              role="alert">
@@ -104,8 +104,7 @@
     }
 </style>
 
-<script>
-    function orderSoundNotifier() {
+<script>function orderSoundNotifier() {
         return {
             soundEnabled: true,
             lastOrderId: {{ \App\Models\Order::max('id') ?? 0 }},

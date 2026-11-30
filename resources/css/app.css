@@ -122,9 +122,30 @@ img, svg, video, canvas, audio, iframe, embed, object {
     }
 }
 
-/* Smooth Scrolling */
+/* Keskin Köşe & Durum Noktası Koruması */
+.w-1\.5.h-1\.5.rounded-full,
+.w-2.h-2.rounded-full,
+.w-2\.5.h-2\.5.rounded-full,
+.w-3.h-3.rounded-full {
+    border-radius: 9999px !important;
+}
+
+/* Smooth Scrolling & Comfortable Base Scale */
 html {
     scroll-behavior: smooth;
+    font-size: 17.5px;
+}
+
+@media (min-width: 1024px) {
+    html {
+        font-size: 22px;
+    }
+}
+
+@media (min-width: 1536px) {
+    html {
+        font-size: 23px;
+    }
 }
 
 /* Custom Scrollbar */
@@ -223,62 +244,62 @@ html {
     animation-play-state: paused;
 }
 
-/* 🏢 Admin Paneli Standart ve Kompakt Tipografi Zırhı */
+/* Admin Paneli Okunakli & Ferah Tipografi Olcegi */
 body.admin-panel,
 .admin-panel {
-    font-size: 14px !important;
+    font-size: 18px !important;
 }
 
 .admin-panel .text-xs,
 .admin-panel [class*="text-xs"] {
-    font-size: 12px !important;
-    line-height: 16px !important;
+    font-size: 15.5px !important;
+    line-height: 22px !important;
 }
 
 .admin-panel .text-sm,
 .admin-panel [class*="text-sm"] {
-    font-size: 14px !important;
-    line-height: 20px !important;
+    font-size: 17px !important;
+    line-height: 24px !important;
 }
 
 .admin-panel .text-base,
 .admin-panel [class*="text-base"] {
-    font-size: 16px !important;
-    line-height: 24px !important;
+    font-size: 19px !important;
+    line-height: 27px !important;
 }
 
 .admin-panel .text-lg,
 .admin-panel [class*="text-lg"] {
-    font-size: 18px !important;
-    line-height: 26px !important;
+    font-size: 21.5px !important;
+    line-height: 30px !important;
 }
 
 .admin-panel .text-xl,
 .admin-panel [class*="text-xl"] {
-    font-size: 20px !important;
-    line-height: 28px !important;
+    font-size: 24px !important;
+    line-height: 32px !important;
 }
 
 .admin-panel .text-2xl,
 .admin-panel [class*="text-2xl"] {
-    font-size: 22px !important;
-    line-height: 28px !important;
+    font-size: 29px !important;
+    line-height: 36px !important;
 }
 
 .admin-panel .text-3xl,
 .admin-panel [class*="text-3xl"] {
-    font-size: 26px !important;
-    line-height: 32px !important;
+    font-size: 34px !important;
+    line-height: 40px !important;
 }
 
 .admin-panel .text-4xl,
 .admin-panel [class*="text-4xl"] {
-    font-size: 30px !important;
-    line-height: 36px !important;
+    font-size: 38px !important;
+    line-height: 44px !important;
 }
 
-.admin-panel .text-\[8px\] { font-size: 8px !important; line-height: 10px !important; }
-.admin-panel .text-\[9px\] { font-size: 9px !important; line-height: 12px !important; }
-.admin-panel .text-\[10px\] { font-size: 10px !important; line-height: 14px !important; }
-.admin-panel .text-\[11px\] { font-size: 11px !important; line-height: 15px !important; }
+.admin-panel .text-\[8px\] { font-size: 11.5px !important; line-height: 15px !important; }
+.admin-panel .text-\[9px\] { font-size: 12.5px !important; line-height: 16px !important; }
+.admin-panel .text-\[10px\] { font-size: 13.5px !important; line-height: 18px !important; }
+.admin-panel .text-\[11px\] { font-size: 14.5px !important; line-height: 19px !important; }
 

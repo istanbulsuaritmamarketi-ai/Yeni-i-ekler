@@ -3,7 +3,7 @@
         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
             <div>
                 <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-                    {{ __('💧 Filtre Değişim & Bakım Takip Sistemi') }}
+                    {{ __(' Filtre Değişim & Bakım Takip Sistemi') }}
                 </h2>
                 <p class="text-xs text-gray-500 mt-1">Müşterilerinizin periyodik 6 aylık filtre değişim süreleri ve WhatsApp hatırlatma paneli</p>
             </div>
@@ -79,14 +79,11 @@
             <!-- Sekmeler & Arama Çubuğu -->
             <div class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div class="flex flex-wrap gap-2 w-full sm:w-auto">
-                    <a href="{{ route('admin.maintenance.index', ['tab' => 'due_this_month']) }}" class="px-4 py-2 text-xs font-bold rounded-xl transition-all {{ $tab === 'due_this_month' ? 'bg-blue-600 text-white shadow' : 'bg-gray-50 text-gray-600 hover:bg-gray-100' }}">
-                        Bu Ay Değişecekler ({{ $thisMonthCount }})
+                    <a href="{{ route('admin.maintenance.index', ['tab' => 'due_this_month']) }}" class="px-4 py-2 text-xs font-bold rounded-xl transition-all {{ $tab === 'due_this_month' ? 'bg-blue-600 text-white shadow' : 'bg-gray-50 text-gray-600 hover:bg-gray-100' }}">Bu Ay Değişecekler ({{ $thisMonthCount }})
                     </a>
-                    <a href="{{ route('admin.maintenance.index', ['tab' => 'overdue']) }}" class="px-4 py-2 text-xs font-bold rounded-xl transition-all {{ $tab === 'overdue' ? 'bg-red-600 text-white shadow' : 'bg-gray-50 text-gray-600 hover:bg-gray-100' }}">
-                        Gecikenler ({{ $overdueCount }})
+                    <a href="{{ route('admin.maintenance.index', ['tab' => 'overdue']) }}" class="px-4 py-2 text-xs font-bold rounded-xl transition-all {{ $tab === 'overdue' ? 'bg-red-600 text-white shadow' : 'bg-gray-50 text-gray-600 hover:bg-gray-100' }}">Gecikenler ({{ $overdueCount }})
                     </a>
-                    <a href="{{ route('admin.maintenance.index', ['tab' => 'upcoming']) }}" class="px-4 py-2 text-xs font-bold rounded-xl transition-all {{ $tab === 'upcoming' ? 'bg-emerald-600 text-white shadow' : 'bg-gray-50 text-gray-600 hover:bg-gray-100' }}">
-                        Gelecek Aylar ({{ $upcomingCount }})
+                    <a href="{{ route('admin.maintenance.index', ['tab' => 'upcoming']) }}" class="px-4 py-2 text-xs font-bold rounded-xl transition-all {{ $tab === 'upcoming' ? 'bg-emerald-600 text-white shadow' : 'bg-gray-50 text-gray-600 hover:bg-gray-100' }}">Gelecek Aylar ({{ $upcomingCount }})
                     </a>
                 </div>
 
@@ -193,7 +190,7 @@
 
         </div>
 
-        <!-- 📲 TOPLU WHATSAPP HATIRLATICI MODAL (Alpine.js) -->
+        <!--  TOPLU WHATSAPP HATIRLATICI MODAL (Alpine.js) -->
         <div x-show="showBulkModal" x-cloak class="fixed inset-0 z-50 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
             <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
                 
@@ -216,18 +213,15 @@
 
                     <div class="p-6 space-y-4">
                         <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1.5">
-                                WhatsApp Mesaj Şablonunuz (Canlı Düzenleyebilirsiniz):
+                            <label class="block text-xs font-bold text-gray-700 mb-1.5">WhatsApp Mesaj Şablonunuz (Canlı Düzenleyebilirsiniz):
                             </label>
                             <textarea x-model="template" rows="5" class="w-full text-xs rounded-2xl border-gray-300 focus:border-emerald-500 focus:ring-emerald-500 leading-relaxed"></textarea>
-                            <p class="text-[11px] text-gray-400 mt-1">
-                                💡 İpucu: <code class="text-emerald-700 bg-emerald-50 px-1 py-0.5 rounded font-bold">{musteri_adi}</code> ve <code class="text-emerald-700 bg-emerald-50 px-1 py-0.5 rounded font-bold">{tarih}</code> etiketleri müşterinin gerçek bilgileriyle otomatik değiştirilir.
+                            <p class="text-[11px] text-gray-400 mt-1">İpucu: <code class="text-emerald-700 bg-emerald-50 px-1 py-0.5 rounded font-bold">{musteri_adi}</code> ve <code class="text-emerald-700 bg-emerald-50 px-1 py-0.5 rounded font-bold">{tarih}</code> etiketleri müşterinin gerçek bilgileriyle otomatik değiştirilir.
                             </p>
                         </div>
 
                         <div class="border-t pt-4">
-                            <h4 class="text-xs font-black text-gray-900 mb-3 uppercase tracking-wider">
-                                Bu Sayfadaki Vadesi Gelen Müşteriler (Tek Tıkla Mesaj Gönder):
+                            <h4 class="text-xs font-black text-gray-900 mb-3 uppercase tracking-wider">Bu Sayfadaki Vadesi Gelen Müşteriler (Tek Tıkla Mesaj Gönder):
                             </h4>
 
                             <div class="max-h-60 overflow-y-auto space-y-2 pr-1">
@@ -251,8 +245,7 @@
                     </div>
 
                     <div class="bg-gray-50 px-6 py-3.5 border-t border-gray-100 flex justify-end">
-                        <button type="button" @click="showBulkModal = false" class="bg-gray-800 hover:bg-gray-900 text-white font-bold px-5 py-2 rounded-xl text-xs">
-                            Kapat
+                        <button type="button" @click="showBulkModal = false" class="bg-gray-800 hover:bg-gray-900 text-white font-bold px-5 py-2 rounded-xl text-xs">Kapat
                         </button>
                     </div>
 

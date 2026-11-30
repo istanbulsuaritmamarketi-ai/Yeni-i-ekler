@@ -6,8 +6,7 @@
                     <i class="fas fa-toggle-on"></i>
                 </span>
                 <div>
-                    <h2 class="font-black text-xl text-slate-900 leading-tight">
-                        Modül &amp; Özellik Yönetimi (Feature Flags)
+                    <h2 class="font-black text-xl text-slate-900 leading-tight">Modül &amp; Özellik Yönetimi (Feature Flags)
                     </h2>
                     <p class="text-xs text-slate-500 mt-0.5">Taze Buketler platformundaki gelişmiş özellikleri kod değiştirmeden tek tıkla açıp kapatın.</p>
                 </div>
@@ -29,7 +28,7 @@
                         <i class="fas fa-check-circle text-emerald-600 text-lg"></i>
                         <span>{{ session('status') }}</span>
                     </div>
-                    <button type="button" onclick="this.parentElement.remove()" class="text-emerald-700 hover:text-emerald-900 font-bold">✕</button>
+                    <button type="button" onclick="this.parentElement.remove()" class="text-emerald-700 hover:text-emerald-900 font-bold"></button>
                 </div>
             @endif
 
@@ -40,8 +39,7 @@
                     </div>
                     <div class="space-y-1">
                         <h3 class="text-base font-black text-slate-900">Çiçekçilik Operasyon Esnekliği</h3>
-                        <p class="text-xs text-slate-600 leading-relaxed max-w-3xl">
-                            Yoğun günlerde (örneğin 14 Şubat Sevgililer Günü, Anneler Günü veya bayram arifelerinde) atölye iş yükünü dengelemek için "Kendi Buketini Tasarla" veya "Yapay Zeka Kart Notu" gibi modülleri geçici olarak kapatabilir, normal günlerde anında tekrar aktif edebilirsiniz.
+                        <p class="text-xs text-slate-600 leading-relaxed max-w-3xl">Yoğun günlerde (örneğin 14 Şubat Sevgililer Günü, Anneler Günü veya bayram arifelerinde) atölye iş yükünü dengelemek için "Kendi Buketini Tasarla" veya "Yapay Zeka Kart Notu" gibi modülleri geçici olarak kapatabilir, normal günlerde anında tekrar aktif edebilirsiniz.
                         </p>
                     </div>
                 </div>
@@ -76,12 +74,10 @@
                                     <td class="py-4 px-6 text-center">
                                         @if($flag->is_enabled)
                                             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                                                Aktif
+                                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>Aktif
                                             </span>
                                         @else
-                                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200">
-                                                Kapalı
+                                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200">Kapalı
                                             </span>
                                         @endif
                                     </td>

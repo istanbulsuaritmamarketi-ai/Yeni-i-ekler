@@ -9,7 +9,7 @@
     $b6 = $banners->get('grid_6');
     $b7 = $banners->get('grid_7');
 
-    $resolveBannerImg = function($banner, $fallback = 'images/placeholder-flower.svg') {
+    $resolveBannerImg = function($banner, $fallback = 'images/placeholder-flower.svg?v=2') {
         if (!$banner || !$banner->image_path) {
             return asset($fallback);
         }
@@ -29,16 +29,16 @@
         return asset($fallback);
     };
 
-    $card1Img = $resolveBannerImg($b1, 'images/placeholder-flower.svg');
-    $card2Img = $resolveBannerImg($b2, 'images/placeholder-flower.svg');
-    $card3Img = $resolveBannerImg($b3, 'images/placeholder-flower.svg');
-    $card4Img = $resolveBannerImg($b4, 'images/placeholder-flower.svg');
-    $card5Img = $resolveBannerImg($b5, 'images/placeholder-flower.svg');
-    $card6Img = $resolveBannerImg($b6, 'images/placeholder-flower.svg');
-    $card7Img = $resolveBannerImg($b7, 'images/placeholder-flower.svg');
+    $card1Img = $resolveBannerImg($b1, 'images/placeholder-flower.svg?v=2');
+    $card2Img = $resolveBannerImg($b2, 'images/placeholder-flower.svg?v=2');
+    $card3Img = $resolveBannerImg($b3, 'images/placeholder-flower.svg?v=2');
+    $card4Img = $resolveBannerImg($b4, 'images/placeholder-flower.svg?v=2');
+    $card5Img = $resolveBannerImg($b5, 'images/placeholder-flower.svg?v=2');
+    $card6Img = $resolveBannerImg($b6, 'images/placeholder-flower.svg?v=2');
+    $card7Img = $resolveBannerImg($b7, 'images/placeholder-flower.svg?v=2');
 @endphp
 
-<div class="max-w-[1536px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 py-4 sm:py-6 w-full overflow-hidden">
+<div class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 py-4 sm:py-6 w-full overflow-hidden">
     <!-- 4 Sütunlu Banner Vitrini (1-6 Kutu + 7 Dikey Banner) -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-5 items-stretch w-full">
 

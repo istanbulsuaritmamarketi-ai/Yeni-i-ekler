@@ -11,6 +11,17 @@ export default {
 
     theme: {
         extend: {
+            borderRadius: {
+                none: '0px',
+                sm: '1px',
+                DEFAULT: '2px',
+                md: '3px',
+                lg: '4px',
+                xl: '4px',
+                '2xl': '5px',
+                '3xl': '6px',
+                full: '4px',
+            },
             colors: {
                 // Taze Buketler Lale Eflatun / Canlı Fuşya Paleti (Logo ile %100 Uyumlu)
                 tulip: {

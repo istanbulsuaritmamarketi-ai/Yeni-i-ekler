@@ -441,40 +441,52 @@ class SiteAuditorService
         $totalDummy = 0;
         $totalWarnings = 0;
 
-        foreach ($urlList as $entry) {
-            $url = $entry['url'];
-            $label = $entry['label'];
-            $category = $entry['category'];
+        $originalRequest = app()->bound('request') ? app('request') : null;
+        $baseHost = ($originalRequest && !app()->runningInConsole())
+            ? $originalRequest->getSchemeAndHttpHost()
+            : rtrim((string) config('app.url', 'http://yenicicek.test'), '/');
 
-            $start = microtime(true);
-            $statusCode = 200;
-            $html = '';
+        try {
+            foreach ($urlList as $entry) {
+                $url = $entry['url'];
+                $label = $entry['label'];
+                $category = $entry['category'];
 
-            try {
-                $req = Request::create($url, 'GET');
-                $res = $kernel->handle($req);
-                $statusCode = $res->getStatusCode();
-                $html = (string) $res->getContent();
-            } catch (\Throwable $e) {
-                $statusCode = 500;
+                $start = microtime(true);
+                $statusCode = 200;
+                $html = '';
+
+                try {
+                    $req = Request::create($baseHost . $url, 'GET');
+                    $res = $kernel->handle($req);
+                    $statusCode = $res->getStatusCode();
+                    $html = (string) $res->getContent();
+                } catch (\Throwable $e) {
+                    $statusCode = 500;
+                }
+                $timeMs = round((microtime(true) - $start) * 1000, 1);
+
+                $buttonAnalysis = $this->inspectHtmlButtonsAndLinks($html, $url);
+
+                $totalButtonsFound += $buttonAnalysis['total'];
+                $totalHealthy += $buttonAnalysis['healthy_count'];
+                $totalDummy += $buttonAnalysis['dummy_count'];
+                $totalWarnings += $buttonAnalysis['warning_count'];
+
+                $scannedPages[] = [
+                    'url' => $url,
+                    'label' => $label,
+                    'category' => $category,
+                    'status_code' => $statusCode,
+                    'time_ms' => $timeMs,
+                    'analysis' => $buttonAnalysis,
+                ];
             }
-            $timeMs = round((microtime(true) - $start) * 1000, 1);
-
-            $buttonAnalysis = $this->inspectHtmlButtonsAndLinks($html, $url);
-
-            $totalButtonsFound += $buttonAnalysis['total'];
-            $totalHealthy += $buttonAnalysis['healthy_count'];
-            $totalDummy += $buttonAnalysis['dummy_count'];
-            $totalWarnings += $buttonAnalysis['warning_count'];
-
-            $scannedPages[] = [
-                'url' => $url,
-                'label' => $label,
-                'category' => $category,
-                'status_code' => $statusCode,
-                'time_ms' => $timeMs,
-                'analysis' => $buttonAnalysis,
-            ];
+        } finally {
+            if ($originalRequest) {
+                app()->instance('request', $originalRequest);
+                \Illuminate\Support\Facades\URL::setRequest($originalRequest);
+            }
         }
 
         return [

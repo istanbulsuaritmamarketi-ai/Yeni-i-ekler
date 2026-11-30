@@ -2,15 +2,12 @@
 <aside :class="{'translate-x-0': open, '-translate-x-full': !open}" class="bg-[#0a2217] text-white w-64 space-y-4 py-5 px-3 absolute inset-y-0 left-0 transform lg:relative lg:translate-x-0 transition duration-200 ease-in-out z-20 flex flex-col border-r border-[#16422f]">
     <!-- Logo -->
     <div class="px-2 mb-1">
-        <a href="{{ route('dashboard') }}" class="text-white flex items-center space-x-3 group">
-            <img src="{{ asset('images/logo-badge.png') }}?v={{ @filemtime(public_path('images/logo-badge.png')) ?: 4 }}" alt="TazeBuketler.com Logo" class="w-10 h-10 rounded-2xl object-contain shadow-md shrink-0 bg-white p-0.5 border border-emerald-900 group-hover:scale-105 transition-transform">
-            <div class="overflow-hidden min-w-0">
-                <span class="text-sm font-black tracking-tight leading-tight block truncate text-white">Taze<span class="text-rose-400 font-extrabold italic">Buketler</span><span class="text-emerald-300 text-xs">.com</span></span>
-                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 mt-1 rounded-md text-[9px] font-black uppercase tracking-wider bg-emerald-950/90 text-emerald-300 border border-emerald-800/80">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                    Atölye Komuta Paneli
-                </span>
-            </div>
+        <a href="{{ route('dashboard') }}" class="text-white flex flex-col items-start gap-1.5 group">
+            <img src="/images/logo-light.png?v={{ @filemtime(public_path('images/logo-light.png')) ?: 5 }}" alt="TazeBuketler.com Logo" class="h-8 w-auto object-contain group-hover:scale-[1.02] transition-transform">
+            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider bg-emerald-950/90 text-emerald-300 border border-emerald-800/80">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                Atölye Komuta Paneli
+            </span>
         </a>
 
         <!-- Canlı Mağazayı Aç Butonu (Deste Çiçekçilik Tarzı) -->

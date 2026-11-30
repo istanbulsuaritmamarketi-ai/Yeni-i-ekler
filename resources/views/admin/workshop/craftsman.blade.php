@@ -7,7 +7,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Usta Ekranı">
-    <title>Sipariş Hazırlama Masası — {{ config('app.name', 'Yeniçiçek') }}</title>
+    <title>Sipariş Hazırlama Masası — {{ config('app.name', 'Taze Buketler') }}</title>
 
     <!-- TailwindCSS & FontAwesome & Alpine.js -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -40,7 +40,7 @@
                 <!-- Sol: Logo & Başlık -->
                 <div class="flex items-center gap-3">
                     <a href="{{ route('admin.workshop.index') }}" 
-                       class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center text-sm shadow-xs shrink-0 hover:bg-blue-700 transition" title="Mobil Atölye">
+                       class="w-10 h-10 rounded-xl bg-forest-700 text-white flex items-center justify-center text-sm shadow-xs shrink-0 hover:bg-forest-800 transition" title="Mobil Atölye">
                         <i class="fas fa-hammer"></i>
                     </a>
                     <div>
@@ -277,8 +277,7 @@
                                             <h3 class="font-bold text-xs text-slate-900 truncate" title="{{ $item->product->name ?? 'Çiçek' }}">
                                                 {{ $item->product->name ?? 'Çiçek' }}
                                             </h3>
-                                            <div class="text-[11px] text-slate-500 mt-0.5">
-                                                Adet: <span class="text-slate-900 font-mono font-bold">{{ $item->quantity }}</span>
+                                            <div class="text-[11px] text-slate-500 mt-0.5">Adet: <span class="text-slate-900 font-mono font-bold">{{ $item->quantity }}</span>
                                             </div>
                                         </div>
                                     </div>
@@ -293,8 +292,7 @@
                                             <i class="fas fa-receipt text-blue-600"></i>
                                             <span>Özel Buket Reçetesi</span>
                                         </span>
-                                        <span class="bg-white border border-blue-200 text-blue-800 text-[10px] font-mono font-bold px-2 py-0.5 rounded-md">
-                                            Toplam {{ $options['total_stems'] ?? count($options['stems']) }} Dal
+                                        <span class="bg-white border border-blue-200 text-blue-800 text-[10px] font-mono font-bold px-2 py-0.5 rounded-md">Toplam {{ $options['total_stems'] ?? count($options['stems']) }} Dal
                                         </span>
                                     </div>
 
@@ -344,8 +342,7 @@
                                             <span>Kart Notu</span>
                                         </span>
                                         @if($order->is_anonymous)
-                                            <span class="bg-purple-50 text-purple-700 text-[9px] font-bold px-1.5 py-0.5 rounded border border-purple-200">
-                                                Gizli Gönderici
+                                            <span class="bg-purple-50 text-purple-700 text-[9px] font-bold px-1.5 py-0.5 rounded border border-purple-200">Gizli Gönderici
                                             </span>
                                         @endif
                                     </div>
@@ -383,7 +380,7 @@
                                     <div class="flex items-center gap-2">
                                         <img src="{{ asset('storage/' . $order->preparation_photo) }}" alt="Hazırlık Fotoğrafı" class="w-10 h-10 rounded-lg object-cover border border-emerald-300">
                                         <div>
-                                            <span class="text-xs font-bold text-emerald-800 block">✓ Fotoğraf Çekildi</span>
+                                            <span class="text-xs font-bold text-emerald-800 block"> Fotoğraf Çekildi</span>
                                             <span class="text-[10px] text-emerald-600">Müşteri onayına hazır</span>
                                         </div>
                                     </div>
@@ -458,8 +455,7 @@
                                 <i class="fas fa-check-circle"></i>
                             </div>
                             <h3 class="font-bold text-slate-900 text-base">Bu sekmede bekleyen sipariş bulunmuyor</h3>
-                            <p class="text-xs text-slate-500 leading-relaxed">
-                                Atölyedeki çiçekler hazırlandı. Yeni sipariş düştüğünde zil sesiyle burada otomatik listelenecektir.
+                            <p class="text-xs text-slate-500 leading-relaxed">Atölyedeki çiçekler hazırlandı. Yeni sipariş düştüğünde zil sesiyle burada otomatik listelenecektir.
                             </p>
                         </div>
                     </div>
@@ -493,8 +489,7 @@
                 </div>
 
                 <div>
-                    <span class="inline-block px-3 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200 uppercase tracking-wider mb-2">
-                        Yeni Sipariş Geldi!
+                    <span class="inline-block px-3 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200 uppercase tracking-wider mb-2">Yeni Sipariş Geldi!
                     </span>
                     <h2 class="text-2xl font-black text-slate-900 font-mono" x-text="'#' + (latestAlarmOrder ? latestAlarmOrder.order_number : '')"></h2>
                 </div>
@@ -545,8 +540,7 @@
     <!-- ============================================================== -->
     <!-- 6. ALPINE.JS MOTORU (SES, WAKE LOCK, CANLI POLING)             -->
     <!-- ============================================================== -->
-    <script>
-        function craftsmanApp() {
+    <script>function craftsmanApp() {
             return {
                 currentTime: '',
                 wakeLockActive: false,
@@ -599,7 +593,7 @@
                 },
 
                 // ==========================================
-                // ☀️ EKRAN UYANIK TUTMA (WAKE LOCK API)
+                //  EKRAN UYANIK TUTMA (WAKE LOCK API)
                 // ==========================================
                 async requestWakeLock() {
                     if ('wakeLock' in navigator) {
@@ -626,7 +620,7 @@
                 },
 
                 // ==========================================
-                // ⛶ TAM EKRAN KİOSK MODU
+                //  TAM EKRAN KİOSK MODU
                 // ==========================================
                 toggleFullscreen() {
                     if (!document.fullscreenElement) {
@@ -643,7 +637,7 @@
                 },
 
                 // ==========================================
-                // 🔔 ÇİÇEKÇİ ZİL SESİ SENTEZİ (WEB AUDIO API)
+                //  ÇİÇEKÇİ ZİL SESİ SENTEZİ (WEB AUDIO API)
                 // ==========================================
                 getAudioContext() {
                     if (!this.audioCtx) {
@@ -709,7 +703,7 @@
                 },
 
                 // ==========================================
-                // 📡 CANLI SİPARİŞ KONTROLÜ & ALARM TETİKLEME
+                //  CANLI SİPARİŞ KONTROLÜ & ALARM TETİKLEME
                 // ==========================================
                 pollNewOrders() {
                     fetch('{{ route("admin.workshop.craftsman.check") }}?last_id=' + this.lastKnownId, {
@@ -766,7 +760,7 @@
                 },
 
                 // ==========================================
-                // 📸 KAMERA / FOTOĞRAF YÜKLEME
+                //  KAMERA / FOTOĞRAF YÜKLEME
                 // ==========================================
                 triggerCameraUpload(orderId) {
                     this.targetUploadOrderId = orderId;
@@ -816,7 +810,7 @@
                 },
 
                 // ==========================================
-                // 🛵 HIZLI DURUM GÜNCELLEME
+                //  HIZLI DURUM GÜNCELLEME
                 // ==========================================
                 quickUpdateStatus(orderId, newStatus) {
                     if (!confirm('#' + orderId + ' siparişinin durumunu "' + newStatus + '" olarak güncellemek istiyor musunuz?')) {

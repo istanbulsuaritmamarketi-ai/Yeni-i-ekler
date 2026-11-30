@@ -61,7 +61,7 @@ class Product extends Model
     public function getImageUrlAttribute(): string
     {
         if (! $this->image_path) {
-            return asset('images/placeholder-flower.svg');
+            return asset('images/placeholder-flower.svg?v=2');
         }
         if (str_starts_with($this->image_path, 'http://') || str_starts_with($this->image_path, 'https://')) {
             return $this->image_path;
@@ -76,7 +76,7 @@ class Product extends Model
             return asset($this->image_path);
         }
 
-        return asset('images/placeholder-flower.svg');
+        return asset('images/placeholder-flower.svg?v=2');
     }
 
     public function category()
