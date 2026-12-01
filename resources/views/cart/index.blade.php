@@ -240,8 +240,8 @@
                             </div>
 
                             <a href="{{ route('checkout') }}" 
-                               class="w-full py-4 bg-rose-600 hover:bg-rose-700 text-white rounded-2xl font-black text-sm shadow-xl shadow-rose-600/30 transition-all transform hover:-translate-y-0.5 active:scale-98 flex items-center justify-center gap-2">
-                                <span>Ödemeye Geç (Siparişi Tamamla)</span>
+                               class="w-full py-3.5 bg-rose-600 hover:bg-rose-700 text-white rounded-sm font-black text-sm shadow-sm transition-all flex items-center justify-center gap-2">
+                                <span>Satın Al</span>
                                 <i class="fas fa-arrow-right text-xs"></i>
                             </a>
 

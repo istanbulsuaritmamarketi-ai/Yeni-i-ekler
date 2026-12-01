@@ -101,6 +101,8 @@ Route::post('/sepet/sil/{id}', [CartController::class, 'remove'])->name('cart.re
 Route::post('/sepet/temizle', [CartController::class, 'clear'])->name('cart.clear');
 Route::post('/sepet/kupon-uygula', [CartController::class, 'applyCoupon'])->name('cart.coupon.apply');
 Route::post('/sepet/kupon-kaldir', [CartController::class, 'removeCoupon'])->name('cart.coupon.remove');
+Route::get('/sepet-giris', [CartController::class, 'checkoutGate'])->name('checkout.gate');
+Route::post('/sepet-giris/misafir', [CartController::class, 'continueAsGuest'])->name('checkout.guest');
 Route::get('/odeme', [CartController::class, 'checkout'])->name('checkout');
 Route::post('/odeme', [CartController::class, 'processCheckout'])->name('checkout.process');
 Route::get('/siparis-basarili/{order:order_number}', [CartController::class, 'success'])->name('cart.success');

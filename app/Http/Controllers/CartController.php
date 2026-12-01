@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Coupon;
 use App\Models\Customer;
 use App\Models\FeatureFlag;
+use App\Models\Gift;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
@@ -78,9 +79,16 @@ class CartController extends Controller
         }
 
         // Çiçek teslimat ve kart notu tercihlerini oturumda sakla
-        if ($request->filled('delivery_date') || $request->filled('card_note') || $request->filled('delivery_time_slot')) {
+        if (
+            $request->filled('region_id')
+            || $request->filled('delivery_date')
+            || $request->filled('card_note')
+            || $request->filled('delivery_time_slot')
+            || $request->filled('recipient_district')
+        ) {
             $flowerDelivery = session()->get('flower_delivery', []);
             $flowerDelivery = array_merge($flowerDelivery, array_filter([
+                'region_id' => $request->input('region_id'),
                 'delivery_date' => $request->input('delivery_date'),
                 'delivery_time_slot' => $request->input('delivery_time_slot'),
                 'recipient_district' => $request->input('recipient_district'),
@@ -88,7 +96,7 @@ class CartController extends Controller
                 'card_template_id' => $request->input('card_template_id'),
                 'sender_name' => $request->input('sender_name'),
                 'is_anonymous' => $request->boolean('is_anonymous'),
-            ], fn ($v) => ! is_null($v)));
+            ], fn ($v) => ! is_null($v) && $v !== ''));
             session()->put('flower_delivery', $flowerDelivery);
         }
 
@@ -128,6 +136,10 @@ class CartController extends Controller
         }
 
         if ($request->input('redirect_to') === 'checkout') {
+            if (! auth()->check() && ! session('checkout_guest')) {
+                return redirect()->route('checkout.gate');
+            }
+
             return redirect()->route('checkout');
         }
 
@@ -235,6 +247,31 @@ class CartController extends Controller
         return back()->with('success', 'Kupon sepetten kaldırıldı.');
     }
 
+    public function checkoutGate()
+    {
+        if (! FeatureFlag::enabled('online_sales', true)) {
+            return redirect()->route('cart.index')->with('error', 'Online sipariş alımı şu an geçici olarak kapalıdır. Çok yakında hizmetinizdeyiz.');
+        }
+
+        $cart = session()->get('cart', []);
+        if (empty($cart)) {
+            return redirect()->route('home');
+        }
+
+        if (auth()->check() || session('checkout_guest')) {
+            return redirect()->route('checkout');
+        }
+
+        return view('cart.gate');
+    }
+
+    public function continueAsGuest()
+    {
+        session(['checkout_guest' => true]);
+
+        return redirect()->route('checkout');
+    }
+
     public function checkout()
     {
         if (! FeatureFlag::enabled('online_sales', true)) {
@@ -244,6 +281,10 @@ class CartController extends Controller
         $cart = session()->get('cart', []);
         if (empty($cart)) {
             return redirect()->route('home');
+        }
+
+        if (! auth()->check() && ! session('checkout_guest')) {
+            return redirect()->route('checkout.gate');
         }
 
         $couponData = session()->get('coupon', null);
@@ -262,13 +303,19 @@ class CartController extends Controller
 
         $regions = Region::where('is_active', true)->orderBy('city')->orderBy('name')->get();
         $flowerDelivery = session()->get('flower_delivery', []);
+        $selectedRegion = ! empty($flowerDelivery['region_id'])
+            ? Region::where('is_active', true)->find($flowerDelivery['region_id'])
+            : null;
+        $upsellGifts = Gift::active()->get();
+        $readyNotes = $this->getReadyNotes();
 
         $timeSlots = [
-            '09:00 - 12:00 (Sabah)',
-            '12:00 - 15:00 (Öğle)',
-            '15:00 - 18:00 (Öğleden Sonra)',
-            '18:00 - 22:00 (Akşam)',
-            'Özel Kurye VIP (1 Saatte Teslimat)',
+            '09:00 - 12:00',
+            '10:00 - 14:00',
+            '12:00 - 15:00',
+            '14:00 - 17:00',
+            '15:00 - 18:00',
+            '18:00 - 22:00',
         ];
 
         $expressCourierActive = (bool) Setting::get('express_courier_active', '1');
@@ -279,6 +326,9 @@ class CartController extends Controller
         return view('cart.checkout', compact(
             'cart',
             'regions',
+            'selectedRegion',
+            'upsellGifts',
+            'readyNotes',
             'subtotal',
             'discount',
             'total',
@@ -313,7 +363,16 @@ class CartController extends Controller
             'card_note' => 'nullable|string|max:1000',
             'delivery_type' => 'nullable|string|in:standard,express',
             'is_express_courier' => 'nullable|boolean',
-            'payment_method' => 'nullable|string|in:paytr,cash,cod',
+            'payment_method' => 'nullable|string|in:paytr,havale,cash,cod',
+            'selected_gifts' => 'nullable|array',
+            'selected_gifts.*' => 'integer|exists:gifts,id',
+            'billing_type' => 'nullable|string|in:individual,corporate',
+            'company_name' => 'nullable|string|max:255',
+            'tax_office' => 'nullable|string|max:255',
+            'tax_number' => 'nullable|string|max:50',
+            'billing_address' => 'nullable|string|max:500',
+            'customer_email' => 'nullable|email|max:255',
+            'card_occasion' => 'nullable|string|max:100',
         ], [
             'region_id.exists' => 'Seçilen ilçe için şu anda teslimat hizmeti verilmemektedir.',
         ]);
@@ -333,6 +392,15 @@ class CartController extends Controller
             if ($product && $product->cost_price) {
                 $totalCost += $product->cost_price * $item['quantity'];
             }
+        }
+
+        // Ek Ürünler (Hediye & Çikolata & Balon)
+        $selectedGiftIds = $request->input('selected_gifts', []);
+        $selectedGifts = ! empty($selectedGiftIds)
+            ? Gift::active()->whereIn('id', $selectedGiftIds)->get()
+            : collect();
+        foreach ($selectedGifts as $gift) {
+            $subtotal += (float) $gift->price;
         }
 
         // Apply coupon if exists
@@ -401,10 +469,19 @@ class CartController extends Controller
             $notes = ($notes ? $notes.' | ' : '')."Kupon: {$couponCode} (-{$discount} TL)";
         }
         if ($cardNote) {
-            $notes = ($notes ? $notes.' | ' : '')."🌸 Kart Notu: \"{$cardNote}\"";
+            $occasionLabel = $request->filled('card_occasion') ? ' ['.$request->input('card_occasion').']' : '';
+            $notes = ($notes ? $notes.' | ' : '')."🌸 Kart Notu{$occasionLabel}: \"{$cardNote}\"";
         }
         if ($isAnonymous) {
             $notes = ($notes ? $notes.' | ' : '')." [İsim Gizli Gönderim]";
+        }
+        if ($selectedGifts->isNotEmpty()) {
+            $giftLabels = $selectedGifts->map(fn ($g) => $g->name.' (+'.number_format((float) $g->price, 0, ',', '.').' TL)')->implode(', ');
+            $notes = ($notes ? $notes.' | ' : '')."🎁 Ek Ürünler: {$giftLabels}";
+        }
+        if ($request->input('billing_type') === 'corporate' && $request->filled('company_name')) {
+            $notes = ($notes ? $notes.' | ' : '').'🧾 Kurumsal Fatura: '.$request->input('company_name')
+                .' (VD: '.$request->input('tax_office').', VKN/TCKN: '.$request->input('tax_number').')';
         }
 
         // Özel Tasarım Buket Reçetesini Sipariş Notlarına Ekle (Atölye, fiş ve kurye için)
@@ -422,7 +499,11 @@ class CartController extends Controller
 
         $paymentMethod = $request->input('payment_method', 'paytr');
         $isPayTR = $paymentMethod === 'paytr';
-        $orderStatus = $isPayTR ? 'Ödeme Bekliyor (PayTR)' : 'Sipariş alındı';
+        $orderStatus = match ($paymentMethod) {
+            'paytr' => 'Ödeme Bekliyor (PayTR)',
+            'havale' => 'Ödeme Bekliyor (Havale/EFT)',
+            default => 'Sipariş alındı',
+        };
 
         $order = Order::create([
             'order_number' => 'ORD-'.strtoupper(uniqid()),
@@ -494,5 +575,58 @@ class CartController extends Controller
     public function success(Order $order)
     {
         return view('cart.success', compact('order'));
+    }
+
+    private function getReadyNotes(): array
+    {
+        return [
+            'Sevgi & Aşk' => [
+                'Hayatımın anlamı, varlığınla dünyama bahar getirdin. Seni çok seviyorum.',
+                'Gözlerinin güzelliği bu çiçeklerin hepsinden daha parlak. İyi ki varsın birtanem.',
+                'Her geçen gün sana olan sevgim daha da büyüyor. Sonsuza kadar seninle...',
+                'Kalbimin tek sahibine, en taze çiçekler gibi solmayan sonsuz bir aşkla...',
+            ],
+            'Doğum Günü' => [
+                'Yeni yaşın sana sağlık, mutluluk ve kalbinin dilediği tüm güzellikleri getirsin. İyi ki doğdun!',
+                'Gülüşün gibi aydınlık, çiçekler kadar renkli bir yaş dilerim. Doğum günün kutlu olsun!',
+                'Dünyanın en harika insanına en tatlı yaş dileklerimle... Nice mutlu senelere!',
+            ],
+            'Yıldönümü' => [
+                'Seninle geçen her gün ilk günkü gibi taze ve heyecan verici. Yıldönümümüz kutlu olsun sevgilim.',
+                'Birlikte yazdığımız bu güzel hikayenin nice mutlu sayfalarında el ele olmak dileğiyle...',
+            ],
+            'Özür Dilerim' => [
+                'Seni kırdığım için çok üzgünüm. Lütfen bu çiçekleri barışmamızın ilk adımı kabul et...',
+                'Kalbimdeki yerini hiçbir şey değiştiremez. Beni affetmen dileğiyle, çok özür dilerim.',
+            ],
+            'Yeni İş & Terfi' => [
+                'Yeni işinde ve kariyer yolculuğunda üstün başarılar dilerim. Hak ettiğin tüm güzellikler seninle olsun!',
+                'Yeni görevin hayırlı olsun, başarılarının katlanarak artmasını dilerim.',
+            ],
+            'Açılış & Kutlama' => [
+                'Yeni başlangıçların hayırlı, kazancınız bol, yolunuz her zaman açık olsun. Tebrikler!',
+                'Bu güzel günde yanınızda olmanın mutluluğuyla hayırlı işler ve başarılar dileriz.',
+            ],
+            'Geçmiş Olsun' => [
+                'En kısa zamanda sağlığına kavuşup aramıza dönmen dileğiyle. Çok geçmiş olsun!',
+                'Dualarımız ve sevgimiz seninle. Çiçekler gibi hızla canlanıp iyileşmen dileğiyle...',
+            ],
+            'Yeni Bebek' => [
+                'Hoş geldin minik mucize! Ailenize sağlık, huzur ve ömür boyu mutluluk getirmen dileğiyle.',
+                'Gözünüz aydın! Bebeğinizle birlikte sağlıklı ve sevgi dolu bir ömür dileriz.',
+            ],
+            'Teşekkür' => [
+                'Her şey için içtenlikle teşekkür ederim. İyi ki varsın!',
+                'Desteğin ve inceliğin için çok teşekkürler, yüzünden gülümseme hiç eksik olmasın.',
+            ],
+            'Nikah & Düğün' => [
+                'Bir ömür boyu sevgi, saygı ve mutluluk içinde el ele yürümeniz dileğiyle. Tebrikler!',
+                'Hayatınızın en güzel yolculuğunda sonsuz mutluluklar dileriz.',
+            ],
+            'Başsağlığı & Çelenk' => [
+                'Acınızı derinden paylaşıyor, sabır ve başsağlığı diliyoruz. Mekanı cennet olsun.',
+                'Merhuma Allah\'tan rahmet, kederli ailesine ve tüm sevenlerine sabır dileriz.',
+            ],
+        ];
     }
 }

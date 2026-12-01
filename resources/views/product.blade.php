@@ -90,34 +90,39 @@
                  this.currentIndex = (this.currentIndex - 1 + this.allImages.length) % this.allImages.length;
              },
              deliveryDate: '{{ now()->format('Y-m-d') }}',
-             deliverySlot: '12:00 - 15:00 (Öğle)',
-             noteModal: false,
-             cardNote: '',
-             senderName: '',
-             isAnonymous: false,
-             selectedGifts: [],
-             basePrice: {{ (float) $product->effective_price }},
-             activeNoteTab: 'ask',
-
-             selectNote(text) {
-                 this.cardNote = text;
-                 this.noteModal = false;
+             deliverySlot: '09:00-12:00',
+             showCalendar: false,
+             allRegions: @js($districts->map(fn($d) => ['id' => $d->id, 'name' => $d->name, 'city' => $d->city ?: 'İstanbul'])->values()->all()),
+             regionQuery: '',
+             selectedRegionId: {{ session('flower_delivery.region_id') ? (int) session('flower_delivery.region_id') : 'null' }},
+             selectedRegionLabel: '{{ addslashes(session('flower_delivery.recipient_district') ?? '') }}',
+             regionDropdown: false,
+             regionError: false,
+             get filteredRegions() {
+                 const q = this.regionQuery.trim().toLowerCase();
+                 if (!q) return this.allRegions.slice(0, 12);
+                 return this.allRegions.filter(r =>
+                     r.name.toLowerCase().includes(q) || r.city.toLowerCase().includes(q)
+                 ).slice(0, 15);
              },
-             toggleGift(id, price) {
-                 if (this.selectedGifts.includes(id)) {
-                     this.selectedGifts = this.selectedGifts.filter(g => g !== id);
-                 } else {
-                     this.selectedGifts.push(id);
+             selectRegion(r) {
+                 this.selectedRegionId = r.id;
+                 this.selectedRegionLabel = r.name + ', ' + r.city;
+                 this.regionQuery = '';
+                 this.regionDropdown = false;
+                 this.regionError = false;
+             },
+             submitOrder(e) {
+                 if (!this.selectedRegionId) {
+                     e.preventDefault();
+                     this.regionError = true;
+                     this.regionDropdown = true;
+                     this.$nextTick(() => this.$refs.regionInput?.focus());
                  }
              },
+             basePrice: {{ (float) $product->effective_price }},
              getTotalPrice() {
-                 let total = this.basePrice;
-                 @foreach($upsellGifts as $g)
-                     if (this.selectedGifts.includes({{ $g->id }})) {
-                         total += {{ (float) ($g->price ?: 150) }};
-                     }
-                 @endforeach
-                 return total;
+                 return this.basePrice;
              }
          }">
         <div class="max-w-[1536px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12">
@@ -276,148 +281,138 @@
                         </div>
                     </div>
 
-                    <form action="{{ route('cart.add', $product->id) }}" method="POST" id="flowerOrderForm" class="space-y-6">
+                    <form action="{{ route('cart.add', $product->id) }}" method="POST" id="flowerOrderForm" @submit="submitOrder($event)" class="space-y-5">
                         @csrf
+                        <input type="hidden" name="redirect_to" value="checkout">
+                        <input type="hidden" name="region_id" :value="selectedRegionId">
+                        <input type="hidden" name="recipient_district" :value="selectedRegionLabel">
                         <input type="hidden" name="delivery_date" :value="deliveryDate">
                         <input type="hidden" name="delivery_time_slot" :value="deliverySlot">
-                        <input type="hidden" name="card_note" :value="cardNote">
-                        <input type="hidden" name="sender_name" :value="senderName">
-                        <input type="hidden" name="is_anonymous" :value="isAnonymous ? '1' : '0'">
 
-                        <!-- TESLİMAT GÜNÜ & SAATİ SEÇİCİ -->
-                        <div class="bg-white rounded-3xl p-5 border border-rose-100 shadow-xs space-y-4">
+                        <!-- 1. İLÇE / SEMT SEÇİCİ (istanbulcicekleri.com Tarzı Autocomplete) -->
+                        <div class="bg-white rounded-md p-4 border shadow-2xs space-y-3"
+                             :class="regionError ? 'border-rose-500 ring-2 ring-rose-500/20' : 'border-slate-200'">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-black text-slate-900 flex items-center gap-2">
+                                    <i class="fas fa-map-marker-alt text-rose-600"></i> Teslimat Bölgesi Seçin
+                                </span>
+                                <span x-show="regionError" class="text-[11px] font-bold text-rose-600">Lütfen ilçe/semt seçin</span>
+                            </div>
+
+                            <!-- Seçiliyse Pill Görünümü -->
+                            <div x-show="selectedRegionId" x-cloak
+                                 class="flex items-center justify-between gap-2 p-3 rounded-md bg-forest-50 border border-forest-200 text-forest-800">
+                                <div class="flex items-center gap-2 text-xs font-extrabold min-w-0">
+                                    <i class="fas fa-map-pin text-forest-700 shrink-0"></i>
+                                    <span class="truncate" x-text="selectedRegionLabel"></span>
+                                </div>
+                                <button type="button" @click="selectedRegionId = null; selectedRegionLabel = ''; regionDropdown = true; $nextTick(() => $refs.regionInput?.focus())"
+                                        class="text-xs font-black text-rose-600 hover:underline shrink-0 cursor-pointer">
+                                    Düzenle
+                                </button>
+                            </div>
+
+                            <!-- Seçili Değilse Autocomplete Input -->
+                            <div x-show="!selectedRegionId" class="relative" @click.away="regionDropdown = false">
+                                <input type="text" x-ref="regionInput" x-model="regionQuery"
+                                       @focus="regionDropdown = true"
+                                       placeholder="İlçe, semt veya şehir yazın (Örn: Kadıköy, Beşiktaş)..."
+                                       class="w-full pl-9 pr-4 py-2.5 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-md focus:bg-white focus:border-rose-500 focus:ring-rose-500">
+                                <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+
+                                <div x-show="regionDropdown" x-cloak
+                                     class="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 shadow-xl rounded-md max-h-56 overflow-y-auto z-40 divide-y divide-slate-100">
+                                    <template x-for="r in filteredRegions" :key="r.id">
+                                        <button type="button" @click="selectRegion(r)"
+                                                class="w-full text-left px-3.5 py-2.5 hover:bg-rose-50 transition flex items-center justify-between gap-2 cursor-pointer">
+                                            <span class="text-xs font-bold text-slate-800" x-text="r.name"></span>
+                                            <span class="text-[11px] font-semibold text-slate-400" x-text="r.city"></span>
+                                        </button>
+                                    </template>
+                                    <div x-show="filteredRegions.length === 0" class="px-4 py-3 text-xs text-slate-400">
+                                        Eşleşen ilçe bulunamadı.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 2. TESLİMAT GÜNÜ & SAATİ (Bölge Seçilince Veya Hazır Gösterim) -->
+                        <div class="bg-white rounded-md p-4 border border-slate-200 shadow-2xs space-y-4">
                             <div class="flex items-center justify-between">
                                 <span class="text-xs font-black text-slate-900 flex items-center gap-2">
                                     <i class="fas fa-calendar-alt text-rose-600"></i> Teslimat Tarihi ve Saati
                                 </span>
-                                <span class="text-[11px] text-emerald-600 font-bold bg-emerald-50 px-2 py-0.5 rounded-md">
+                                <span class="text-[11px] text-forest-700 font-bold bg-forest-50 px-2 py-0.5 rounded-md border border-forest-200">
                                     Aynı Gün Teslimat Açık
                                 </span>
                             </div>
 
-                            <!-- Gün Tabları -->
-                            <div class="grid grid-cols-3 gap-2">
-                                <button type="button" @click="deliveryDate = '{{ now()->format('Y-m-d') }}'"
-                                        class="py-2.5 px-3 rounded-2xl text-center border-2 transition-all"
-                                        :class="deliveryDate === '{{ now()->format('Y-m-d') }}' ? 'border-rose-600 bg-rose-50/70 text-rose-700 font-black ring-2 ring-rose-500/20' : 'border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50'">
-                                    <div class="text-[10px] uppercase text-rose-500">Bugün</div>
-                                    <div class="text-xs mt-0.5">{{ now()->locale('tr')->isoFormat('D MMMM') }}</div>
+                            <!-- 4 Gün Butonu (Bugün, Yarın, +2 Gün, Takvim) -->
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                <button type="button" @click="deliveryDate = '{{ now()->format('Y-m-d') }}'; showCalendar = false"
+                                        class="py-2 px-2.5 rounded-md text-center border transition-all cursor-pointer"
+                                        :class="deliveryDate === '{{ now()->format('Y-m-d') }}' ? 'border-forest-700 bg-forest-50 text-forest-800 font-black' : 'border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50'">
+                                    <div class="text-[10px] uppercase text-rose-600 font-extrabold">Bugün</div>
+                                    <div class="text-xs mt-0.5">{{ now()->locale('tr')->isoFormat('D MMM') }}</div>
                                 </button>
-                                <button type="button" @click="deliveryDate = '{{ now()->addDay()->format('Y-m-d') }}'"
-                                        class="py-2.5 px-3 rounded-2xl text-center border-2 transition-all"
-                                        :class="deliveryDate === '{{ now()->addDay()->format('Y-m-d') }}' ? 'border-rose-600 bg-rose-50/70 text-rose-700 font-black ring-2 ring-rose-500/20' : 'border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50'">
-                                    <div class="text-[10px] uppercase text-slate-400">Yarın</div>
-                                    <div class="text-xs mt-0.5">{{ now()->addDay()->locale('tr')->isoFormat('D MMMM') }}</div>
+                                <button type="button" @click="deliveryDate = '{{ now()->addDay()->format('Y-m-d') }}'; showCalendar = false"
+                                        class="py-2 px-2.5 rounded-md text-center border transition-all cursor-pointer"
+                                        :class="deliveryDate === '{{ now()->addDay()->format('Y-m-d') }}' ? 'border-forest-700 bg-forest-50 text-forest-800 font-black' : 'border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50'">
+                                    <div class="text-[10px] uppercase text-slate-400 font-extrabold">Yarın</div>
+                                    <div class="text-xs mt-0.5">{{ now()->addDay()->locale('tr')->isoFormat('D MMM') }}</div>
                                 </button>
-                                <button type="button" @click="deliveryDate = '{{ now()->addDays(2)->format('Y-m-d') }}'"
-                                        class="py-2.5 px-3 rounded-2xl text-center border-2 transition-all"
-                                        :class="deliveryDate === '{{ now()->addDays(2)->format('Y-m-d') }}' ? 'border-rose-600 bg-rose-50/70 text-rose-700 font-black ring-2 ring-rose-500/20' : 'border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50'">
-                                    <div class="text-[10px] uppercase text-slate-400">{{ now()->addDays(2)->locale('tr')->isoFormat('dddd') }}</div>
-                                    <div class="text-xs mt-0.5">{{ now()->addDays(2)->locale('tr')->isoFormat('D MMMM') }}</div>
+                                <button type="button" @click="deliveryDate = '{{ now()->addDays(2)->format('Y-m-d') }}'; showCalendar = false"
+                                        class="py-2 px-2.5 rounded-md text-center border transition-all cursor-pointer"
+                                        :class="deliveryDate === '{{ now()->addDays(2)->format('Y-m-d') }}' ? 'border-forest-700 bg-forest-50 text-forest-800 font-black' : 'border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50'">
+                                    <div class="text-[10px] uppercase text-slate-400 font-extrabold">{{ now()->addDays(2)->locale('tr')->isoFormat('ddd') }}</div>
+                                    <div class="text-xs mt-0.5">{{ now()->addDays(2)->locale('tr')->isoFormat('D MMM') }}</div>
+                                </button>
+                                <button type="button" @click="showCalendar = !showCalendar"
+                                        class="py-2 px-2.5 rounded-md text-center border transition-all cursor-pointer flex flex-col items-center justify-center"
+                                        :class="showCalendar || !['{{ now()->format('Y-m-d') }}','{{ now()->addDay()->format('Y-m-d') }}','{{ now()->addDays(2)->format('Y-m-d') }}'].includes(deliveryDate) ? 'border-forest-700 bg-forest-50 text-forest-800 font-black' : 'border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50'">
+                                    <i class="fas fa-calendar text-xs mb-0.5"></i>
+                                    <span class="text-xs">Takvim</span>
                                 </button>
                             </div>
 
-                            <!-- Saat Dilimi Radyo Butonları -->
+                            <div x-show="showCalendar" x-cloak class="pt-1">
+                                <input type="date" x-model="deliveryDate" min="{{ now()->format('Y-m-d') }}"
+                                       class="w-full px-3 py-2 text-xs font-bold border border-slate-200 rounded-md focus:border-forest-700 focus:ring-forest-700">
+                            </div>
+
+                            <!-- 6 Saat Aralığı Butonu -->
                             <div>
                                 <label class="block text-[11px] font-bold text-slate-500 mb-2">Teslimat Saat Aralığı:</label>
-                                <div class="grid grid-cols-2 gap-2">
-                                    <button type="button" @click="deliverySlot = '09:00 - 12:00 (Sabah)'"
-                                            class="p-2.5 rounded-xl border text-left text-xs font-bold transition flex items-center justify-between"
-                                            :class="deliverySlot.includes('09:00 - 12:00') ? 'border-rose-600 bg-rose-50 text-rose-800' : 'border-slate-200 text-slate-700 hover:bg-slate-50'">
-                                        <span>09:00 - 12:00</span>
-                                        <i class="fas fa-check text-rose-600 text-xs" x-show="deliverySlot.includes('09:00 - 12:00')"></i>
-                                    </button>
-                                    <button type="button" @click="deliverySlot = '12:00 - 15:00 (Öğle)'"
-                                            class="p-2.5 rounded-xl border text-left text-xs font-bold transition flex items-center justify-between"
-                                            :class="deliverySlot.includes('12:00 - 15:00') ? 'border-rose-600 bg-rose-50 text-rose-800' : 'border-slate-200 text-slate-700 hover:bg-slate-50'">
-                                        <span>12:00 - 15:00</span>
-                                        <i class="fas fa-check text-rose-600 text-xs" x-show="deliverySlot.includes('12:00 - 15:00')"></i>
-                                    </button>
-                                    <button type="button" @click="deliverySlot = '15:00 - 18:00 (Öğleden Sonra)'"
-                                            class="p-2.5 rounded-xl border text-left text-xs font-bold transition flex items-center justify-between"
-                                            :class="deliverySlot.includes('15:00 - 18:00') ? 'border-rose-600 bg-rose-50 text-rose-800' : 'border-slate-200 text-slate-700 hover:bg-slate-50'">
-                                        <span>15:00 - 18:00</span>
-                                        <i class="fas fa-check text-rose-600 text-xs" x-show="deliverySlot.includes('15:00 - 18:00')"></i>
-                                    </button>
-                                    <button type="button" @click="deliverySlot = '18:00 - 22:00 (Akşam)'"
-                                            class="p-2.5 rounded-xl border text-left text-xs font-bold transition flex items-center justify-between"
-                                            :class="deliverySlot.includes('18:00 - 22:00') ? 'border-rose-600 bg-rose-50 text-rose-800' : 'border-slate-200 text-slate-700 hover:bg-slate-50'">
-                                        <span>18:00 - 22:00</span>
-                                        <i class="fas fa-check text-rose-600 text-xs" x-show="deliverySlot.includes('18:00 - 22:00')"></i>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- ZARFLI KART NOTU ALANI -->
-                        <div class="bg-rose-50/80 rounded-3xl p-5 border border-rose-200/80 space-y-3">
-                            <div class="flex items-center justify-between">
-                                <div class="flex items-center gap-2">
-                                    <span class="w-8 h-8 rounded-xl bg-rose-600 text-white flex items-center justify-center text-sm shadow-xs">
-                                        <i class="fas fa-envelope-open-text"></i>
-                                    </span>
-                                    <div>
-                                        <h3 class="text-xs sm:text-sm font-black text-rose-950">Özel Çiçek Kart Notu</h3>
-                                        <p class="text-[11px] text-rose-600">Mühürlü zarfta çiçeğinize iliştirilir</p>
-                                    </div>
-                                </div>
-                                <button type="button" @click="noteModal = true" 
-                                        class="px-3 py-1.5 bg-white hover:bg-rose-100 text-rose-700 border border-rose-300 rounded-xl text-xs font-extrabold shadow-2xs transition">
-                                    <span x-text="cardNote ? 'Notu Düzenle' : 'Not Yaz / Şablon Seç'"></span>
-                                </button>
-                            </div>
-
-                            <!-- Seçilen Not Önizlemesi -->
-                            <div x-show="cardNote" class="bg-white p-3.5 rounded-2xl border border-rose-200 text-xs text-slate-700 italic relative">
-                                <div class="text-[10px] text-rose-500 font-bold uppercase mb-1">Mühürlü Kart Mesajınız:</div>
-                                <p x-text="cardNote"></p>
-                                <button type="button" @click="cardNote = ''" class="absolute top-2 right-2 text-slate-400 hover:text-rose-600">
-                                    <i class="fas fa-times text-xs"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- BİRLİKTE GÖNDERİN (UPSELL ÇAPRAZ SATIŞ) -->
-                        @if(isset($upsellGifts) && $upsellGifts->count() > 0)
-                            <div class="bg-white rounded-3xl p-5 border border-rose-100 shadow-xs space-y-3">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-xs font-black text-slate-900 flex items-center gap-1.5">
-                                        <i class="fas fa-gift text-rose-600"></i> Birlikte İyi Gider (Ek Sürpriz)
-                                    </span>
-                                    <span class="text-[10px] text-slate-400 uppercase font-bold">1-Tıkla Ekle</span>
-                                </div>
-
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                                    @foreach($upsellGifts as $gift)
-                                        <label class="p-3 rounded-2xl border transition-all cursor-pointer flex items-center gap-3 relative select-none"
-                                               :class="selectedGifts.includes({{ $gift->id }}) ? 'border-rose-600 bg-rose-50/60 ring-2 ring-rose-500/20' : 'border-slate-200 bg-slate-50/50 hover:bg-slate-50'">
-                                            <input type="checkbox" name="upsell_products[]" value="{{ $gift->id }}"
-                                                   class="hidden"
-                                                   :checked="selectedGifts.includes({{ $gift->id }})"
-                                                   @change="toggleGift({{ $gift->id }}, {{ (float) ($gift->price ?: 150) }})">
-                                            <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center text-lg shrink-0">
-                                                <i class="{{ $gift->icon ?? 'fas fa-gift' }}"></i>
-                                            </div>
-                                            <div class="overflow-hidden">
-                                                <div class="text-[11px] font-extrabold text-slate-900 truncate">{{ $gift->name }}</div>
-                                                <div class="text-[11px] font-black text-rose-600">+₺{{ number_format($gift->price ?: 150, 0, ',', '.') }}</div>
-                                            </div>
-                                            <i class="fas fa-check-circle text-rose-600 absolute top-2 right-2 text-xs" x-show="selectedGifts.includes({{ $gift->id }})"></i>
-                                        </label>
+                                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                                    @foreach(['09:00-12:00', '10:00-14:00', '12:00-15:00', '14:00-17:00', '15:00-18:00', '18:00-22:00'] as $slotOpt)
+                                        <button type="button" @click="deliverySlot = '{{ $slotOpt }}'"
+                                                class="py-2 px-2.5 rounded-md border text-center text-xs font-bold transition cursor-pointer"
+                                                :class="deliverySlot === '{{ $slotOpt }}' ? 'border-forest-700 bg-forest-50 text-forest-800 font-black' : 'border-slate-200 text-slate-700 hover:bg-slate-50'">
+                                            {{ $slotOpt }}
+                                        </button>
                                     @endforeach
                                 </div>
                             </div>
-                        @endif
+                        </div>
 
-                        <!-- SİPARİŞ VER BUTONU (Tek & Sade) -->
-                        <div class="pt-2">
+                        <!-- SİPARİŞ VER CTA BUTONU -->
+                        <div class="pt-1 space-y-3">
                             <button type="submit" 
-                                    class="w-full py-4 bg-rose-600 hover:bg-rose-700 text-white rounded-2xl font-black text-base shadow-lg shadow-rose-600/25 transition-all transform hover:-translate-y-0.5 active:scale-98 flex items-center justify-center gap-2 cursor-pointer">
+                                    class="w-full py-4 bg-forest-700 hover:bg-forest-800 text-white rounded-md font-black text-base shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer">
                                 <i class="fas fa-shopping-bag"></i>
                                 <span>Sipariş Ver</span>
-                                <span class="text-rose-200 text-sm font-normal">•</span>
-                                <span class="text-white font-extrabold" x-text="'₺' + getTotalPrice().toLocaleString('tr-TR')"></span>
+                                <span class="text-white/50 text-sm font-normal">•</span>
+                                <span class="text-white font-extrabold">₺{{ number_format($product->effective_price, 0, ',', '.') }}</span>
                             </button>
+
+                            <!-- Fotoğraflı Onay Bilgilendirme Kutusu -->
+                            <div class="p-3.5 rounded-md bg-slate-50 border border-slate-200 flex items-start gap-3 text-xs text-slate-600">
+                                <i class="fas fa-camera text-rose-600 text-base mt-0.5 shrink-0"></i>
+                                <div>
+                                    <strong class="text-slate-900 block">Çiçeğiniz Hazır, Kontrol Sırası Sizde!</strong>
+                                    <span class="text-[11px] leading-snug block mt-0.5">Hazırlanan siparişinizin fotoğrafı sizinle paylaşılır, onayınızın ardından adresinize gönderilir.</span>
+                                </div>
+                            </div>
                         </div>
                     </form>
                 </div>
@@ -615,83 +610,6 @@
 
         </div>
 
-        <!-- ZARFLI KART NOTU SEÇİM MODALI -->
-        <div x-show="noteModal" x-cloak class="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
-            <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
-                <div x-show="noteModal" x-transition.opacity @click="noteModal = false" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"></div>
-                <span class="hidden sm:inline-block sm:align-middle sm:h-screen">&#8203;</span>
-
-                <div x-show="noteModal" x-transition class="inline-block align-bottom bg-white rounded-3xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full border border-rose-100 p-6 sm:p-8">
-                    <div class="flex items-center justify-between pb-4 border-b border-slate-100">
-                        <div class="flex items-center gap-3">
-                            <div class="w-10 h-10 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-lg">
-                                <i class="fas fa-heart"></i>
-                            </div>
-                            <div>
-                                <h3 class="text-base sm:text-lg font-black text-slate-900">Çiçek Kart Notu Ekle</h3>
-                                <p class="text-xs text-slate-500">Mühürlü zarfta el yazısıyla yazılacak mesajınızı belirleyin</p>
-                            </div>
-                        </div>
-                        <button type="button" @click="noteModal = false" class="text-slate-400 hover:text-slate-600 p-2">
-                            <i class="fas fa-times text-lg"></i>
-                        </button>
-                    </div>
-
-                    <!-- Kendi Notunu Yaz -->
-                    <div class="mt-4 space-y-3">
-                        <label class="block text-xs font-extrabold text-slate-700">Mesajınız (Maks. 250 Karakter):</label>
-                        <textarea x-model="cardNote" maxlength="250" rows="3"
-                                  placeholder="Buraya sevgi dolu mesajınızı yazabilir veya aşağıdaki hazır şablonlardan tek tıkla seçebilirsiniz..."
-                                  class="w-full p-3.5 rounded-2xl border border-rose-200 bg-rose-50/30 text-xs font-medium focus:bg-white focus:outline-none focus:border-rose-500"></textarea>
-                        <div class="flex items-center justify-between text-[11px] text-slate-400">
-                            <span x-text="(250 - cardNote.length) + ' karakter kaldı'"></span>
-                            <label class="flex items-center gap-2 cursor-pointer font-bold text-slate-600">
-                                <input type="checkbox" x-model="isAnonymous" class="rounded text-rose-600 focus:ring-rose-500">
-                                <span>İsmim Gizli Kalsın (Anonim Gönderim)</span>
-                            </label>
-                        </div>
-                    </div>
-
-                    <!-- Hazır Şablonlar Tabı -->
-                    <div class="mt-6 pt-4 border-t border-slate-100">
-                        <h4 class="text-xs font-extrabold text-slate-700 uppercase tracking-wider mb-2">Hazır Mesaj Şablonları (Tek Tıkla Seçin):</h4>
-                        
-                        <div class="flex gap-2 overflow-x-auto no-scrollbar pb-2 text-xs font-bold">
-                            @foreach($readyNotes as $categoryTitle => $messages)
-                                <button type="button" @click="activeNoteTab = '{{ Str::slug($categoryTitle) }}'"
-                                        class="px-3 py-1.5 rounded-xl transition shrink-0"
-                                        :class="activeNoteTab === '{{ Str::slug($categoryTitle) }}' ? 'bg-rose-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'">
-                                    {{ $categoryTitle }}
-                                </button>
-                            @endforeach
-                        </div>
-
-                        <div class="mt-3 space-y-2 max-h-56 overflow-y-auto pr-1">
-                            @foreach($readyNotes as $categoryTitle => $messages)
-                                <div x-show="activeNoteTab === '{{ Str::slug($categoryTitle) }}'" class="space-y-2">
-                                    @foreach($messages as $msg)
-                                        <button type="button" @click="selectNote('{{ addslashes($msg) }}')"
-                                                class="w-full text-left p-3 rounded-xl border border-slate-100 hover:border-rose-300 hover:bg-rose-50/50 text-xs text-slate-700 transition flex items-center justify-between group">
-                                            <span class="line-clamp-2">"{{ $msg }}"</span>
-                                            <span class="text-[10px] font-black text-rose-600 shrink-0 ml-2 group-hover:translate-x-0.5 transition-transform">Seç →</span>
-                                        </button>
-                                    @endforeach
-                                </div>
-                            @endforeach
-                        </div>
-                    </div>
-
-                    <!-- Butonlar -->
-                    <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
-                        <button type="button" @click="noteModal = false" class="px-4 py-2 text-xs font-bold text-slate-600 hover:text-slate-900">
-                            Kapat
-                        </button>
-                        <button type="button" @click="noteModal = false" class="px-6 py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-black rounded-xl shadow-md transition">
-                            Notu Kaydet
-                        </button>
-                    </div>
-                </div>
-            </div>
         <!-- TAM EKRAN FOTOĞRAF GÖRÜNTÜLEME MODALI (Lightbox) -->
         <div x-show="lightboxOpen" x-cloak 
              class="fixed inset-0 z-50 overflow-hidden flex items-center justify-center bg-slate-950/90 backdrop-blur-md"
