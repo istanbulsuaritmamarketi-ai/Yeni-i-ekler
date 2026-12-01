@@ -1,34 +1,34 @@
-<x-frontend-layout title="Canlı Çiçek Sipariş & Kurye Takibi — Tazecicekler.com">
-    <div class="bg-slate-50 py-12 min-h-screen">
+<x-frontend-layout title="Canlı Çiçek Sipariş &amp; Kurye Takibi — TazeBuketler.com">
+    <div class="bg-slate-50 py-10 sm:py-12 min-h-screen">
         <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
             
-            <div class="text-center max-w-xl mx-auto mb-8">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-100 text-rose-700 text-xs font-black uppercase tracking-wider mb-2">
-                    <i class="fas fa-truck-fast"></i> Canlı Kurye &amp; Teslimat Takibi
+            <div class="text-center max-w-xl mx-auto mb-7">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-sm bg-rose-50 border border-rose-200 text-rose-700 text-xs font-black uppercase tracking-wider mb-2">
+                    <i class="fas fa-truck-fast"></i> Canlı Kurye &amp; Fotoğraf Onay Takibi
                 </span>
-                <h1 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">Siparişiniz Nerede?</h1>
-                <p class="text-xs sm:text-sm text-slate-500 mt-1">Sipariş numaranızı veya telefon numaranızı girerek çiçeğinizin anlık durumunu öğrenin.</p>
+                <h1 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">Sipariş Takibi</h1>
+                <p class="text-xs sm:text-sm text-slate-500 mt-1">Sipariş numaranızı veya e-posta / telefon bilginizi girerek çiçeğinizin anlık durumunu sorgulayın.</p>
             </div>
 
-            <!-- Sorgulama Formu -->
-            <div class="bg-white shadow-sm rounded-3xl border border-rose-100 p-6 mb-8">
-                <form action="{{ route('order.track') }}" method="GET" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+            <!-- Sade Merkez Sorgulama Kartı -->
+            <div class="bg-white shadow-2xs rounded-md border border-slate-200 p-5 sm:p-6 mb-8 max-w-2xl mx-auto">
+                <form action="{{ route('order.track') }}" method="GET" class="space-y-3 sm:space-y-0 sm:grid sm:grid-cols-12 sm:gap-3 items-end">
                     <div class="sm:col-span-5">
-                        <label class="block text-[10px] font-black uppercase text-slate-400 mb-1">Sipariş Numarası</label>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Sipariş Numaranız</label>
                         <input type="text" name="order_number" value="{{ request('order_number') }}"
-                               placeholder="ORD-..."
-                               class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-800 focus:bg-white focus:outline-none focus:border-rose-500 uppercase">
+                               placeholder="Örn: ORD-..."
+                               class="w-full bg-white border border-slate-300 rounded-sm px-3.5 py-2.5 text-sm font-bold text-slate-800 focus:outline-none focus:border-rose-600 uppercase">
                     </div>
                     <div class="sm:col-span-5">
-                        <label class="block text-[10px] font-black uppercase text-slate-400 mb-1">VEYA Telefon Numarası</label>
-                        <input type="tel" name="phone" value="{{ request('phone') }}"
-                               placeholder="05XX XXX XX XX"
-                               class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-800 focus:bg-white focus:outline-none focus:border-rose-500">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">E-posta veya Telefon</label>
+                        <input type="text" name="contact" value="{{ request('contact', request('phone')) }}"
+                               placeholder="05XX... veya e-posta"
+                               class="w-full bg-white border border-slate-300 rounded-sm px-3.5 py-2.5 text-sm font-bold text-slate-800 focus:outline-none focus:border-rose-600">
                     </div>
-                    <div class="sm:col-span-2 sm:pt-5">
+                    <div class="sm:col-span-2">
                         <button type="submit"
-                                class="w-full py-2.5 sm:py-3 bg-rose-600 hover:bg-rose-700 text-white font-black text-xs rounded-xl shadow-md transition flex items-center justify-center gap-1.5">
-                            <i class="fas fa-search"></i>
+                                class="w-full py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-black text-sm rounded-sm transition cursor-pointer flex items-center justify-center gap-1.5">
+                            <i class="fas fa-search text-xs"></i>
                             <span>Sorgula</span>
                         </button>
                     </div>

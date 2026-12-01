@@ -53,6 +53,10 @@ Route::get('/marka/{brand:slug}', [FrontendController::class, 'brandShow'])->nam
 Route::get('/arimo', [ArimoController::class, 'index'])->name('arimo');
 Route::post('/arimo/ask', [ArimoController::class, 'ask'])->name('arimo.ask');
 Route::get('/urunler', [ProductController::class, 'index'])->name('products.index');
+Route::get('/favorilerim', [ProductController::class, 'favorites'])->name('favorites.index');
+Route::get('/api/search-preview', [ProductController::class, 'searchPreview'])->name('api.searchPreview');
+Route::get('/api/products-by-ids', [ProductController::class, 'byIds'])->name('api.productsByIds');
+Route::post('/api/delivery-region', [ProductController::class, 'setDeliveryRegion'])->name('api.setDeliveryRegion');
 Route::get('/urun/{slug}', [FrontendController::class, 'product'])->name('product.show');
 Route::get('/sayfa/{slug}', [FrontendController::class, 'page'])->name('page.show');
 Route::get('/hizmet-bolgeleri', [DistrictController::class, 'index'])->name('districts.index');

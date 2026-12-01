@@ -123,6 +123,21 @@
              basePrice: {{ (float) $product->effective_price }},
              getTotalPrice() {
                  return this.basePrice;
+             },
+             init() {
+                 this.$nextTick(() => {
+                     window.Alpine?.store('recent')?.add({
+                         id: {{ $product->id }},
+                         name: @js($product->name),
+                         slug: @js($product->slug),
+                         url: @js(route('product.show', $product->slug)),
+                         image_url: @js($product->image_url),
+                         price: {{ (float) $product->price }},
+                         campaign_price: {{ $product->campaign_price ? (float) $product->campaign_price : 'null' }},
+                         effective_price: {{ (float) $product->effective_price }},
+                         discount_percent: {{ $product->discount_percent ?? 'null' }},
+                     });
+                 });
              }
          }">
         <div class="max-w-[1536px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12">
@@ -588,21 +603,9 @@
                     <h3 class="text-xl font-black text-slate-900">Bunu Beğenenler Bunlara da Baktı</h3>
                     <a href="{{ route('products.index') }}" class="text-xs font-bold text-rose-600 hover:underline">Tümünü Gör →</a>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-5 sm:gap-4">
+                <div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
                     @foreach($relatedProducts as $rel)
-                        <div class="bg-white rounded-3xl overflow-hidden border border-rose-100 shadow-2xs hover:shadow-lg transition flex flex-col group">
-                            <a href="{{ route('product.show', $rel->slug) }}" class="aspect-[4/5] bg-rose-50 overflow-hidden block">
-                                <img src="{{ $rel->image_url }}" alt="{{ $rel->name }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform">
-                            </a>
-                            <div class="p-3 flex-1 flex flex-col justify-between">
-                                <h4 class="text-xs font-bold text-slate-900 line-clamp-1 group-hover:text-rose-600">
-                                    <a href="{{ route('product.show', $rel->slug) }}">{{ $rel->name }}</a>
-                                </h4>
-                                <div class="mt-2 text-sm font-black text-rose-600">
-                                    ₺{{ number_format($rel->effective_price, 0, ',', '.') }}
-                                </div>
-                            </div>
-                        </div>
+                        <x-product-card :product="$rel" />
                     @endforeach
                 </div>
             </div>

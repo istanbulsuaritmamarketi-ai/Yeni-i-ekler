@@ -90,48 +90,194 @@
 <body class="font-sans antialiased text-slate-800 bg-slate-50 flex flex-col min-h-screen overflow-x-hidden w-full max-w-full pb-16 lg:pb-0"
       x-data="{
           mobileOpen: false,
-          cartDrawer: false
-      }">
+          drawerLevel: 'root',
+          cartDrawer: false,
+          promoBanner: true,
+          searchOpen: false,
+          mobileSearchOpen: false,
+          searchQuery: @js(request('search', '')),
+          searchLoading: false,
+          searchLoaded: false,
+          popularTerms: ['Orkide', 'Gül Buketi', 'Papatya', 'Vazoda Gül', 'Aynı Gün', 'VIP Buket'],
+          previewProducts: [],
+          searchTimer: null,
+          openSearch() {
+              this.searchOpen = true;
+              if (!this.searchLoaded) {
+                  this.fetchPreview();
+              }
+          },
+          openMobileSearch() {
+              this.mobileSearchOpen = true;
+              if (!this.searchLoaded) {
+                  this.fetchPreview();
+              }
+          },
+          schedulePreview() {
+              clearTimeout(this.searchTimer);
+              this.searchTimer = setTimeout(() => this.fetchPreview(), 250);
+          },
+          async fetchPreview() {
+              this.searchLoading = true;
+              try {
+                  const res = await fetch('{{ route('api.searchPreview') }}?q=' + encodeURIComponent(this.searchQuery || ''));
+                  if (res.ok) {
+                      const data = await res.json();
+                      this.popularTerms = data.popular_terms || this.popularTerms;
+                      this.previewProducts = data.products || [];
+                      this.searchLoaded = true;
+                  }
+              } catch (e) {}
+              this.searchLoading = false;
+          },
+          formatPrice(val) {
+              return Number(val || 0).toLocaleString('tr-TR');
+          }
+      }"
+      @click.away="searchOpen = false">
+
+    <!-- EN ÜST NANE YEŞİLİ DUYURU ŞERİDİ -->
+    <div x-show="promoBanner" class="bg-emerald-100/90 border-b border-emerald-200 text-emerald-950 text-[11px] sm:text-xs font-bold px-3 py-2 relative z-40">
+        <div class="max-w-[1720px] mx-auto flex items-center justify-center gap-2 pr-6 text-center">
+            <span>{{ $siteSettings['announcement_bar_text'] ?? 'Aynı Gün Hızlı Teslimat & Fotoğraflı Buket Onayı — Taze Buketler Güvencesiyle' }}</span>
+            <a href="{{ route('products.index', ['badge' => 'AYNI GÜN']) }}" class="underline font-black text-emerald-900 hover:text-rose-700 whitespace-nowrap">
+                Fırsatları Gör &rarr;
+            </a>
+        </div>
+        <button type="button" @click="promoBanner = false" aria-label="Duyuruyu kapat"
+                class="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 text-emerald-800 hover:text-emerald-950 p-1 text-xs cursor-pointer">
+            <i class="fas fa-times"></i>
+        </button>
+    </div>
 
     <!-- ANA HEADER & ARAMA & SEPET ALANI -->
     <header class="bg-white shadow-xs sticky top-0 z-40 border-b border-rose-100 w-full max-w-full">
         <div class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 w-full">
-            <div class="flex justify-between items-center h-16 sm:h-22 gap-2 sm:gap-4 w-full">
+            <div class="flex justify-between items-center h-16 sm:h-20 gap-2 sm:gap-4 w-full">
                 
-                <!-- Logo -->
-                <div class="flex items-center gap-2 sm:gap-4 min-w-0 shrink">
+                <!-- Mobil Sol Hamburger + Logo -->
+                <div class="flex items-center gap-2 sm:gap-3 min-w-0 shrink">
+                    <button type="button" @click="mobileOpen = true; drawerLevel = 'root'"
+                            class="inline-flex lg:hidden items-center justify-center p-2 rounded-md text-slate-700 bg-slate-100 hover:bg-slate-200 transition shrink-0"
+                            aria-label="Menü">
+                        <i class="fas fa-bars text-base"></i>
+                    </button>
+
                     <a href="{{ route('home') }}" class="flex items-center gap-2 sm:gap-3 group min-w-0">
-                        <img src="{{ asset('images/logo-badge.png') }}?v={{ @filemtime(public_path('images/logo-badge.png')) ?: 4 }}" alt="TazeBuketler.com" class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl shadow-xs shrink-0 group-hover:scale-105 transition-transform object-contain">
+                        <img src="{{ asset('images/logo-badge.png') }}?v={{ @filemtime(public_path('images/logo-badge.png')) ?: 4 }}" alt="TazeBuketler.com" class="w-9 h-9 sm:w-11 sm:h-11 rounded-md shadow-xs shrink-0 group-hover:scale-105 transition-transform object-contain">
                         <div class="min-w-0">
-                            <span class="text-lg sm:text-2xl font-black text-forest-700 tracking-tight block leading-none truncate">Taze<span class="text-rose-600 font-extrabold italic">Buketler</span><span class="text-forest-600 text-xs sm:text-sm font-bold">.com</span></span>
+                            <span class="text-base sm:text-2xl font-black text-forest-700 tracking-tight block leading-none truncate">Taze<span class="text-rose-600 font-extrabold italic">Buketler</span><span class="text-forest-600 text-xs sm:text-sm font-bold">.com</span></span>
                             <span class="text-[10px] sm:text-[11px] font-semibold text-slate-500 tracking-wider uppercase block mt-1 truncate hidden xs:block">Aynı Gün Taze Çiçek &amp; Hediye</span>
                         </div>
                     </a>
                 </div>
 
-                <!-- Canlı Çiçek Arama Çubuğu -->
-                <div class="flex-1 max-w-2xl mx-4 hidden sm:block">
+                <!-- Akıllı Çiçek Arama Çubuğu & Açılır Panel (Desktop) -->
+                <div class="flex-1 max-w-2xl mx-4 hidden sm:block relative" @click.away="searchOpen = false">
                     <form action="{{ route('products.index') }}" method="GET" class="relative group">
-                        <input type="text" name="search" value="{{ request('search') }}"
+                        <input type="text" name="search" x-model="searchQuery"
+                               @focus="openSearch()" @input="schedulePreview()"
+                               autocomplete="off"
                                placeholder="Buket, gül, orkide, papatya veya hediye ara..."
-                               class="w-full pl-11 pr-24 py-2.5 sm:py-3 rounded-2xl border-2 border-rose-100 bg-slate-50 focus:bg-white text-xs sm:text-sm font-medium focus:outline-none focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10 transition-all shadow-inner">
-                        <div class="absolute left-4 top-1/2 -translate-y-1/2 text-rose-400 group-focus-within:text-rose-600 transition-colors">
+                               class="w-full pl-11 pr-24 py-2.5 sm:py-3 rounded-full border-2 border-slate-200 bg-slate-50 focus:bg-white text-xs sm:text-sm font-medium focus:outline-none focus:border-rose-500 transition-all">
+                        <div class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-rose-600 transition-colors">
                             <i class="fas fa-search text-sm"></i>
                         </div>
                         <button type="submit"
-                                class="absolute right-1.5 top-1/2 -translate-y-1/2 bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs px-4 py-2 rounded-xl shadow-sm transition-all active:scale-95">
-                            Çiçek Bul
+                                class="absolute right-1.5 top-1/2 -translate-y-1/2 bg-rose-600 hover:bg-rose-700 text-white font-black text-xs px-4 py-2 rounded-full transition-all cursor-pointer">
+                            Ara
                         </button>
                     </form>
+
+                    <!-- AKILLI ARAMA DROPDOWN PANELİ -->
+                    <div x-show="searchOpen" x-transition x-cloak
+                         class="absolute left-0 right-0 top-full mt-2 bg-white border border-slate-200 rounded-md shadow-2xl p-4 z-50 space-y-4">
+                        <!-- Popüler Aramalar -->
+                        <div>
+                            <div class="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-2">Popüler Aramalar</div>
+                            <div class="flex flex-wrap gap-1.5">
+                                <template x-for="term in popularTerms" :key="term">
+                                    <a :href="'{{ route('products.index') }}?search=' + encodeURIComponent(term)"
+                                       class="px-3 py-1 bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 rounded-full text-xs font-bold transition">
+                                        <i class="fas fa-search text-[10px] mr-1 text-slate-400"></i>
+                                        <span x-text="term"></span>
+                                    </a>
+                                </template>
+                            </div>
+                        </div>
+
+                        <!-- Son Gezdiğin Ürünler (localStorage) -->
+                        <div x-show="$store.recent.items.length > 0" class="pt-3 border-t border-slate-100">
+                            <div class="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-2">Son Gezdiğin Ürünler</div>
+                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                                <template x-for="rec in $store.recent.items.slice(0, 3)" :key="'rec-' + rec.id">
+                                    <a :href="rec.url" class="flex items-center gap-2.5 p-2 border border-slate-200 rounded-sm hover:border-rose-400 transition bg-white">
+                                        <img :src="rec.image_url" :alt="rec.name" class="w-11 h-11 object-contain rounded-sm shrink-0 bg-slate-50">
+                                        <div class="min-w-0">
+                                            <div class="text-[11px] font-bold text-slate-800 line-clamp-1" x-text="rec.name"></div>
+                                            <div class="flex items-center gap-1.5 mt-0.5">
+                                                <span x-show="rec.discount_percent" class="text-[9px] font-black bg-rose-600 text-white px-1 py-0.5 rounded-sm" x-text="'-%' + rec.discount_percent"></span>
+                                                <span class="text-xs font-black text-rose-600" x-text="'₺' + formatPrice(rec.effective_price)"></span>
+                                            </div>
+                                        </div>
+                                    </a>
+                                </template>
+                            </div>
+                        </div>
+
+                        <!-- Popüler / Eşleşen Ürünler -->
+                        <div class="pt-3 border-t border-slate-100">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-[11px] font-black uppercase tracking-wider text-slate-400"
+                                      x-text="searchQuery.trim().length >= 2 ? 'Eşleşen Çiçekler' : 'Popüler Çiçekler'"></span>
+                                <a href="{{ route('products.index') }}" class="text-[11px] font-bold text-rose-600 hover:underline">Tümünü Gör &rarr;</a>
+                            </div>
+
+                            <div x-show="searchLoading" class="py-4 text-center text-xs text-slate-400">
+                                <i class="fas fa-spinner fa-spin mr-1"></i> Yükleniyor...
+                            </div>
+
+                            <div x-show="!searchLoading && previewProducts.length === 0" class="py-3 text-center text-xs text-slate-400">
+                                Arama sonucu bulunamadı.
+                            </div>
+
+                            <div x-show="!searchLoading && previewProducts.length > 0" class="flex gap-2.5 overflow-x-auto pb-1 no-scrollbar">
+                                <template x-for="item in previewProducts" :key="'prev-' + item.id">
+                                    <a :href="item.url" class="w-36 shrink-0 border border-slate-200 hover:border-rose-400 rounded-sm p-2 bg-white transition flex flex-col justify-between">
+                                        <div class="aspect-square bg-white rounded-sm overflow-hidden mb-1.5 relative">
+                                            <img :src="item.image_url" :alt="item.name" class="w-full h-full object-contain">
+                                            <span x-show="item.discount_percent" class="absolute top-1 left-1 text-[9px] font-black bg-rose-600 text-white px-1.5 py-0.5 rounded-sm" x-text="'-%' + item.discount_percent"></span>
+                                        </div>
+                                        <div>
+                                            <div class="text-[11px] font-bold text-slate-800 line-clamp-2 leading-snug" x-text="item.name"></div>
+                                            <div class="mt-1 flex items-baseline gap-1.5">
+                                                <span x-show="item.campaign_price" class="text-[10px] text-slate-400 line-through" x-text="'₺' + formatPrice(item.price)"></span>
+                                                <span class="text-xs font-black text-rose-600" x-text="'₺' + formatPrice(item.effective_price)"></span>
+                                            </div>
+                                        </div>
+                                    </a>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
-                <!-- Sağ Aksiyonlar: Takip, Giriş & Sepet -->
-                <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
+                <!-- Sağ Aksiyonlar: Takip, Favoriler, Giriş & Sepet -->
+                <div class="flex items-center gap-1 sm:gap-2.5 shrink-0">
                     
-                    <!-- Sipariş Takip Butonu (Desktop) -->
-                    <a href="{{ route('order.track') }}" class="hidden lg:flex items-center gap-2 px-3 py-2 rounded-2xl hover:bg-slate-100 text-slate-700 text-xs font-bold transition">
-                        <i class="fas fa-truck text-rose-500"></i>
-                        <span>Sipariş Takibi</span>
+                    <!-- Sipariş Takip -->
+                    <a href="{{ route('order.track') }}" class="hidden md:flex items-center gap-1.5 px-2.5 py-2 rounded-md hover:bg-slate-100 text-slate-700 text-xs font-bold transition" title="Sipariş Takibi">
+                        <i class="fas fa-truck text-rose-600"></i>
+                        <span class="hidden xl:inline">Sipariş Takip</span>
+                    </a>
+
+                    <!-- Favorilerim -->
+                    <a href="{{ route('favorites.index') }}" class="relative flex items-center gap-1.5 p-2 sm:px-2.5 sm:py-2 rounded-md hover:bg-slate-100 text-slate-700 text-xs font-bold transition" title="Favorilerim">
+                        <i class="far fa-heart text-base text-rose-600" x-show="$store.favorites.count === 0"></i>
+                        <i class="fas fa-heart text-base text-rose-600" x-show="$store.favorites.count > 0" x-cloak></i>
+                        <span class="hidden xl:inline">Favoriler</span>
+                        <span x-show="$store.favorites.count > 0" x-cloak x-text="$store.favorites.count"
+                              class="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-black text-white bg-rose-600 rounded-full"></span>
                     </a>
 
                     <!-- Admin / Giriş Butonları -->
@@ -186,186 +332,132 @@
                             </span>
                         @endif
                     </a>
-
-                    <!-- Mobil Hamburger Butonu -->
-                    <button type="button" @click="mobileOpen = !mobileOpen"
-                            class="inline-flex lg:hidden items-center justify-center p-2 sm:p-2.5 rounded-xl sm:rounded-2xl text-slate-700 bg-slate-100 hover:bg-slate-200 transition shrink-0"
-                            aria-label="Menü">
-                        <i x-show="!mobileOpen" class="fas fa-bars text-base sm:text-lg"></i>
-                        <i x-show="mobileOpen" class="fas fa-times text-base sm:text-lg"></i>
-                    </button>
                 </div>
             </div>
 
-            <!-- Mobil Arama Kutusu -->
+            <!-- Mobil Arama Kutusu (Tam Ekran Arama Çekmecesini Açar) -->
             <div class="pb-3 px-0.5 block sm:hidden w-full">
-                <form action="{{ route('products.index') }}" method="GET" class="relative w-full">
-                    <input type="text" name="search" value="{{ request('search') }}"
-                           placeholder="Çiçek, buket veya hediye ara..."
-                           class="w-full pl-9 pr-16 py-2 rounded-xl border border-rose-200 bg-slate-50 text-xs font-medium focus:bg-white focus:outline-none focus:border-rose-500 shadow-inner">
-                    <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-rose-400 text-xs"></i>
-                    <button type="submit" class="absolute right-1 top-1/2 -translate-y-1/2 bg-rose-600 text-white text-[11px] font-bold px-3 py-1 rounded-lg">
-                        Ara
-                    </button>
-                </form>
+                <button type="button" @click="openMobileSearch()"
+                        class="w-full flex items-center gap-2.5 pl-3.5 pr-4 py-2 rounded-full border border-slate-200 bg-slate-50 text-xs font-medium text-slate-500 text-left">
+                    <i class="fas fa-search text-rose-500 text-xs"></i>
+                    <span class="truncate" x-text="searchQuery ? searchQuery : 'Çiçek, buket veya kategori ara...'"></span>
+                </button>
             </div>
         </div>
 
-        <!-- ÇİÇEK KATEGORİ GEZİNTİ ŞERİDİ (Özel Sıralı & Açılır Menülü) -->
+        <!-- ÇİÇEK KATEGORİ GEZİNTİ ŞERİDİ (Küçük Görselli Mega Açılır Menülerle) -->
+        @php
+            $allMenuLinks = [
+                ['label' => 'Geçmiş Olsun', 'search' => 'Geçmiş Olsun', 'img' => 'images/studio-products/s005.webp'],
+                ['label' => 'Yeni İş / Terfi', 'search' => 'Yeni İş', 'img' => 'images/studio-products/s018.webp'],
+                ['label' => 'Doğum / Yeni Bebek', 'search' => 'Bebek', 'img' => 'images/studio-products/s010.webp'],
+                ['label' => 'Yıldönümü', 'search' => 'Yıldönümü', 'img' => 'images/studio-products/s042.webp'],
+                ['label' => 'Tasarım Çiçekler', 'search' => 'Tasarım', 'img' => 'images/studio-products/s084.webp'],
+                ['label' => 'Çiçek Buketleri', 'search' => 'Buket', 'img' => 'images/studio-products/s049.webp'],
+                ['label' => 'Nikah / Düğün', 'search' => 'Düğün', 'img' => 'images/studio-products/s043.webp'],
+                ['label' => 'Açılış / Kutlama', 'search' => 'Açılış', 'img' => 'images/studio-products/s024.webp'],
+                ['label' => 'Cenaze Çelenkleri', 'search' => 'Çelenk', 'img' => 'images/studio-products/s044.webp'],
+            ];
+            $typeMenuLinks = [
+                ['label' => 'Orkide', 'search' => 'Orkide', 'img' => 'images/studio-products/s018.webp'],
+                ['label' => 'Gül', 'search' => 'Gül', 'img' => 'images/studio-products/s058.webp'],
+                ['label' => 'Papatya / Gerbera', 'search' => 'Papatya', 'img' => 'images/studio-products/s049.webp'],
+                ['label' => 'Saksı Çiçekleri', 'search' => 'Saksı', 'img' => 'images/studio-products/s024.webp'],
+                ['label' => 'Lilyum', 'search' => 'Lilyum', 'img' => 'images/studio-products/s043.webp'],
+                ['label' => 'Ayçiçeği', 'search' => 'Ayçiçeği', 'img' => 'images/studio-products/s045.webp'],
+                ['label' => 'Hüsnüyusuf', 'search' => 'Hüsnüyusuf', 'img' => 'images/studio-products/s046.webp'],
+                ['label' => 'Karanfil', 'search' => 'Karanfil', 'img' => 'images/studio-products/s044.webp'],
+                ['label' => 'Antoryum', 'search' => 'Antoryum', 'img' => 'images/studio-products/s020.webp'],
+            ];
+        @endphp
+
         <div class="bg-white border-t border-rose-50 shadow-2xs w-full relative z-30">
             <div class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 w-full">
-                <nav class="flex items-center flex-wrap lg:flex-nowrap gap-1 sm:gap-1.5 py-2 sm:py-2.5 text-xs font-bold text-slate-700"
+                <nav class="flex items-center flex-wrap lg:flex-nowrap gap-1.5 py-2 sm:py-2.5 text-xs font-bold text-slate-700"
                      x-data="{ activeMenu: null, isHoverable() { return window.matchMedia('(hover: hover) and (pointer: fine)').matches } }"
                      @click.away="activeMenu = null">
 
-                    {{-- 1. TÜMÜ (Sadece Çiçek Kategorileri Açılır Menü) --}}
-                    <div class="relative"
+                    {{-- 1. TÜMÜ (Görselli 2 Sütunlu Açılır Menü) --}}
+                    <div class="relative shrink-0"
                          @mouseenter="if (isHoverable()) activeMenu = 'all'"
                          @mouseleave="if (isHoverable()) activeMenu = null">
                         <button type="button" @click.stop="activeMenu = (activeMenu === 'all' ? null : 'all')"
-                                class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-rose-600 text-white hover:bg-rose-700 transition font-black cursor-pointer">
+                                class="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-rose-600 text-white hover:bg-rose-700 transition font-black cursor-pointer whitespace-nowrap">
                             <i class="fas fa-th-large text-[11px]"></i>
                             <span>Tümü</span>
                             <i class="fas fa-chevron-down text-[10px] transition-transform" :class="activeMenu === 'all' ? 'rotate-180' : ''"></i>
                         </button>
                         <div x-show="activeMenu === 'all'" x-transition x-cloak
-                             class="absolute left-0 top-full pt-1 w-60 z-50">
-                            <div class="bg-white border border-slate-200 shadow-xl rounded-md py-1.5">
-                            <a href="{{ route('products.index') }}" class="flex items-center justify-between px-4 py-2 text-xs font-black text-rose-600 hover:bg-rose-50 border-b border-slate-100">
-                                <span>Tüm Çiçekleri Gör</span>
-                                <i class="fas fa-arrow-right text-[10px]"></i>
-                            </a>
-                            <a href="{{ route('products.index', ['search' => 'Geçmiş Olsun']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Geçmiş Olsun</a>
-                            <a href="{{ route('products.index', ['search' => 'Yeni İş']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Yeni İş / Terfi</a>
-                            <a href="{{ route('products.index', ['search' => 'Bebek']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Doğum / Yeni Bebek</a>
-                            <a href="{{ route('products.index', ['search' => 'Yıldönümü']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Yıldönümü</a>
-                            <a href="{{ route('products.index', ['search' => 'Tasarım']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Tasarım Çiçekler</a>
-                            <a href="{{ route('products.index', ['search' => 'Buket']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Çiçek Buketleri</a>
-                            <a href="{{ route('products.index', ['search' => 'Düğün']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Nikah / Düğün</a>
-                            <a href="{{ route('products.index', ['search' => 'Açılış']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Açılış / Kutlama</a>
-                            <a href="{{ route('products.index', ['search' => 'Çelenk']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Cenaze Çelenkleri</a>
+                             class="absolute left-0 top-full pt-1 w-[340px] sm:w-[490px] z-50">
+                            <div class="bg-white border border-slate-200 shadow-2xl rounded-md p-2.5">
+                                <a href="{{ route('products.index') }}" class="flex items-center justify-between px-3 py-2 mb-2 text-xs font-black text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-sm">
+                                    <span>Tüm Çiçekleri Gör</span>
+                                    <i class="fas fa-arrow-right text-[10px]"></i>
+                                </a>
+                                <div class="grid grid-cols-2 gap-1.5">
+                                    @foreach($allMenuLinks as $item)
+                                        <a href="{{ route('products.index', ['search' => $item['search']]) }}"
+                                           class="flex items-center gap-2.5 px-2.5 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-700 rounded-sm transition whitespace-nowrap">
+                                            <img src="{{ asset($item['img']) }}" alt="" class="w-6 h-6 rounded-sm object-contain bg-white border border-slate-100 shrink-0">
+                                            <span>{{ $item['label'] }}</span>
+                                        </a>
+                                    @endforeach
+                                </div>
                             </div>
                         </div>
                     </div>
 
-                    {{-- 2. ÜRÜNE GÖRE (Çiçek Türü Açılır Menü) --}}
-                    <div class="relative"
+                    {{-- 2. ÜRÜNE GÖRE (Görselli 2 Sütunlu Açılır Menü) --}}
+                    <div class="relative shrink-0"
                          @mouseenter="if (isHoverable()) activeMenu = 'type'"
                          @mouseleave="if (isHoverable()) activeMenu = null">
                         <button type="button" @click.stop="activeMenu = (activeMenu === 'type' ? null : 'type')"
-                                class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-forest-700 text-white hover:bg-forest-800 transition font-black cursor-pointer">
+                                class="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-forest-700 text-white hover:bg-forest-800 transition font-black cursor-pointer whitespace-nowrap">
                             <i class="fas fa-spa text-[11px]"></i>
                             <span>Ürüne Göre</span>
                             <i class="fas fa-chevron-down text-[10px] transition-transform" :class="activeMenu === 'type' ? 'rotate-180' : ''"></i>
                         </button>
                         <div x-show="activeMenu === 'type'" x-transition x-cloak
-                             class="absolute left-0 top-full pt-1 w-56 z-50">
-                            <div class="bg-white border border-slate-200 shadow-xl rounded-md py-1.5">
-                            <a href="{{ route('products.index', ['search' => 'Orkide']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Orkide</a>
-                            <a href="{{ route('products.index', ['search' => 'Gül']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Gül</a>
-                            <a href="{{ route('products.index', ['search' => 'Papatya']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Papatya / Gerbera</a>
-                            <a href="{{ route('products.index', ['search' => 'Saksı']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Saksı Çiçekleri</a>
-                            <a href="{{ route('products.index', ['search' => 'Lilyum']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Lilyum</a>
-                            <a href="{{ route('products.index', ['search' => 'Ayçiçeği']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Ayçiçeği</a>
-                            <a href="{{ route('products.index', ['search' => 'Hüsnüyusuf']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Hüsnüyusuf</a>
-                            <a href="{{ route('products.index', ['search' => 'Karanfil']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Karanfil</a>
-                            <a href="{{ route('products.index', ['search' => 'Antoryum']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Antoryum</a>
+                             class="absolute left-0 top-full pt-1 w-[340px] sm:w-[460px] z-50">
+                            <div class="bg-white border border-slate-200 shadow-2xl rounded-md p-2.5">
+                                <div class="grid grid-cols-2 gap-1.5">
+                                    @foreach($typeMenuLinks as $item)
+                                        <a href="{{ route('products.index', ['search' => $item['search']]) }}"
+                                           class="flex items-center gap-2.5 px-2.5 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-700 rounded-sm transition whitespace-nowrap">
+                                            <img src="{{ asset($item['img']) }}" alt="" class="w-6 h-6 rounded-sm object-contain bg-white border border-slate-100 shrink-0">
+                                            <span>{{ $item['label'] }}</span>
+                                        </a>
+                                    @endforeach
+                                </div>
                             </div>
                         </div>
                     </div>
 
                     {{-- 3. SIRALI ÜRÜN GRUPLARI --}}
-                    <div class="flex items-center space-x-1 overflow-x-auto no-scrollbar whitespace-nowrap">
-                        <a href="{{ route('products.index', ['search' => 'Aşk']) }}" class="px-3 py-1.5 rounded-md hover:bg-rose-50 hover:text-rose-600 transition {{ request('search') === 'Aşk' ? 'bg-rose-50 text-rose-600 font-extrabold' : '' }}">
+                    <div class="flex items-center gap-0.5 xl:gap-1 overflow-x-auto no-scrollbar whitespace-nowrap min-w-0">
+                        <a href="{{ route('products.index', ['search' => 'Aşk']) }}" class="px-2 xl:px-2.5 py-1.5 rounded-md hover:bg-rose-50 hover:text-rose-600 transition {{ request('search') === 'Aşk' ? 'bg-rose-50 text-rose-600 font-extrabold' : '' }}">
                             Sevgi - Aşk
                         </a>
-                        <a href="{{ route('products.index', ['search' => 'Doğum Günü']) }}" class="px-3 py-1.5 rounded-md hover:bg-rose-50 hover:text-rose-600 transition {{ request('search') === 'Doğum Günü' ? 'bg-rose-50 text-rose-600 font-extrabold' : '' }}">
+                        <a href="{{ route('products.index', ['search' => 'Doğum Günü']) }}" class="px-2 xl:px-2.5 py-1.5 rounded-md hover:bg-rose-50 hover:text-rose-600 transition {{ request('search') === 'Doğum Günü' ? 'bg-rose-50 text-rose-600 font-extrabold' : '' }}">
                             Doğum Günü
                         </a>
-                        <a href="{{ route('products.index', ['search' => 'Buket']) }}" class="px-3 py-1.5 rounded-md hover:bg-rose-50 hover:text-rose-600 transition {{ request('search') === 'Buket' ? 'bg-rose-50 text-rose-600 font-extrabold' : '' }}">
+                        <a href="{{ route('products.index', ['search' => 'Buket']) }}" class="px-2 xl:px-2.5 py-1.5 rounded-md hover:bg-rose-50 hover:text-rose-600 transition {{ request('search') === 'Buket' ? 'bg-rose-50 text-rose-600 font-extrabold' : '' }}">
                             Buketler
                         </a>
-                        <a href="{{ route('products.index', ['search' => 'Yeni İş']) }}" class="px-3 py-1.5 rounded-md hover:bg-rose-50 hover:text-rose-600 transition {{ request('search') === 'Yeni İş' ? 'bg-rose-50 text-rose-600 font-extrabold' : '' }}">
+                        <a href="{{ route('products.index', ['search' => 'Yeni İş']) }}" class="px-2 xl:px-2.5 py-1.5 rounded-md hover:bg-rose-50 hover:text-rose-600 transition {{ request('search') === 'Yeni İş' ? 'bg-rose-50 text-rose-600 font-extrabold' : '' }}">
                             Yeni İş - Terfi
                         </a>
-                        <a href="{{ route('products.index', ['search' => 'Açılış']) }}" class="px-3 py-1.5 rounded-md hover:bg-rose-50 hover:text-rose-600 transition {{ request('search') === 'Açılış' ? 'bg-rose-50 text-rose-600 font-extrabold' : '' }}">
+                        <a href="{{ route('products.index', ['search' => 'Açılış']) }}" class="px-2 xl:px-2.5 py-1.5 rounded-md hover:bg-rose-50 hover:text-rose-600 transition {{ request('search') === 'Açılış' ? 'bg-rose-50 text-rose-600 font-extrabold' : '' }}">
                             Açılış - Kutlama
                         </a>
-                        <a href="{{ route('products.index', ['search' => 'Çelenk']) }}" class="px-3 py-1.5 rounded-md hover:bg-rose-50 hover:text-rose-600 transition {{ request('search') === 'Çelenk' ? 'bg-rose-50 text-rose-600 font-extrabold' : '' }}">
+                        <a href="{{ route('products.index', ['search' => 'Çelenk']) }}" class="px-2 xl:px-2.5 py-1.5 rounded-md hover:bg-rose-50 hover:text-rose-600 transition {{ request('search') === 'Çelenk' ? 'bg-rose-50 text-rose-600 font-extrabold' : '' }}">
                             Cenaze - Merasim
                         </a>
-                        <a href="{{ route('products.index', ['search' => 'VIP']) }}" class="px-3 py-1.5 rounded-md hover:bg-rose-50 hover:text-rose-600 transition {{ request('search') === 'VIP' ? 'bg-rose-50 text-rose-600 font-extrabold' : '' }}">
+                        <a href="{{ route('products.index', ['search' => 'VIP']) }}" class="px-2 xl:px-2.5 py-1.5 rounded-md hover:bg-rose-50 hover:text-rose-600 transition {{ request('search') === 'VIP' ? 'bg-rose-50 text-rose-600 font-extrabold' : '' }}">
                             Premium Çiçekler
                         </a>
                     </div>
                 </nav>
-            </div>
-        </div>
-
-        <!-- Mobil Menü Açılır Paneli -->
-        <div x-show="mobileOpen" x-transition x-cloak class="lg:hidden bg-white border-b border-rose-100 shadow-xl px-4 py-4 space-y-3">
-            @auth
-                <div class="p-3 rounded-2xl bg-slate-900 text-white flex items-center justify-between shadow-xs">
-                    <div class="flex items-center gap-2.5 overflow-hidden">
-                        <div class="w-8 h-8 rounded-xl bg-slate-800 text-rose-400 flex items-center justify-center font-bold text-xs shrink-0">
-                            <i class="fas fa-user-check"></i>
-                        </div>
-                        <div class="overflow-hidden">
-                            <div class="text-xs font-bold truncate">{{ auth()->user()->name }}</div>
-                            <div class="text-[10px] text-slate-400 truncate">{{ auth()->user()->email }}</div>
-                        </div>
-                    </div>
-                    <a href="{{ route('logout') }}" 
-                       onclick="event.preventDefault(); document.getElementById('frontend-mobile-logout-form').submit();"
-                       class="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 transition active:scale-95 shadow-xs"
-                       title="Güvenli Çıkış">
-                        <i class="fas fa-power-off text-xs"></i>
-                        <span>Çıkış</span>
-                    </a>
-                    <form id="frontend-mobile-logout-form" method="POST" action="{{ route('logout') }}" class="hidden">
-                        @csrf
-                    </form>
-                </div>
-                @if(auth()->user()->is_admin || in_array(auth()->user()->role, ['admin', 'superadmin']))
-                    <a href="{{ route('dashboard') }}" class="w-full flex items-center justify-center gap-2 p-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs shadow-xs transition">
-                        <i class="fas fa-shield-alt text-slate-950"></i>
-                        <span>Admin Yönetim Paneline Git</span>
-                    </a>
-                @endif
-            @else
-                <div class="flex gap-2">
-                    <a href="{{ route('login') }}" class="flex-1 text-center py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-800 hover:text-rose-600 font-bold text-xs transition">
-                        <i class="fas fa-sign-in-alt mr-1"></i> Giriş Yap
-                    </a>
-                    @if(Route::has('register'))
-                        <a href="{{ route('register') }}" class="flex-1 text-center py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs transition shadow-xs">
-                            Üye Ol
-                        </a>
-                    @endif
-                </div>
-            @endauth
-
-            <a href="{{ route('custom-bouquet.index') }}" class="w-full p-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-black text-xs flex items-center justify-between shadow-md transition">
-                <span class="flex items-center gap-2">
-                    <i class="fas fa-magic text-white/80"></i>
-                    <span>Kendi Buketini Kendin Oluştur</span>
-                </span>
-                <span class="text-[10px] bg-white/20 px-2 py-0.5 rounded-full font-bold">Özel Tasarla &rarr;</span>
-            </a>
-
-            <div class="grid grid-cols-2 gap-2 pt-1">
-                <a href="{{ route('products.index') }}" class="p-2.5 rounded-xl bg-slate-50 text-xs font-bold text-slate-800 flex items-center gap-2">
-                    <i class="fas fa-th-large text-rose-500"></i> Tüm Çiçekler
-                </a>
-                <a href="{{ route('order.track') }}" class="p-2.5 rounded-xl bg-slate-50 text-xs font-bold text-slate-800 flex items-center gap-2">
-                    <i class="fas fa-truck text-rose-500"></i> Sipariş Takip
-                </a>
-                <a href="{{ route('cart.index') }}" class="p-2.5 rounded-xl bg-slate-50 text-xs font-bold text-slate-800 flex items-center gap-2">
-                    <i class="fas fa-shopping-bag text-rose-500"></i> Sepetim
-                </a>
-                <a href="https://wa.me/905013798236" target="_blank" class="p-2.5 rounded-xl bg-emerald-50 text-xs font-bold text-emerald-800 flex items-center gap-2">
-                    <i class="fab fa-whatsapp text-emerald-600"></i> WhatsApp
-                </a>
             </div>
         </div>
     </header>
@@ -542,7 +634,7 @@
     </footer>
 
     <!-- MOBİL SABİT ALT GEZİNME BARI (Bottom Navigation Bar) -->
-    <div class="lg:hidden fixed bottom-0 left-0 right-0 w-full max-w-full bg-white/95 backdrop-blur-md border-t border-rose-100 z-50 shadow-lg px-2 py-1.5 flex items-center justify-around text-center">
+    <div class="lg:hidden fixed bottom-0 left-0 right-0 w-full max-w-full bg-white/95 backdrop-blur-md border-t border-rose-100 z-40 shadow-lg px-2 py-1.5 flex items-center justify-around text-center">
         <a href="{{ route('home') }}" class="flex flex-col items-center gap-0.5 p-1 text-rose-600">
             <i class="fas fa-home text-base"></i>
             <span class="text-[10px] font-bold">Vitrin</span>
@@ -555,6 +647,10 @@
             <i class="fas fa-truck text-base"></i>
             <span class="text-[10px] font-bold">Takip</span>
         </a>
+        <a href="https://wa.me/{{ $siteSettings['whatsapp'] ?? '905013798236' }}" target="_blank" rel="noopener" class="flex flex-col items-center gap-0.5 p-1 text-emerald-700">
+            <i class="fab fa-whatsapp text-base"></i>
+            <span class="text-[10px] font-bold">Destek</span>
+        </a>
         <a href="{{ route('cart.index') }}" class="flex flex-col items-center gap-0.5 p-1 text-slate-600 hover:text-rose-600 relative">
             <i class="fas fa-shopping-bag text-base"></i>
             @if($cartTotalCount > 0)
@@ -565,6 +661,193 @@
             <span class="text-[10px] font-bold">Sepet</span>
         </a>
     </div>
+
+    <!-- MASAÜSTÜ SOL ALT YÜZEN WHATSAPP DESTEK BUTONU -->
+    <a href="https://wa.me/{{ $siteSettings['whatsapp'] ?? '905013798236' }}" target="_blank" rel="noopener"
+       aria-label="WhatsApp Destek"
+       style="border-radius: 9999px;"
+       class="hidden lg:flex fixed bottom-4 left-3 z-40 w-11 h-11 bg-emerald-600 hover:bg-emerald-700 text-white shadow-xl items-center justify-center text-xl transition hover:scale-105">
+        <i class="fab fa-whatsapp"></i>
+    </a>
+
+    <!-- MOBİL TAM EKRAN ARAMA OVERLAYİ (Header dışındadır - tam z-index kapsamı) -->
+    <div x-show="mobileSearchOpen" x-transition x-cloak class="fixed inset-0 z-[70] bg-white overflow-y-auto sm:hidden">
+        <div class="sticky top-0 bg-white border-b border-slate-200 p-3 flex items-center gap-2">
+            <button type="button" @click="mobileSearchOpen = false" class="p-2 text-slate-600" aria-label="Geri">
+                <i class="fas fa-arrow-left text-base"></i>
+            </button>
+            <form action="{{ route('products.index') }}" method="GET" class="flex-1 relative">
+                <input type="text" name="search" x-model="searchQuery" @input="schedulePreview()"
+                       autofocus placeholder="Çiçek, buket veya kategori ara..."
+                       class="w-full pl-3.5 pr-16 py-2.5 rounded-full border border-slate-300 bg-slate-50 text-xs font-medium focus:bg-white focus:border-rose-500 focus:outline-none">
+                <button type="submit" class="absolute right-1.5 top-1/2 -translate-y-1/2 px-3 py-1 bg-rose-600 text-white text-[11px] font-bold rounded-full">
+                    Ara
+                </button>
+            </form>
+        </div>
+
+        <div class="p-4 space-y-5">
+            <div>
+                <div class="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-2">Popüler Aramalar</div>
+                <div class="flex flex-wrap gap-1.5">
+                    <template x-for="term in popularTerms" :key="'mob-term-' + term">
+                        <a :href="'{{ route('products.index') }}?search=' + encodeURIComponent(term)"
+                           class="px-3 py-1.5 bg-slate-100 text-slate-700 rounded-full text-xs font-bold">
+                            <span x-text="term"></span>
+                        </a>
+                    </template>
+                </div>
+            </div>
+
+            <div x-show="$store.recent.items.length > 0" class="pt-3 border-t border-slate-100">
+                <div class="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-2">Son Gezdiğin Ürünler</div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <template x-for="rec in $store.recent.items.slice(0, 4)" :key="'mob-rec-' + rec.id">
+                        <a :href="rec.url" class="flex items-center gap-2 p-2 border border-slate-200 rounded-sm bg-white">
+                            <img :src="rec.image_url" :alt="rec.name" class="w-10 h-10 object-contain shrink-0">
+                            <div class="min-w-0">
+                                <div class="text-[11px] font-bold text-slate-800 line-clamp-1" x-text="rec.name"></div>
+                                <div class="text-xs font-black text-rose-600" x-text="'₺' + formatPrice(rec.effective_price)"></div>
+                            </div>
+                        </a>
+                    </template>
+                </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100">
+                <div class="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-2"
+                     x-text="searchQuery.trim().length >= 2 ? 'Eşleşen Çiçekler' : 'Popüler Çiçekler'"></div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <template x-for="item in previewProducts" :key="'mob-prev-' + item.id">
+                        <a :href="item.url" class="border border-slate-200 rounded-sm p-2 bg-white flex flex-col justify-between">
+                            <div class="aspect-square bg-white rounded-sm overflow-hidden mb-1.5 relative">
+                                <img :src="item.image_url" :alt="item.name" class="w-full h-full object-contain">
+                                <span x-show="item.discount_percent" class="absolute top-1 left-1 text-[9px] font-black bg-rose-600 text-white px-1.5 py-0.5 rounded-sm" x-text="'-%' + item.discount_percent"></span>
+                            </div>
+                            <div class="text-[11px] font-bold text-slate-800 line-clamp-2" x-text="item.name"></div>
+                            <div class="mt-1 text-xs font-black text-rose-600" x-text="'₺' + formatPrice(item.effective_price)"></div>
+                        </a>
+                    </template>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ÇOK SEVİYELİ MOBİL MENÜ ÇEKMECESİ (Header dışındadır - alt bar dahil her şeyin üstünde) -->
+    <div x-show="mobileOpen" x-cloak class="fixed inset-0 z-[70] lg:hidden flex">
+        <div @click="mobileOpen = false" class="fixed inset-0 bg-slate-900/60"></div>
+
+        <div class="relative w-[86%] max-w-sm bg-white h-full overflow-y-auto shadow-2xl flex flex-col justify-between z-10">
+            <div>
+                <div class="p-4 border-b border-slate-100 flex items-center justify-between sticky top-0 bg-white z-10">
+                    <template x-if="drawerLevel === 'root'">
+                        <span class="text-sm font-black text-slate-900">Menü</span>
+                    </template>
+                    <template x-if="drawerLevel !== 'root'">
+                        <button type="button" @click="drawerLevel = 'root'" class="flex items-center gap-1.5 text-xs font-black text-rose-600">
+                            <i class="fas fa-chevron-left text-[10px]"></i>
+                            <span>Geri</span>
+                        </button>
+                    </template>
+                    <button type="button" @click="mobileOpen = false" class="p-1.5 text-slate-500 hover:text-slate-900" aria-label="Menüyü kapat">
+                        <i class="fas fa-times text-lg"></i>
+                    </button>
+                </div>
+
+                <div x-show="drawerLevel === 'root'" class="p-4 space-y-2">
+                    <a href="{{ route('products.index', ['badge' => 'AYNI GÜN']) }}"
+                       class="flex items-center justify-between p-3 rounded-sm bg-rose-50 text-rose-700 font-black text-xs border border-rose-100">
+                        <span>⚡ Aynı Gün Hızlı Teslimat</span>
+                        <i class="fas fa-chevron-right text-[10px]"></i>
+                    </a>
+
+                    <button type="button" @click="drawerLevel = 'all'"
+                            class="w-full flex items-center justify-between p-3 rounded-sm hover:bg-slate-50 text-slate-800 font-bold text-xs border-b border-slate-100 text-left">
+                        <span>Gönderim Amacı &amp; Tüm Kategoriler</span>
+                        <i class="fas fa-chevron-right text-[10px] text-slate-400"></i>
+                    </button>
+
+                    <button type="button" @click="drawerLevel = 'type'"
+                            class="w-full flex items-center justify-between p-3 rounded-sm hover:bg-slate-50 text-slate-800 font-bold text-xs border-b border-slate-100 text-left">
+                        <span>Çiçek Türleri (Orkide, Gül, Papatya)</span>
+                        <i class="fas fa-chevron-right text-[10px] text-slate-400"></i>
+                    </button>
+
+                    <a href="{{ route('custom-bouquet.index') }}" class="flex items-center justify-between p-3 rounded-sm bg-emerald-800 text-white font-black text-xs mt-2">
+                        <span><i class="fas fa-magic mr-1.5"></i> Kendi Buketini Tasarla</span>
+                        <i class="fas fa-arrow-right text-[10px]"></i>
+                    </a>
+
+                    <div class="pt-3 grid grid-cols-2 gap-2">
+                        <a href="{{ route('order.track') }}" class="p-2.5 rounded-sm bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fas fa-truck text-rose-600"></i> Sipariş Takip
+                        </a>
+                        <a href="{{ route('favorites.index') }}" class="p-2.5 rounded-sm bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fas fa-heart text-rose-600"></i> Favorilerim
+                        </a>
+                        <a href="{{ route('cart.index') }}" class="p-2.5 rounded-sm bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fas fa-shopping-bag text-rose-600"></i> Sepetim
+                        </a>
+                        <a href="https://wa.me/{{ $siteSettings['whatsapp'] ?? '905013798236' }}" target="_blank" class="p-2.5 rounded-sm bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 flex items-center gap-2">
+                            <i class="fab fa-whatsapp text-emerald-600"></i> WhatsApp
+                        </a>
+                    </div>
+                </div>
+
+                <div x-show="drawerLevel === 'all'" x-cloak class="p-4 space-y-1">
+                    <a href="{{ route('products.index') }}" class="block px-3 py-2.5 rounded-sm bg-rose-50 text-rose-700 text-xs font-black mb-2">
+                        Tüm Çiçekleri Gör &rarr;
+                    </a>
+                    @foreach($allMenuLinks as $item)
+                        <a href="{{ route('products.index', ['search' => $item['search']]) }}"
+                           class="flex items-center gap-3 px-3 py-2.5 border-b border-slate-100 text-xs font-bold text-slate-700 hover:text-rose-600">
+                            <img src="{{ asset($item['img']) }}" alt="" class="w-7 h-7 object-contain rounded-sm border border-slate-100">
+                            <span>{{ $item['label'] }}</span>
+                        </a>
+                    @endforeach
+                </div>
+
+                <div x-show="drawerLevel === 'type'" x-cloak class="p-4 space-y-1">
+                    <a href="{{ route('products.index') }}" class="block px-3 py-2.5 rounded-sm bg-emerald-50 text-emerald-800 text-xs font-black mb-2">
+                        Tüm Çiçek Çeşitleri &rarr;
+                    </a>
+                    @foreach($typeMenuLinks as $item)
+                        <a href="{{ route('products.index', ['search' => $item['search']]) }}"
+                           class="flex items-center gap-3 px-3 py-2.5 border-b border-slate-100 text-xs font-bold text-slate-700 hover:text-rose-600">
+                            <img src="{{ asset($item['img']) }}" alt="" class="w-7 h-7 object-contain rounded-sm border border-slate-100">
+                            <span>{{ $item['label'] }}</span>
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+
+            <div class="p-4 border-t border-slate-200 bg-slate-50">
+                @auth
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="text-xs font-black text-slate-900 truncate">{{ auth()->user()->name }}</div>
+                            <div class="text-[10px] text-slate-500 truncate">{{ auth()->user()->email }}</div>
+                        </div>
+                        <a href="{{ route('logout') }}" onclick="event.preventDefault(); document.getElementById('frontend-mobile-logout-form').submit();"
+                           class="px-3 py-1.5 bg-red-600 text-white text-xs font-bold rounded-sm">Çıkış</a>
+                    </div>
+                    <form id="frontend-mobile-logout-form" method="POST" action="{{ route('logout') }}" class="hidden">@csrf</form>
+                @else
+                    <div class="flex gap-2">
+                        <a href="{{ route('login') }}" class="flex-1 text-center py-2.5 bg-white border border-slate-300 text-slate-800 font-bold text-xs rounded-sm">Giriş Yap</a>
+                        @if(Route::has('register'))
+                            <a href="{{ route('register') }}" class="flex-1 text-center py-2.5 bg-rose-600 text-white font-bold text-xs rounded-sm">Üye Ol</a>
+                        @endif
+                    </div>
+                @endauth
+            </div>
+        </div>
+    </div>
+
+    <!-- SAĞ ALT YÜZEN TAZE İNDİRİM GERİ SAYIM KARTI (Ana Sayfa & Ürün Detay) -->
+    @if(request()->routeIs('home', 'product.show'))
+        <x-flash-deal-widget />
+    @endif
 
 </body>
 </html>

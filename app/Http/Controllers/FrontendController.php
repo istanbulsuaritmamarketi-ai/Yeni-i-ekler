@@ -8,16 +8,25 @@ use App\Models\ContactMessage;
 use App\Models\Order;
 use App\Models\Page;
 use App\Models\Product;
+use App\Services\CatalogFilterService;
 use Illuminate\Http\Request;
 
 class FrontendController extends Controller
 {
-    public function category($slug)
+    public function category(Request $request, string $slug, CatalogFilterService $filterService)
     {
         $category = Category::where('slug', $slug)->where('is_active', true)->firstOrFail();
-        $products = $category->products()->where('is_active', true)->latest()->paginate(12);
+        $categories = Category::where('is_active', true)->orderBy('sort_order')->get();
+        $otherCategories = $categories->where('id', '!=', $category->id)->values();
 
-        return view('category', compact('category', 'products'));
+        $query = $filterService->apply(
+            Product::where('is_active', true)->where('category_id', $category->id),
+            $request,
+            $category
+        );
+        $products = $query->paginate(20)->withQueryString();
+
+        return view('category', compact('category', 'categories', 'otherCategories', 'products'));
     }
 
     public function product($slug)
@@ -74,18 +83,26 @@ class FrontendController extends Controller
         $order = null;
         $error = null;
 
-        if ($request->filled('order_number') || $request->filled('phone')) {
-            $query = Order::query()->with('items.product');
+        if ($request->filled('order_number') || $request->filled('phone') || $request->filled('contact')) {
+            $query = Order::query()->with(['items.product', 'customer', 'region']);
 
             if ($request->filled('order_number')) {
-                $query->where('order_number', trim($request->order_number));
+                $query->where('order_number', trim((string) $request->order_number));
             }
-            if ($request->filled('phone')) {
-                $cleanPhone = preg_replace('/[^0-9]/', '', $request->phone);
-                $query->where(function ($q) use ($cleanPhone) {
-                    $q->where('customer_phone', 'like', '%'.$cleanPhone.'%')
-                        ->orWhere('recipient_phone', 'like', '%'.$cleanPhone.'%');
-                });
+
+            $contact = trim((string) ($request->input('contact') ?: $request->input('phone')));
+            if ($contact !== '') {
+                if (str_contains($contact, '@')) {
+                    $query->whereHas('customer', fn ($cq) => $cq->where('email', $contact));
+                } else {
+                    $cleanPhone = preg_replace('/[^0-9]/', '', $contact);
+                    if ($cleanPhone !== '') {
+                        $query->where(function ($q) use ($cleanPhone) {
+                            $q->where('customer_phone', 'like', '%'.$cleanPhone.'%')
+                                ->orWhere('recipient_phone', 'like', '%'.$cleanPhone.'%');
+                        });
+                    }
+                }
             }
 
             $order = $query->latest()->first();
