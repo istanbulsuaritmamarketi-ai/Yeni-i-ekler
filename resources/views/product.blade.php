@@ -92,31 +92,48 @@
              deliveryDate: '{{ now()->format('Y-m-d') }}',
              deliverySlot: '09:00-12:00',
              showCalendar: false,
-             allRegions: @js($districts->map(fn($d) => ['id' => $d->id, 'name' => $d->name, 'city' => $d->city ?: 'İstanbul'])->values()->all()),
              regionQuery: '',
+             regionResults: [],
+             regionLoading: false,
+             regionSearchTimer: null,
              selectedRegionId: {{ session('flower_delivery.region_id') ? (int) session('flower_delivery.region_id') : 'null' }},
              selectedRegionLabel: '{{ addslashes(session('flower_delivery.recipient_district') ?? '') }}',
              regionDropdown: false,
              regionError: false,
-             get filteredRegions() {
-                 const q = this.regionQuery.trim().toLowerCase();
-                 if (!q) return this.allRegions.slice(0, 12);
-                 return this.allRegions.filter(r =>
-                     r.name.toLowerCase().includes(q) || r.city.toLowerCase().includes(q)
-                 ).slice(0, 15);
+             openRegionSearch() {
+                 this.regionDropdown = true;
+                 if (this.regionResults.length === 0) {
+                     this.fetchLocationSuggestions('');
+                 }
              },
-             selectRegion(r) {
-                 this.selectedRegionId = r.id;
-                 this.selectedRegionLabel = r.name + ', ' + r.city;
+             scheduleRegionSearch() {
+                 clearTimeout(this.regionSearchTimer);
+                 this.regionSearchTimer = setTimeout(() => this.fetchLocationSuggestions(this.regionQuery), 200);
+             },
+             async fetchLocationSuggestions(q) {
+                 this.regionLoading = true;
+                 try {
+                     const res = await fetch('{{ route('api.locationSearch') }}?q=' + encodeURIComponent(q || ''));
+                     if (res.ok) {
+                         const data = await res.json();
+                         this.regionResults = data.results || [];
+                     }
+                 } catch (e) {}
+                 this.regionLoading = false;
+             },
+             async selectRegion(r) {
+                 this.selectedRegionId = r.region_id;
+                 this.selectedRegionLabel = r.display_label || r.label;
                  this.regionQuery = '';
                  this.regionDropdown = false;
                  this.regionError = false;
+                 await window.Alpine?.store('location')?.select(r);
              },
              submitOrder(e) {
                  if (!this.selectedRegionId) {
                      e.preventDefault();
                      this.regionError = true;
-                     this.regionDropdown = true;
+                     this.openRegionSearch();
                      this.$nextTick(() => this.$refs.regionInput?.focus());
                  }
              },
@@ -125,6 +142,13 @@
                  return this.basePrice;
              },
              init() {
+                 this.$watch('$store.location.regionId', (val) => {
+                     if (val) {
+                         this.selectedRegionId = Number(val);
+                         this.selectedRegionLabel = this.$store.location.label || '';
+                         this.regionError = false;
+                     }
+                 });
                  this.$nextTick(() => {
                      window.Alpine?.store('recent')?.add({
                          id: {{ $product->id }},
@@ -301,17 +325,24 @@
                         <input type="hidden" name="redirect_to" value="checkout">
                         <input type="hidden" name="region_id" :value="selectedRegionId">
                         <input type="hidden" name="recipient_district" :value="selectedRegionLabel">
+                        <input type="hidden" name="display_label" :value="selectedRegionLabel">
                         <input type="hidden" name="delivery_date" :value="deliveryDate">
                         <input type="hidden" name="delivery_time_slot" :value="deliverySlot">
 
-                        <!-- 1. İLÇE / SEMT SEÇİCİ (istanbulcicekleri.com Tarzı Autocomplete) -->
+                        <!-- 1. MAHALLE / AVM / HASTANE / İLÇE SEÇİCİ -->
                         <div class="bg-white rounded-md p-4 border shadow-2xs space-y-3"
                              :class="regionError ? 'border-rose-500 ring-2 ring-rose-500/20' : 'border-slate-200'">
-                            <div class="flex items-center justify-between">
+                            <div class="flex items-center justify-between gap-2">
                                 <span class="text-xs font-black text-slate-900 flex items-center gap-2">
-                                    <i class="fas fa-map-marker-alt text-rose-600"></i> Teslimat Bölgesi Seçin
+                                    <i class="fas fa-map-marker-alt text-rose-600"></i> Gönderim Yeri Seçin
                                 </span>
-                                <span x-show="regionError" class="text-[11px] font-bold text-rose-600">Lütfen ilçe/semt seçin</span>
+                                <div class="flex items-center gap-2">
+                                    <span x-show="regionError" class="text-[11px] font-bold text-rose-600">Lütfen mahalle/ilçe seçin</span>
+                                    <button type="button" @click="$dispatch('open-location-modal')"
+                                            class="text-[11px] font-bold text-emerald-700 hover:underline cursor-pointer">
+                                        Kayıtlı Adresler / Detaylı Ara
+                                    </button>
+                                </div>
                             </div>
 
                             <!-- Seçiliyse Pill Görünümü -->
@@ -321,31 +352,37 @@
                                     <i class="fas fa-map-pin text-forest-700 shrink-0"></i>
                                     <span class="truncate" x-text="selectedRegionLabel"></span>
                                 </div>
-                                <button type="button" @click="selectedRegionId = null; selectedRegionLabel = ''; regionDropdown = true; $nextTick(() => $refs.regionInput?.focus())"
+                                <button type="button" @click="selectedRegionId = null; selectedRegionLabel = ''; openRegionSearch(); $nextTick(() => $refs.regionInput?.focus())"
                                         class="text-xs font-black text-rose-600 hover:underline shrink-0 cursor-pointer">
                                     Düzenle
                                 </button>
                             </div>
 
-                            <!-- Seçili Değilse Autocomplete Input -->
+                            <!-- Seçili Değilse Canlı Mahalle/POI Autocomplete Input -->
                             <div x-show="!selectedRegionId" class="relative" @click.away="regionDropdown = false">
                                 <input type="text" x-ref="regionInput" x-model="regionQuery"
-                                       @focus="regionDropdown = true"
-                                       placeholder="İlçe, semt veya şehir yazın (Örn: Kadıköy, Beşiktaş)..."
-                                       class="w-full pl-9 pr-4 py-2.5 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-md focus:bg-white focus:border-rose-500 focus:ring-rose-500">
+                                       @focus="openRegionSearch()"
+                                       @input="scheduleRegionSearch()"
+                                       autocomplete="off"
+                                       placeholder="Mahalle, hastane, okul, AVM veya ilçe yazın (Örn: Moda, Acıbadem)..."
+                                       class="w-full pl-9 pr-8 py-2.5 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-md focus:bg-white focus:border-rose-500 focus:ring-rose-500">
                                 <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                                <i x-show="regionLoading" x-cloak class="fas fa-spinner fa-spin absolute right-3 top-1/2 -translate-y-1/2 text-rose-600 text-xs"></i>
 
                                 <div x-show="regionDropdown" x-cloak
-                                     class="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 shadow-xl rounded-md max-h-56 overflow-y-auto z-40 divide-y divide-slate-100">
-                                    <template x-for="r in filteredRegions" :key="r.id">
+                                     class="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 shadow-xl rounded-md max-h-60 overflow-y-auto z-40 divide-y divide-slate-100">
+                                    <template x-for="(r, idx) in regionResults" :key="'pr-' + idx + '-' + r.region_id">
                                         <button type="button" @click="selectRegion(r)"
                                                 class="w-full text-left px-3.5 py-2.5 hover:bg-rose-50 transition flex items-center justify-between gap-2 cursor-pointer">
-                                            <span class="text-xs font-bold text-slate-800" x-text="r.name"></span>
-                                            <span class="text-[11px] font-semibold text-slate-400" x-text="r.city"></span>
+                                            <div class="min-w-0">
+                                                <div class="text-xs font-bold text-slate-800 truncate" x-text="r.label"></div>
+                                                <div class="text-[10px] text-slate-500 truncate" x-text="r.subtitle"></div>
+                                            </div>
+                                            <span class="px-2 py-0.5 bg-slate-100 text-slate-600 text-[10px] font-bold rounded-sm shrink-0" x-text="r.type"></span>
                                         </button>
                                     </template>
-                                    <div x-show="filteredRegions.length === 0" class="px-4 py-3 text-xs text-slate-400">
-                                        Eşleşen ilçe bulunamadı.
+                                    <div x-show="!regionLoading && regionResults.length === 0" class="px-4 py-3 text-xs text-slate-400">
+                                        Eşleşen mahalle, nokta veya ilçe bulunamadı.
                                     </div>
                                 </div>
                             </div>

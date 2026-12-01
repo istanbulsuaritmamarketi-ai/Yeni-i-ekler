@@ -28,6 +28,7 @@
     <div x-data="{
             deals: @js($deals),
             idx: 0,
+            open: false,
             dismissed: sessionStorage.getItem('tb_flash_dismissed') === '1',
             days: '00',
             hours: '00',
@@ -44,6 +45,7 @@
             },
             dismiss() {
                 this.dismissed = true;
+                this.open = false;
                 try { sessionStorage.setItem('tb_flash_dismissed', '1'); } catch (e) {}
             },
             tick() {
@@ -64,10 +66,24 @@
             }
          }"
          x-init="tick(); setInterval(() => tick(), 1000)"
+         @scroll.window="if (!dismissed && window.scrollY > 520 && !sessionStorage.getItem('tb_flash_minimized')) open = true"
          x-show="!dismissed"
-         x-transition
          x-cloak
-         class="fixed bottom-20 lg:bottom-5 right-3 sm:right-5 z-40 w-[290px] sm:w-[310px] bg-rose-50 border-2 border-rose-300 rounded-md shadow-2xl p-3">
+         class="fixed bottom-20 lg:bottom-4 right-3 sm:right-5 z-40">
+
+        <!-- KAPALI / MİNİ ROZET (Üst Hero Bannerları ASLA kapatmaz) -->
+        <button type="button"
+                x-show="!open"
+                @click="open = true"
+                class="flex items-center gap-2 px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-full shadow-xl text-xs font-black transition hover:scale-105 cursor-pointer border border-white/30">
+            <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
+            <span>Taze İndirim!</span>
+            <span class="bg-white text-rose-700 px-1.5 py-0.5 rounded-full text-[10px]" x-text="hours + ':' + mins + ':' + secs"></span>
+        </button>
+
+        <!-- AÇILIR TAM FIRSAT KARTI -->
+        <div x-show="open" x-transition
+             class="w-[290px] sm:w-[305px] bg-rose-50 border-2 border-rose-300 rounded-md shadow-2xl p-3">
 
         <!-- Üst Bar -->
         <div class="flex items-center justify-between gap-2 mb-2">
@@ -77,6 +93,10 @@
             </div>
             <div class="flex items-center gap-2">
                 <span class="text-[10px] font-bold text-slate-500" x-text="(idx + 1) + '/' + deals.length"></span>
+                <button type="button" @click="open = false; sessionStorage.setItem('tb_flash_minimized', '1')" aria-label="Küçült"
+                        class="text-slate-500 hover:text-slate-900 text-xs p-0.5 cursor-pointer">
+                    <i class="fas fa-minus"></i>
+                </button>
                 <button type="button" @click="dismiss()" aria-label="Fırsat kutusunu kapat"
                         class="text-slate-500 hover:text-slate-900 text-xs p-0.5 cursor-pointer">
                     <i class="fas fa-times"></i>
@@ -139,6 +159,7 @@
                 <span>Hemen İncele</span>
                 <i class="fas fa-arrow-right text-[10px]"></i>
             </a>
+        </div>
         </div>
     </div>
 @endif

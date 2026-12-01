@@ -63,7 +63,7 @@ class StorefrontEnhancementsTest extends TestCase
             'max_price' => 10000,
             'sort' => 'price_asc',
         ]))->assertStatus(200)
-            ->assertSee('Teslimat Bölgesi');
+            ->assertSee('Teslimat Yeri');
 
         $this->get(route('category.show', $category->slug))
             ->assertStatus(200)
@@ -113,5 +113,29 @@ class StorefrontEnhancementsTest extends TestCase
         ]))->assertStatus(200)
             ->assertSee('ORD-TRACKTEST1')
             ->assertSee('Zeynep Kaya');
+    }
+
+    public function test_hybrid_location_search_finds_neighborhoods_hospitals_and_malls(): void
+    {
+        $moda = $this->getJson(route('api.locationSearch', ['q' => 'Moda']));
+        $moda->assertStatus(200)
+            ->assertJsonFragment(['district' => 'Kadıköy']);
+
+        $hospital = $this->getJson(route('api.locationSearch', ['q' => 'Acıbadem']));
+        $hospital->assertStatus(200)
+            ->assertJsonStructure(['results' => [['region_id', 'label', 'subtitle', 'type', 'display_label']]]);
+
+        $mall = $this->getJson(route('api.locationSearch', ['q' => 'Zorlu']));
+        $mall->assertStatus(200)
+            ->assertJsonFragment(['district' => 'Beşiktaş']);
+    }
+
+    public function test_homepage_renders_bento_and_wide_lifestyle_banners(): void
+    {
+        $this->get('/')
+            ->assertStatus(200)
+            ->assertSee('HAFTANIN ÖZEL ÇİÇEK FIRSATLARI')
+            ->assertSee('Vazoda Zarif Tasarımlar')
+            ->assertSee('Sevgiliye Kırmızı Güller');
     }
 }

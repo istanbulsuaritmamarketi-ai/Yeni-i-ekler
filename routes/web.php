@@ -56,6 +56,7 @@ Route::get('/urunler', [ProductController::class, 'index'])->name('products.inde
 Route::get('/favorilerim', [ProductController::class, 'favorites'])->name('favorites.index');
 Route::get('/api/search-preview', [ProductController::class, 'searchPreview'])->name('api.searchPreview');
 Route::get('/api/products-by-ids', [ProductController::class, 'byIds'])->name('api.productsByIds');
+Route::get('/api/location-search', [ProductController::class, 'locationSearch'])->name('api.locationSearch');
 Route::post('/api/delivery-region', [ProductController::class, 'setDeliveryRegion'])->name('api.setDeliveryRegion');
 Route::get('/urun/{slug}', [FrontendController::class, 'product'])->name('product.show');
 Route::get('/sayfa/{slug}', [FrontendController::class, 'page'])->name('page.show');

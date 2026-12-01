@@ -248,15 +248,15 @@ class TazeBuketlerStudioSeeder extends Seeder
             }
         }
 
-        // 7. Ana Sayfa Hero Vitrin Bannerları
+        // 7. Ana Sayfa Hero Bento & Koleksiyon Yaşam Bannerları
         $bannersData = [
-            ['position' => 'grid_1', 'badge' => 'AYNI GÜN TESLİM', 'title' => 'VIP Gül Buketleri', 'subtitle' => '35\'li Siyah Gold & İthal Güller', 'button_text' => 'Hemen İncele', 'image_path' => $img('s058'), 'link_url' => '/kategori/gul-buketleri'],
-            ['position' => 'grid_2', 'badge' => 'KALP VAZO', 'title' => 'Kalp Vazoda Güller', 'subtitle' => '11\'li Pembe & Beyaz Gül Serisi', 'button_text' => 'Keşfet', 'image_path' => $img('s042'), 'link_url' => '/kategori/vazoda-ve-kutuda-cicekler'],
-            ['position' => 'grid_3', 'badge' => 'ÇOK SATAN', 'title' => 'Asil Orkideler', 'subtitle' => 'Çift Dallı Kraliyet Phalaenopsis', 'button_text' => 'Hemen İncele', 'image_path' => $img('s018'), 'link_url' => '/kategori/orkideler'],
-            ['position' => 'grid_4', 'badge' => 'TAPTAZE', 'title' => 'Kır & Krizantem', 'subtitle' => 'Papatya, Mor & Yeşil Biçme', 'button_text' => 'İncele', 'image_path' => $img('s049'), 'link_url' => '/kategori/papatya-ve-mevsim-buketleri'],
-            ['position' => 'grid_5', 'badge' => 'HEDİYE SETİ', 'title' => 'Ayıcıklı Sürprizler', 'subtitle' => 'Peluş Ayıcıklı Buket & Orkide', 'button_text' => 'Göz At', 'image_path' => $img('s010'), 'link_url' => '/urun/sevimli-ayicikli-kirmizi-gul-papatya-buketi'],
-            ['position' => 'grid_6', 'badge' => 'ÖZEL TASARIM', 'title' => 'Siyah Gold Buket', 'subtitle' => 'Gerbera, Gül & Mevsim Çiçekleri', 'button_text' => 'Seçimi Gör', 'image_path' => $img('s084'), 'link_url' => '/urun/siyah-gold-ambalajli-kirmizi-gerbera-gul-buketi'],
-            ['position' => 'grid_7', 'badge' => 'FIRSAT KAMPANYASI', 'title' => 'HAFTANIN ÖZEL ÇİÇEK FIRSATLARI', 'subtitle' => 'Seçili Stüdyo Buketlerde İndirim & Aynı Gün Hızlı Kurye', 'button_text' => 'Tüm Fırsatları Gör', 'image_path' => $img('s043'), 'link_url' => '/urunler'],
+            ['position' => 'grid_1', 'badge' => 'AYNI GÜN TESLİM', 'title' => 'VIP Gül Buketleri', 'subtitle' => '35\'li Siyah Gold & İthal Güller', 'button_text' => 'Hemen İncele', 'image_path' => 'banners/hero-side-1.webp', 'link_url' => '/kategori/gul-buketleri'],
+            ['position' => 'grid_2', 'badge' => 'KALP VAZO', 'title' => 'Kalp Vazoda Güller', 'subtitle' => '11\'li Pembe & Beyaz Gül Serisi', 'button_text' => 'Keşfet', 'image_path' => 'banners/hero-side-2.webp', 'link_url' => '/kategori/vazoda-ve-kutuda-cicekler'],
+            ['position' => 'grid_3', 'badge' => 'ÇOK SATAN', 'title' => 'Asil Orkideler', 'subtitle' => 'Çift Dallı Kraliyet Phalaenopsis', 'button_text' => 'Hemen İncele', 'image_path' => 'banners/col-orkideler.webp', 'link_url' => '/kategori/orkideler'],
+            ['position' => 'grid_4', 'badge' => 'TAPTAZE', 'title' => 'Kır & Krizantem', 'subtitle' => 'Papatya, Mor & Yeşil Biçme', 'button_text' => 'İncele', 'image_path' => 'banners/col-buketler.webp', 'link_url' => '/kategori/papatya-ve-mevsim-buketleri'],
+            ['position' => 'grid_5', 'badge' => 'HEDİYE SETİ', 'title' => 'Vazoda & Kutuda', 'subtitle' => 'Kalp Cam Vazo & Özel Hediye Setleri', 'button_text' => 'Göz At', 'image_path' => 'banners/col-vazoda.webp', 'link_url' => '/kategori/vazoda-ve-kutuda-cicekler'],
+            ['position' => 'grid_6', 'badge' => 'ÖZEL TASARIM', 'title' => 'Doğum Günü & Kutlama Buketleri', 'subtitle' => 'Canlı Pastel Papatya, Gül & Gerbera Tasarımları', 'button_text' => 'Seçimi Gör', 'image_path' => 'banners/promo-dogumgunu.webp', 'link_url' => '/urunler?search=Do%C4%9Fum%20G%C3%BCn%C3%BC'],
+            ['position' => 'grid_7', 'badge' => 'FIRSAT KAMPANYASI', 'title' => 'HAFTANIN ÖZEL ÇİÇEK FIRSATLARI', 'subtitle' => 'Seçili Stüdyo Buketlerde İndirim & Aynı Gün Hızlı Kurye', 'button_text' => 'Tüm Fırsatları Gör', 'image_path' => 'banners/hero-main.webp', 'link_url' => '/urunler'],
         ];
 
         foreach ($bannersData as $idx => $b) {

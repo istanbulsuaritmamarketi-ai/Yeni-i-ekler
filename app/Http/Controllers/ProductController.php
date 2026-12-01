@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\Region;
 use App\Services\CatalogFilterService;
+use App\Services\LocationSearchService;
 use Illuminate\Http\Request;
 
 class ProductController extends Controller
@@ -20,27 +21,48 @@ class ProductController extends Controller
         return view('products', compact('products', 'categories'));
     }
 
+    public function locationSearch(Request $request, LocationSearchService $locationSearch)
+    {
+        $q = (string) $request->query('q', '');
+
+        return response()->json([
+            'results' => $locationSearch->search($q),
+        ]);
+    }
+
     public function setDeliveryRegion(Request $request)
     {
         $request->validate([
             'region_id' => ['required', 'integer', \Illuminate\Validation\Rule::exists('regions', 'id')->where('is_active', true)],
+            'display_label' => ['nullable', 'string', 'max:255'],
+            'neighborhood' => ['nullable', 'string', 'max:255'],
         ]);
 
         $region = Region::findOrFail($request->region_id);
+        $defaultLabel = $region->name . '/' . ($region->city ?: 'İstanbul');
+        $displayLabel = trim((string) $request->input('display_label')) ?: $defaultLabel;
+
         $flowerDelivery = session()->get('flower_delivery', []);
         $flowerDelivery['region_id'] = $region->id;
-        $flowerDelivery['recipient_district'] = $region->name . ', ' . ($region->city ?: 'İstanbul');
+        $flowerDelivery['city'] = $region->city ?: 'İstanbul';
+        $flowerDelivery['district'] = $region->name;
+        $flowerDelivery['recipient_district'] = $displayLabel;
+        if ($request->filled('neighborhood')) {
+            $flowerDelivery['neighborhood'] = trim((string) $request->input('neighborhood'));
+        }
         session()->put('flower_delivery', $flowerDelivery);
 
         if ($request->wantsJson()) {
             return response()->json([
                 'status' => 'success',
                 'region_id' => $region->id,
-                'label' => $flowerDelivery['recipient_district'],
+                'label' => $displayLabel,
+                'city' => $flowerDelivery['city'],
+                'district' => $flowerDelivery['district'],
             ]);
         }
 
-        return back()->with('success', 'Teslimat bölgesi güncellendi: ' . $flowerDelivery['recipient_district']);
+        return back()->with('success', 'Teslimat bölgesi güncellendi: ' . $displayLabel);
     }
 
     public function favorites()

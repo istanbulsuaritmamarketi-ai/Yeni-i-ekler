@@ -15,7 +15,8 @@
             hasAddons: {{ $upsellGifts->isNotEmpty() ? 'true' : 'false' }},
             recipientName: @js(old('recipient_name', '')),
             recipientPhone: @js(old('recipient_phone', '')),
-            address: @js(old('address', '')),
+            address: @js(old('address', !empty($flowerDelivery['neighborhood']) ? ($flowerDelivery['neighborhood'] . ', ') : '')),
+            savedLocationLabel: @js($flowerDelivery['recipient_district'] ?? ''),
             customerName: @js(old('customer_name', auth()->user()->name ?? ($flowerDelivery['sender_name'] ?? ''))),
             customerEmail: @js(old('customer_email', auth()->user()->email ?? '')),
             customerPhone: @js(old('customer_phone', '')),
@@ -33,6 +34,9 @@
                 return this.regionsByCity[this.selectedCity] || [];
             },
             get selectedDistrictLabel() {
+                if (this.savedLocationLabel && !this.editRegion) {
+                    return this.savedLocationLabel;
+                }
                 const list = this.availableDistricts;
                 const found = list.find(r => String(r.id) === String(this.selectedDistrictId));
                 return found ? (this.selectedCity + ' / ' + found.name) : 'İlçe Seçilmedi';

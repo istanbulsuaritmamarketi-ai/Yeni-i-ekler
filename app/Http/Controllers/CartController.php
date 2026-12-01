@@ -85,13 +85,16 @@ class CartController extends Controller
             || $request->filled('card_note')
             || $request->filled('delivery_time_slot')
             || $request->filled('recipient_district')
+            || $request->filled('display_label')
         ) {
             $flowerDelivery = session()->get('flower_delivery', []);
+            $resolvedLabel = $request->input('display_label') ?: $request->input('recipient_district');
             $flowerDelivery = array_merge($flowerDelivery, array_filter([
                 'region_id' => $request->input('region_id'),
                 'delivery_date' => $request->input('delivery_date'),
                 'delivery_time_slot' => $request->input('delivery_time_slot'),
-                'recipient_district' => $request->input('recipient_district'),
+                'recipient_district' => $resolvedLabel,
+                'neighborhood' => $request->input('neighborhood'),
                 'card_note' => $request->input('card_note'),
                 'card_template_id' => $request->input('card_template_id'),
                 'sender_name' => $request->input('sender_name'),

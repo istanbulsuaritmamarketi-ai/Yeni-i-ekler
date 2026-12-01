@@ -47,6 +47,44 @@ document.addEventListener('alpine:init', () => {
             } catch (e) {}
         }
     });
+
+    Alpine.store('location', {
+        regionId: null,
+        label: '',
+        city: '',
+        district: '',
+        initFromServer(data) {
+            if (!data) return;
+            if (data.region_id) this.regionId = Number(data.region_id);
+            if (data.label) this.label = data.label;
+            if (data.city) this.city = data.city;
+            if (data.district) this.district = data.district;
+        },
+        async select(item) {
+            if (!item || !item.region_id) return;
+            this.regionId = Number(item.region_id);
+            this.label = item.display_label || item.label;
+            this.city = item.city || 'İstanbul';
+            this.district = item.district || '';
+
+            try {
+                const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                await fetch('/api/delivery-region', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': token,
+                    },
+                    body: JSON.stringify({
+                        region_id: this.regionId,
+                        display_label: this.label,
+                        neighborhood: item.label || '',
+                    }),
+                });
+            } catch (e) {}
+        }
+    });
 });
 
 Alpine.start();

@@ -31,18 +31,13 @@
         || request()->filled('badge');
 
     $savedDistrict = session('flower_delivery.recipient_district');
-    $locationsMap = $turkeyLocations ?? [];
 @endphp
 
 <div x-data="{
         openFilter: null,
         mobileFilterOpen: false,
-        regionModalOpen: false,
         desktopCols: Number(localStorage.getItem('tb_grid_desktop') || 5),
         mobileCols: Number(localStorage.getItem('tb_grid_mobile') || 2),
-        selectedCity: 'İstanbul',
-        selectedRegionId: '{{ session('flower_delivery.region_id', '') }}',
-        locationsMap: @js($locationsMap),
         setDesktopCols(n) {
             this.desktopCols = n;
             try { localStorage.setItem('tb_grid_desktop', String(n)); } catch (e) {}
@@ -60,33 +55,33 @@
                 5: 'lg:grid-cols-5',
             };
             return mClass + ' sm:grid-cols-3 ' + (dMap[this.desktopCols] || 'lg:grid-cols-5');
-        },
-        get availableDistricts() {
-            return this.locationsMap[this.selectedCity] || {};
         }
      }"
      @click.away="openFilter = null"
      class="space-y-5">
 
-    <!-- TESLİMAT BÖLGESİ KUTUSU & 3 GÜVEN ROZETİ -->
+    <!-- TESLİMAT BÖLGESİ KUTUSU & 3 GÜVEN ROZETİ (İstanbul Çiçekleri / Çiçeksepeti Stili) -->
     <div class="bg-white border border-slate-200 rounded-md p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-2xs">
-        <div class="flex items-center justify-between sm:justify-start gap-3">
-            <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-sm bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center shrink-0">
+        <button type="button" @click="$dispatch('open-location-modal')"
+                class="flex items-center justify-between sm:justify-start gap-3 px-3.5 py-2.5 rounded-md border transition text-left cursor-pointer"
+                :class="$store.location.label ? 'border-emerald-300 bg-emerald-50/70 hover:bg-emerald-50' : 'border-slate-300 bg-slate-50 hover:border-rose-400'">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-8 h-8 rounded-full bg-white text-rose-600 border border-slate-200 flex items-center justify-center shrink-0">
                     <i class="fas fa-map-marker-alt text-sm"></i>
                 </div>
-                <div>
-                    <div class="text-[10px] font-bold uppercase text-slate-400">Teslimat Bölgesi</div>
-                    <div class="text-xs sm:text-sm font-black text-slate-900">
-                        {{ $savedDistrict ?: 'Teslimat İlçesi Seçilmedi' }}
+                <div class="min-w-0">
+                    <div class="text-[10px] font-bold uppercase text-slate-500">Teslimat Yeri</div>
+                    <div class="text-xs sm:text-sm font-black text-slate-900 truncate max-w-[260px] sm:max-w-sm"
+                         x-text="$store.location.label || 'Gönderim Yeri Seçin (Mahalle, AVM, Okul, Hastane...)'">
+                        {{ $savedDistrict ?: 'Gönderim Yeri Seçin (Mahalle, AVM, Okul, Hastane...)' }}
                     </div>
                 </div>
             </div>
-            <button type="button" @click="regionModalOpen = true"
-                    class="px-3 py-1.5 text-xs font-black text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-sm transition cursor-pointer">
-                {{ $savedDistrict ? 'Düzenle' : 'Bölge Seç' }}
-            </button>
-        </div>
+            <span class="px-2.5 py-1 text-[11px] font-black text-rose-600 bg-white border border-rose-200 rounded-sm shrink-0"
+                  x-text="$store.location.label ? 'Düzenle' : 'Seç'">
+                {{ $savedDistrict ? 'Düzenle' : 'Seç' }}
+            </span>
+        </button>
 
         <div class="grid grid-cols-3 gap-2 sm:gap-5 text-[11px] font-bold text-slate-600 border-t lg:border-t-0 pt-2.5 lg:pt-0 border-slate-100">
             <div class="flex items-center gap-1.5">
@@ -384,42 +379,6 @@
                     <button type="submit" class="flex-1 py-2.5 bg-rose-600 text-white text-xs font-black rounded-sm">Uygula</button>
                 </div>
             </form>
-        </div>
-    </div>
-
-    <!-- TESLİMAT BÖLGESİ SEÇİM MODALI -->
-    <div x-show="regionModalOpen" x-cloak class="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
-        <div class="flex items-center justify-center min-h-screen px-4">
-            <div @click="regionModalOpen = false" class="fixed inset-0 bg-slate-900/60"></div>
-            <div class="relative bg-white rounded-md border border-slate-200 shadow-2xl max-w-md w-full p-5 space-y-4">
-                <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-                    <h3 class="text-sm font-black text-slate-900">Teslimat Bölgesi Seçin</h3>
-                    <button type="button" @click="regionModalOpen = false" class="text-slate-400 hover:text-slate-800 cursor-pointer"><i class="fas fa-times"></i></button>
-                </div>
-                <form action="{{ route('api.setDeliveryRegion') }}" method="POST" class="space-y-3">
-                    @csrf
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">İl Seçin</label>
-                        <select x-model="selectedCity" class="w-full px-3 py-2 text-xs font-bold border border-slate-300 rounded-sm">
-                            <template x-for="c in Object.keys(locationsMap)" :key="'city-' + c">
-                                <option :value="c" x-text="c" :selected="c === selectedCity"></option>
-                            </template>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">İlçe / Semt Seçin</label>
-                        <select name="region_id" x-model="selectedRegionId" required class="w-full px-3 py-2 text-xs font-bold border border-slate-300 rounded-sm">
-                            <option value="">-- İlçe Seçin --</option>
-                            <template x-for="[id, name] in Object.entries(availableDistricts)" :key="'dist-' + id">
-                                <option :value="id" x-text="name" :selected="String(id) === String(selectedRegionId)"></option>
-                            </template>
-                        </select>
-                    </div>
-                    <button type="submit" class="w-full py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-black rounded-sm cursor-pointer">
-                        Teslimat Bölgesini Kaydet
-                    </button>
-                </form>
-            </div>
         </div>
     </div>
 

@@ -134,6 +134,12 @@
               return Number(val || 0).toLocaleString('tr-TR');
           }
       }"
+      x-init="$store.location.initFromServer(@js([
+          'region_id' => session('flower_delivery.region_id'),
+          'label' => session('flower_delivery.recipient_district'),
+          'city' => session('flower_delivery.city'),
+          'district' => session('flower_delivery.district'),
+      ]))"
       @click.away="searchOpen = false">
 
     <!-- EN ÜST NANE YEŞİLİ DUYURU ŞERİDİ -->
@@ -155,31 +161,31 @@
         <div class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 w-full">
             <div class="flex justify-between items-center h-16 sm:h-20 gap-2 sm:gap-4 w-full">
                 
-                <!-- Mobil Sol Hamburger + Logo -->
-                <div class="flex items-center gap-2 sm:gap-3 min-w-0 shrink">
+                <!-- Mobil Sol Hamburger + Logo (Logo asla sıkışmaz: shrink-0) -->
+                <div class="flex items-center gap-2 sm:gap-3 shrink-0">
                     <button type="button" @click="mobileOpen = true; drawerLevel = 'root'"
                             class="inline-flex lg:hidden items-center justify-center p-2 rounded-md text-slate-700 bg-slate-100 hover:bg-slate-200 transition shrink-0"
                             aria-label="Menü">
                         <i class="fas fa-bars text-base"></i>
                     </button>
 
-                    <a href="{{ route('home') }}" class="flex items-center gap-2 sm:gap-3 group min-w-0">
-                        <img src="{{ asset('images/logo-badge.png') }}?v={{ @filemtime(public_path('images/logo-badge.png')) ?: 4 }}" alt="TazeBuketler.com" class="w-9 h-9 sm:w-11 sm:h-11 rounded-md shadow-xs shrink-0 group-hover:scale-105 transition-transform object-contain">
-                        <div class="min-w-0">
-                            <span class="text-base sm:text-2xl font-black text-forest-700 tracking-tight block leading-none truncate">Taze<span class="text-rose-600 font-extrabold italic">Buketler</span><span class="text-forest-600 text-xs sm:text-sm font-bold">.com</span></span>
-                            <span class="text-[10px] sm:text-[11px] font-semibold text-slate-500 tracking-wider uppercase block mt-1 truncate hidden xs:block">Aynı Gün Taze Çiçek &amp; Hediye</span>
+                    <a href="{{ route('home') }}" class="flex items-center gap-2 sm:gap-2.5 group shrink-0">
+                        <img src="{{ asset('images/logo-badge.png') }}?v={{ @filemtime(public_path('images/logo-badge.png')) ?: 4 }}" alt="TazeBuketler.com" class="w-9 h-9 sm:w-10 sm:h-10 rounded-md shadow-xs shrink-0 group-hover:scale-105 transition-transform object-contain">
+                        <div class="shrink-0">
+                            <span class="text-base sm:text-xl xl:text-2xl font-black text-forest-700 tracking-tight block leading-none whitespace-nowrap">Taze<span class="text-rose-600 font-extrabold italic">Buketler</span><span class="text-forest-600 text-xs sm:text-sm font-bold">.com</span></span>
+                            <span class="text-[10px] font-semibold text-slate-500 tracking-wider uppercase block mt-0.5 whitespace-nowrap hidden xl:block">Aynı Gün Taze Çiçek &amp; Hediye</span>
                         </div>
                     </a>
                 </div>
 
                 <!-- Akıllı Çiçek Arama Çubuğu & Açılır Panel (Desktop) -->
-                <div class="flex-1 max-w-2xl mx-4 hidden sm:block relative" @click.away="searchOpen = false">
+                <div class="flex-1 min-w-[200px] lg:min-w-[280px] max-w-xl mx-2 lg:mx-4 hidden sm:block relative" @click.away="searchOpen = false">
                     <form action="{{ route('products.index') }}" method="GET" class="relative group">
                         <input type="text" name="search" x-model="searchQuery"
                                @focus="openSearch()" @input="schedulePreview()"
                                autocomplete="off"
-                               placeholder="Buket, gül, orkide, papatya veya hediye ara..."
-                               class="w-full pl-11 pr-24 py-2.5 sm:py-3 rounded-full border-2 border-slate-200 bg-slate-50 focus:bg-white text-xs sm:text-sm font-medium focus:outline-none focus:border-rose-500 transition-all">
+                               placeholder="Çiçek, buket veya hediye ara..."
+                               class="w-full pl-10 pr-16 py-2.5 rounded-full border-2 border-slate-200 bg-slate-50 focus:bg-white text-xs sm:text-sm font-medium focus:outline-none focus:border-rose-500 transition-all">
                         <div class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-rose-600 transition-colors">
                             <i class="fas fa-search text-sm"></i>
                         </div>
@@ -262,20 +268,29 @@
                     </div>
                 </div>
 
-                <!-- Sağ Aksiyonlar: Takip, Favoriler, Giriş & Sepet -->
-                <div class="flex items-center gap-1 sm:gap-2.5 shrink-0">
-                    
+                <!-- Sağ Aksiyonlar: Teslimat Yeri, Takip, Favoriler, Giriş & Sepet -->
+                <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+
+                    <!-- Teslimat Konumu Seçici Rozeti (Header) -->
+                    <button type="button" @click="$dispatch('open-location-modal')"
+                            class="hidden lg:flex items-center gap-1.5 px-2.5 py-2 rounded-md border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100/80 text-emerald-900 text-xs font-bold transition max-w-[165px] cursor-pointer"
+                            title="Teslimat Konumu Seçin (Mahalle, Hastane, AVM, İlçe)">
+                        <i class="fas fa-map-marker-alt text-rose-600 shrink-0"></i>
+                        <span class="truncate" x-text="$store.location.label || 'Teslimat Yeri'">Teslimat Yeri</span>
+                        <i class="fas fa-chevron-down text-[9px] text-emerald-700 shrink-0"></i>
+                    </button>
+
                     <!-- Sipariş Takip -->
-                    <a href="{{ route('order.track') }}" class="hidden md:flex items-center gap-1.5 px-2.5 py-2 rounded-md hover:bg-slate-100 text-slate-700 text-xs font-bold transition" title="Sipariş Takibi">
+                    <a href="{{ route('order.track') }}" class="hidden md:flex items-center gap-1.5 px-2 py-2 rounded-md hover:bg-slate-100 text-slate-700 text-xs font-bold transition" title="Sipariş Takibi">
                         <i class="fas fa-truck text-rose-600"></i>
-                        <span class="hidden xl:inline">Sipariş Takip</span>
+                        <span class="hidden 2xl:inline">Sipariş Takip</span>
                     </a>
 
                     <!-- Favorilerim -->
-                    <a href="{{ route('favorites.index') }}" class="relative flex items-center gap-1.5 p-2 sm:px-2.5 sm:py-2 rounded-md hover:bg-slate-100 text-slate-700 text-xs font-bold transition" title="Favorilerim">
+                    <a href="{{ route('favorites.index') }}" class="relative flex items-center gap-1.5 p-2 rounded-md hover:bg-slate-100 text-slate-700 text-xs font-bold transition" title="Favorilerim">
                         <i class="far fa-heart text-base text-rose-600" x-show="$store.favorites.count === 0"></i>
                         <i class="fas fa-heart text-base text-rose-600" x-show="$store.favorites.count > 0" x-cloak></i>
-                        <span class="hidden xl:inline">Favoriler</span>
+                        <span class="hidden 2xl:inline">Favoriler</span>
                         <span x-show="$store.favorites.count > 0" x-cloak x-text="$store.favorites.count"
                               class="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-black text-white bg-rose-600 rounded-full"></span>
                     </a>
@@ -843,6 +858,9 @@
             </div>
         </div>
     </div>
+
+    <!-- ORTAK MAHALLE / HASTANE / AVM / İLÇE KONUM SEÇİM MODALI -->
+    <x-location-modal />
 
     <!-- SAĞ ALT YÜZEN TAZE İNDİRİM GERİ SAYIM KARTI (Ana Sayfa & Ürün Detay) -->
     @if(request()->routeIs('home', 'product.show'))

@@ -3,30 +3,30 @@
     <!-- 1. KAMPANYA & ÖNE ÇIKANLAR BANNER VİTRİNİ -->
     <x-hero-banner-grid />
 
-    <!-- 2. YATAY YUVARLAK KATEGORİ ŞERİDİ & KOLEKSİYONLAR -->
-    <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 pt-2 pb-6 w-full overflow-hidden">
+    <!-- 2. PASTEL ARKA PLANLI HIZLI KATEGORİ ŞERİDİ (Çiçeksepeti Stili) -->
+    <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 pt-2 pb-5 w-full overflow-hidden">
         @php
             $quickCircleItems = [
-                ['label' => 'Aynı Gün Teslim', 'url' => route('products.index', ['badge' => 'AYNI GÜN']), 'img' => 'images/studio-products/s043.webp'],
-                ['label' => 'Gül Buketleri', 'url' => route('category.show', 'gul-buketleri'), 'img' => 'images/studio-products/s058.webp'],
-                ['label' => 'Orkideler', 'url' => route('category.show', 'orkideler'), 'img' => 'images/studio-products/s018.webp'],
-                ['label' => 'Papatya & Kır', 'url' => route('category.show', 'papatya-ve-mevsim-buketleri'), 'img' => 'images/studio-products/s049.webp'],
-                ['label' => 'Vazoda & Kutuda', 'url' => route('category.show', 'vazoda-ve-kutuda-cicekler'), 'img' => 'images/studio-products/s042.webp'],
-                ['label' => 'Ayıcıklı Setler', 'url' => route('products.index', ['search' => 'Ayıcıklı']), 'img' => 'images/studio-products/s010.webp'],
-                ['label' => 'VIP Tasarım', 'url' => route('products.index', ['search' => 'VIP']), 'img' => 'images/studio-products/s084.webp'],
-                ['label' => 'Sevgiliye Çiçek', 'url' => route('products.index', ['search' => 'Aşk']), 'img' => 'images/studio-products/s005.webp'],
-                ['label' => 'Doğum Günü', 'url' => route('products.index', ['search' => 'Doğum Günü']), 'img' => 'images/studio-products/s024.webp'],
-                ['label' => 'Kendi Buketin', 'url' => route('custom-bouquet.index'), 'img' => 'images/studio-products/s046.webp'],
+                ['label' => 'Aynı Gün Teslim', 'url' => route('products.index', ['badge' => 'AYNI GÜN']), 'img' => 'images/studio-products/s043.webp', 'tint' => 'bg-emerald-50 border-emerald-200/70'],
+                ['label' => 'Gül Buketleri', 'url' => route('category.show', 'gul-buketleri'), 'img' => 'images/studio-products/s058.webp', 'tint' => 'bg-rose-50 border-rose-200/70'],
+                ['label' => 'Orkideler', 'url' => route('category.show', 'orkideler'), 'img' => 'images/studio-products/s018.webp', 'tint' => 'bg-purple-50 border-purple-200/70'],
+                ['label' => 'Papatya & Kır', 'url' => route('category.show', 'papatya-ve-mevsim-buketleri'), 'img' => 'images/studio-products/s049.webp', 'tint' => 'bg-amber-50 border-amber-200/70'],
+                ['label' => 'Vazoda & Kutuda', 'url' => route('category.show', 'vazoda-ve-kutuda-cicekler'), 'img' => 'images/studio-products/s042.webp', 'tint' => 'bg-pink-50 border-pink-200/70'],
+                ['label' => 'Ayıcıklı Setler', 'url' => route('products.index', ['search' => 'Ayıcıklı']), 'img' => 'images/studio-products/s010.webp', 'tint' => 'bg-red-50 border-red-200/70'],
+                ['label' => 'VIP Tasarım', 'url' => route('products.index', ['search' => 'VIP']), 'img' => 'images/studio-products/s084.webp', 'tint' => 'bg-slate-100 border-slate-200'],
+                ['label' => 'Sevgiliye Çiçek', 'url' => route('products.index', ['search' => 'Aşk']), 'img' => 'images/studio-products/s005.webp', 'tint' => 'bg-rose-50 border-rose-200/70'],
+                ['label' => 'Doğum Günü', 'url' => route('products.index', ['search' => 'Doğum Günü']), 'img' => 'images/studio-products/s024.webp', 'tint' => 'bg-teal-50 border-teal-200/70'],
+                ['label' => 'Kendi Buketin', 'url' => route('custom-bouquet.index'), 'img' => 'images/studio-products/s046.webp', 'tint' => 'bg-emerald-50 border-emerald-200/70'],
             ];
         @endphp
 
-        <div class="flex items-center gap-3 sm:gap-5 overflow-x-auto no-scrollbar pb-2">
+        <div class="flex items-center gap-2.5 sm:gap-4 overflow-x-auto no-scrollbar pb-1">
             @foreach($quickCircleItems as $qc)
                 <a href="{{ $qc['url'] }}" class="shrink-0 w-20 sm:w-24 flex flex-col items-center text-center group">
-                    <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white border-2 border-rose-100 group-hover:border-rose-500 p-1.5 shadow-2xs overflow-hidden transition">
+                    <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-md {{ $qc['tint'] }} border p-2 shadow-2xs overflow-hidden transition group-hover:-translate-y-0.5 group-hover:border-rose-500 flex items-center justify-center">
                         <img src="{{ asset($qc['img']) }}" alt="{{ $qc['label'] }}" class="w-full h-full object-contain group-hover:scale-105 transition-transform">
                     </div>
-                    <span class="text-[11px] font-bold text-slate-700 group-hover:text-rose-600 mt-1.5 line-clamp-2 leading-tight">
+                    <span class="text-[11px] font-extrabold text-slate-700 group-hover:text-rose-600 mt-1.5 line-clamp-2 leading-tight">
                         {{ $qc['label'] }}
                     </span>
                 </a>
@@ -52,6 +52,51 @@
             @foreach($featuredProducts->take(10) as $prod)
                 <x-product-card :product="$prod" />
             @endforeach
+        </div>
+    </section>
+
+    <!-- 3.5 ÇİÇEKSEPETİ STİLİ 2'Lİ GENİŞ YAŞAM KAMPANYA BANNERLARI -->
+    @php
+        $b6 = $banners->firstWhere('position', 'grid_6');
+        $b6Img = $b6 && $b6->image_path ? (file_exists(public_path('images/' . $b6->image_path)) ? asset('images/' . $b6->image_path) : asset('images/banners/promo-dogumgunu.webp')) : asset('images/banners/promo-dogumgunu.webp');
+    @endphp
+    <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 py-4 w-full overflow-hidden">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+            <a href="{{ $b6->link_url ?? route('products.index', ['search' => 'Doğum Günü']) }}"
+               class="relative rounded-md overflow-hidden min-h-[195px] sm:h-[225px] group block border border-slate-200 shadow-2xs">
+                <img src="{{ $b6Img }}" alt="{{ $b6->title ?? 'Doğum Günü & Kutlama Buketleri' }}"
+                     class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500">
+                <div class="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-950/45 to-transparent"></div>
+                <div class="absolute inset-0 p-5 sm:p-6 flex flex-col justify-between max-w-md">
+                    <div>
+                        <span class="inline-block px-2.5 py-0.5 bg-emerald-600 text-white text-[10px] font-black uppercase rounded-sm">AYNI GÜN TESLİMAT</span>
+                        <h3 class="text-lg sm:text-xl font-black text-white leading-tight mt-2 line-clamp-2">{{ $b6->title ?? 'Doğum Günü & Kutlama Buketleri' }}</h3>
+                        <p class="text-xs text-slate-200 mt-1 line-clamp-1">{{ $b6->subtitle ?? 'Sevdiklerinize neşe dolu taze renkler gönderin.' }}</p>
+                    </div>
+                    <span class="text-xs font-black text-rose-300 group-hover:text-white inline-flex items-center gap-1.5 transition">
+                        <span>{{ $b6->button_text ?? 'Seçimi Gör' }}</span>
+                        <i class="fas fa-arrow-right text-[10px]"></i>
+                    </span>
+                </div>
+            </a>
+
+            <a href="{{ route('category.show', 'vazoda-ve-kutuda-cicekler') }}"
+               class="relative rounded-md overflow-hidden min-h-[195px] sm:h-[225px] group block border border-slate-200 shadow-2xs">
+                <img src="{{ asset('images/banners/col-vazoda.webp') }}" alt="Özel Vazoda & Hediye Aranjmanları"
+                     class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500">
+                <div class="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-950/45 to-transparent"></div>
+                <div class="absolute inset-0 p-5 sm:p-6 flex flex-col justify-between max-w-md">
+                    <div>
+                        <span class="inline-block px-2.5 py-0.5 bg-rose-600 text-white text-[10px] font-black uppercase rounded-sm">ATÖLYE TASARIMLARI</span>
+                        <h3 class="text-lg sm:text-xl font-black text-white leading-tight mt-2 line-clamp-2">Vazoda Zarif Tasarımlar</h3>
+                        <p class="text-xs text-slate-200 mt-1 line-clamp-1">Cam vazoda uzun ömürlü gül, papatya ve lilyum aranjmanları.</p>
+                    </div>
+                    <span class="text-xs font-black text-emerald-300 group-hover:text-white inline-flex items-center gap-1.5 transition">
+                        <span>Aranjmanları İncele</span>
+                        <i class="fas fa-arrow-right text-[10px]"></i>
+                    </span>
+                </div>
+            </a>
         </div>
     </section>
 
@@ -165,6 +210,53 @@
             </section>
         @endforeach
     @endif
+
+    <!-- 6.5 DÖNÜŞÜMLÜ 3'LÜ GÖNDERİM AMACI YAŞAM BANNERLARI -->
+    <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 py-4 w-full overflow-hidden">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <a href="{{ route('products.index', ['search' => 'Aşk']) }}"
+               class="relative rounded-md overflow-hidden h-[155px] sm:h-[175px] group block border border-slate-200 shadow-2xs">
+                <img src="{{ asset('images/banners/hero-main.webp') }}" alt="Sevgiliye & Yıldönümü Çiçekleri"
+                     class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500">
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/40 to-transparent"></div>
+                <div class="absolute inset-x-0 bottom-0 p-4 flex items-end justify-between gap-2">
+                    <div>
+                        <span class="text-[10px] font-black uppercase text-rose-300 block">Aşk &amp; Yıldönümü</span>
+                        <h3 class="text-base sm:text-lg font-black text-white">Sevgiliye Kırmızı Güller</h3>
+                    </div>
+                    <i class="fas fa-arrow-right text-white text-xs group-hover:translate-x-1 transition-transform"></i>
+                </div>
+            </a>
+
+            <a href="{{ route('products.index', ['search' => 'Yeni İş']) }}"
+               class="relative rounded-md overflow-hidden h-[155px] sm:h-[175px] group block border border-slate-200 shadow-2xs">
+                <img src="{{ asset('images/banners/col-orkideler.webp') }}" alt="Yeni İş & Terfi Orkideleri"
+                     class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500">
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/40 to-transparent"></div>
+                <div class="absolute inset-x-0 bottom-0 p-4 flex items-end justify-between gap-2">
+                    <div>
+                        <span class="text-[10px] font-black uppercase text-emerald-300 block">Ofis &amp; Kutlama</span>
+                        <h3 class="text-base sm:text-lg font-black text-white">Yeni İş &amp; Terfi Orkideleri</h3>
+                    </div>
+                    <i class="fas fa-arrow-right text-white text-xs group-hover:translate-x-1 transition-transform"></i>
+                </div>
+            </a>
+
+            <a href="{{ route('products.index', ['search' => 'Geçmiş Olsun']) }}"
+               class="relative rounded-md overflow-hidden h-[155px] sm:h-[175px] group block border border-slate-200 shadow-2xs">
+                <img src="{{ asset('images/banners/col-buketler.webp') }}" alt="Geçmiş Olsun & Moral Buketleri"
+                     class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500">
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/40 to-transparent"></div>
+                <div class="absolute inset-x-0 bottom-0 p-4 flex items-end justify-between gap-2">
+                    <div>
+                        <span class="text-[10px] font-black uppercase text-amber-300 block">Moral &amp; Tebessüm</span>
+                        <h3 class="text-base sm:text-lg font-black text-white">Geçmiş Olsun Buketleri</h3>
+                    </div>
+                    <i class="fas fa-arrow-right text-white text-xs group-hover:translate-x-1 transition-transform"></i>
+                </div>
+            </a>
+        </div>
+    </section>
 
     <!-- 7. FOTOĞRAFLI ONAY SÜRECİ & SON SİPARİŞ SAATLERİ TABLOSU -->
     <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 py-8 w-full overflow-hidden">

@@ -6,11 +6,10 @@
     $b3 = $banners->get('grid_3');
     $b4 = $banners->get('grid_4');
     $b5 = $banners->get('grid_5');
-    $b6 = $banners->get('grid_6');
     $b7 = $banners->get('grid_7');
 
-    $resolveBannerImg = function($banner, $fallback = 'images/placeholder-flower.svg?v=2') {
-        if (!$banner || !$banner->image_path) {
+    $resolveBannerImg = function ($banner, string $fallback) {
+        if (! $banner || ! $banner->image_path) {
             return asset($fallback);
         }
         $path = $banner->image_path;
@@ -26,275 +25,177 @@
         if (file_exists(public_path($path))) {
             return asset($path);
         }
+
         return asset($fallback);
     };
 
-    $card1Img = $resolveBannerImg($b1, 'images/placeholder-flower.svg?v=2');
-    $card2Img = $resolveBannerImg($b2, 'images/placeholder-flower.svg?v=2');
-    $card3Img = $resolveBannerImg($b3, 'images/placeholder-flower.svg?v=2');
-    $card4Img = $resolveBannerImg($b4, 'images/placeholder-flower.svg?v=2');
-    $card5Img = $resolveBannerImg($b5, 'images/placeholder-flower.svg?v=2');
-    $card6Img = $resolveBannerImg($b6, 'images/placeholder-flower.svg?v=2');
-    $card7Img = $resolveBannerImg($b7, 'images/placeholder-flower.svg?v=2');
+    $heroMainImg = $resolveBannerImg($b7, 'images/banners/hero-main.webp');
+    $heroSide1Img = $resolveBannerImg($b1, 'images/banners/hero-side-1.webp');
+    $heroSide2Img = $resolveBannerImg($b2, 'images/banners/hero-side-2.webp');
+    $col1Img = $resolveBannerImg($b3, 'images/banners/col-orkideler.webp');
+    $col2Img = $resolveBannerImg($b4, 'images/banners/col-buketler.webp');
+    $col3Img = $resolveBannerImg($b5, 'images/banners/col-vazoda.webp');
 @endphp
 
-<div class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 py-4 sm:py-6 w-full overflow-hidden">
-    <!-- 4 Sütunlu Banner Vitrini (1-6 Kutu + 7 Dikey Banner) -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-5 items-stretch w-full">
+<section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 pt-4 pb-3 sm:pt-5 sm:pb-4 w-full overflow-hidden">
+    <div class="space-y-3 sm:space-y-4">
 
-        <!-- 1. SÜTUN: BANNER 1 (Üst) & BANNER 2 (Alt) -->
-        <div class="grid grid-cols-2 sm:flex sm:flex-col gap-3 sm:gap-4 lg:gap-5 justify-between">
-            <!-- BANNER 1 (Kutu 1) -->
-            <a href="{{ $b1->link_url ?? route('category.show', 'gul-buketleri') }}" 
-               class="flex-1 bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 hover:border-rose-400 shadow-2xs hover:shadow-xl transition-all duration-300 p-3 sm:p-3.5 flex flex-col justify-between group relative overflow-hidden">
-                <div class="relative z-10">
-                    @if($b1 && $b1->badge)
-                        <span class="inline-block text-[10px] font-black uppercase tracking-wider text-rose-700 bg-rose-50 border border-rose-100 px-2 py-0.5 rounded-md mb-1.5">
-                            {{ $b1->badge }}
+        <!-- 1. KOMPAKT 2+1 BENTO HERO BANNER (istanbulcicekleri.com Oranları ~420px) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4 items-stretch">
+
+            <!-- SOL ANA YAŞAM FOTOĞRAFI BANNERI (7/12 = ~%58) -->
+            <a href="{{ $b7->link_url ?? route('products.index') }}"
+               class="lg:col-span-7 relative rounded-md overflow-hidden min-h-[250px] sm:min-h-[360px] lg:h-[420px] group block border border-slate-200 shadow-xs">
+                <img src="{{ $heroMainImg }}"
+                     alt="{{ $b7->title ?? 'Haftanın Özel Çiçek Fırsatları' }}"
+                     class="w-full h-full object-cover object-right sm:object-center group-hover:scale-[1.03] transition-transform duration-500">
+
+                <div class="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-950/50 to-transparent"></div>
+
+                <div class="absolute inset-0 p-5 sm:p-8 lg:p-10 flex flex-col justify-between max-w-lg">
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-rose-600 text-white text-[10px] sm:text-[11px] font-black uppercase tracking-wider rounded-sm shadow-xs">
+                            <i class="fas fa-bolt text-[9px]"></i>
+                            {{ $b7->badge ?? 'FIRSAT KAMPANYASI' }}
                         </span>
-                    @endif
-                    <h3 class="text-xs xs:text-sm sm:text-base font-black text-slate-800 leading-tight group-hover:text-rose-600 transition-colors line-clamp-1">
-                        {{ $b1->title ?? 'Gül Buketleri' }}
-                    </h3>
-                    @if($b1 && $b1->subtitle)
-                        <p class="text-[10px] sm:text-xs text-slate-500 font-medium line-clamp-1 mt-0.5">
-                            {{ $b1->subtitle }}
+
+                        <h2 class="text-xl sm:text-3xl lg:text-4xl font-black text-white leading-tight tracking-tight mt-3">
+                            {{ $b7->title ?? 'HAFTANIN ÖZEL ÇİÇEK FIRSATLARI' }}
+                        </h2>
+
+                        <p class="text-xs sm:text-sm text-rose-100/95 font-medium mt-2 leading-relaxed line-clamp-2">
+                            {{ $b7->subtitle ?? 'Seçili Stüdyo Buketlerde İndirim & Aynı Gün Ücretsiz Kurye' }}
                         </p>
-                    @endif
-                </div>
+                    </div>
 
-                <!-- Büyük Çiçek Görseli -->
-                <div class="relative z-10 w-full flex-1 flex items-center justify-center my-1.5 w-full aspect-square">
-                    <img src="{{ $card1Img }}" 
-                         alt="{{ $b1->title ?? 'Gül Buketleri' }}" 
-                         class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300">
-                </div>
-
-                <div class="relative z-10 pt-2 flex items-center justify-between border-t border-slate-100">
-                    <span class="text-[11px] sm:text-xs font-black text-rose-600 group-hover:translate-x-1 transition-transform inline-flex items-center gap-1">
-                        <span>{{ $b1->button_text ?? 'Hemen İncele' }}</span>
-                        <i class="fas fa-arrow-right text-[9px]"></i>
-                    </span>
-                </div>
-            </a>
-
-            <!-- BANNER 2 (Kutu 2) -->
-            <a href="{{ $b2->link_url ?? route('category.show', 'vazoda-ve-kutuda-tasarimlar') }}" 
-               class="flex-1 bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 hover:border-rose-400 shadow-2xs hover:shadow-xl transition-all duration-300 p-3 sm:p-3.5 flex flex-col justify-between group relative overflow-hidden">
-                <div class="relative z-10">
-                    @if($b2 && $b2->badge)
-                        <span class="inline-block text-[10px] font-black uppercase tracking-wider text-rose-700 bg-rose-50 border border-rose-100 px-2 py-0.5 rounded-md mb-1.5">
-                            {{ $b2->badge }}
+                    <div class="pt-3 flex items-center gap-3">
+                        <span class="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 bg-white text-slate-900 group-hover:bg-rose-600 group-hover:text-white text-xs sm:text-sm font-black rounded-sm shadow-md transition">
+                            <span>{{ $b7->button_text ?? 'Tüm Fırsatları Gör' }}</span>
+                            <i class="fas fa-arrow-right text-[11px] group-hover:translate-x-1 transition-transform"></i>
                         </span>
-                    @endif
-                    <h3 class="text-xs xs:text-sm sm:text-base font-black text-slate-800 leading-tight group-hover:text-rose-600 transition-colors line-clamp-1">
-                        {{ $b2->title ?? 'Kutuda Tasarımlar' }}
-                    </h3>
-                    @if($b2 && $b2->subtitle)
-                        <p class="text-[10px] sm:text-xs text-slate-500 font-medium line-clamp-1 mt-0.5">
-                            {{ $b2->subtitle }}
-                        </p>
-                    @endif
-                </div>
-
-                <!-- Büyük Çiçek Görseli -->
-                <div class="relative z-10 w-full flex-1 flex items-center justify-center my-1.5 w-full aspect-square">
-                    <img src="{{ $card2Img }}" 
-                         alt="{{ $b2->title ?? 'Kutuda Tasarımlar' }}" 
-                         class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300">
-                </div>
-
-                <div class="relative z-10 pt-2 flex items-center justify-between border-t border-slate-100">
-                    <span class="text-[11px] sm:text-xs font-black text-rose-600 group-hover:translate-x-1 transition-transform inline-flex items-center gap-1">
-                        <span>{{ $b2->button_text ?? 'Keşfet' }}</span>
-                        <i class="fas fa-arrow-right text-[9px]"></i>
-                    </span>
-                </div>
-            </a>
-        </div>
-
-        <!-- 2. SÜTUN: BANNER 3 (Üst) & BANNER 4 (Alt) -->
-        <div class="grid grid-cols-2 sm:flex sm:flex-col gap-3 sm:gap-4 lg:gap-5 justify-between">
-            <!-- BANNER 3 (Kutu 3) -->
-            <a href="{{ $b3->link_url ?? route('category.show', 'orkide-ve-saksi-cicekleri') }}" 
-               class="flex-1 bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 hover:border-rose-400 shadow-2xs hover:shadow-xl transition-all duration-300 p-3 sm:p-3.5 flex flex-col justify-between group relative overflow-hidden">
-                <div class="relative z-10">
-                    @if($b3 && $b3->badge)
-                        <span class="inline-block text-[10px] font-black uppercase tracking-wider text-rose-700 bg-rose-50 border border-rose-100 px-2 py-0.5 rounded-md mb-1.5">
-                            {{ $b3->badge }}
-                        </span>
-                    @endif
-                    <h3 class="text-xs xs:text-sm sm:text-base font-black text-slate-800 leading-tight group-hover:text-rose-600 transition-colors line-clamp-1">
-                        {{ $b3->title ?? 'Asil Orkideler' }}
-                    </h3>
-                    @if($b3 && $b3->subtitle)
-                        <p class="text-[10px] sm:text-xs text-slate-500 font-medium line-clamp-1 mt-0.5">
-                            {{ $b3->subtitle }}
-                        </p>
-                    @endif
-                </div>
-
-                <!-- Büyük Çiçek Görseli -->
-                <div class="relative z-10 w-full flex-1 flex items-center justify-center my-1.5 w-full aspect-square">
-                    <img src="{{ $card3Img }}" 
-                         alt="{{ $b3->title ?? 'Asil Orkideler' }}" 
-                         class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300">
-                </div>
-
-                <div class="relative z-10 pt-2 flex items-center justify-between border-t border-slate-100">
-                    <span class="text-[11px] sm:text-xs font-black text-rose-600 group-hover:translate-x-1 transition-transform inline-flex items-center gap-1">
-                        <span>{{ $b3->button_text ?? 'Hemen İncele' }}</span>
-                        <i class="fas fa-arrow-right text-[9px]"></i>
-                    </span>
-                </div>
-            </a>
-
-            <!-- BANNER 4 (Kutu 4) -->
-            <a href="{{ $b4->link_url ?? route('category.show', 'mevsim-cicekleri-ve-lilyum') }}" 
-               class="flex-1 bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 hover:border-rose-400 shadow-2xs hover:shadow-xl transition-all duration-300 p-3 sm:p-3.5 flex flex-col justify-between group relative overflow-hidden">
-                <div class="relative z-10">
-                    @if($b4 && $b4->badge)
-                        <span class="inline-block text-[10px] font-black uppercase tracking-wider text-rose-700 bg-rose-50 border border-rose-100 px-2 py-0.5 rounded-md mb-1.5">
-                            {{ $b4->badge }}
-                        </span>
-                    @endif
-                    <h3 class="text-xs xs:text-sm sm:text-base font-black text-slate-800 leading-tight group-hover:text-rose-600 transition-colors line-clamp-1">
-                        {{ $b4->title ?? 'Mevsim Çiçekleri' }}
-                    </h3>
-                    @if($b4 && $b4->subtitle)
-                        <p class="text-[10px] sm:text-xs text-slate-500 font-medium line-clamp-1 mt-0.5">
-                            {{ $b4->subtitle }}
-                        </p>
-                    @endif
-                </div>
-
-                <!-- Büyük Çiçek Görseli -->
-                <div class="relative z-10 w-full flex-1 flex items-center justify-center my-1.5 w-full aspect-square">
-                    <img src="{{ $card4Img }}" 
-                         alt="{{ $b4->title ?? 'Mevsim Çiçekleri' }}" 
-                         class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300">
-                </div>
-
-                <div class="relative z-10 pt-2 flex items-center justify-between border-t border-slate-100">
-                    <span class="text-[11px] sm:text-xs font-black text-rose-600 group-hover:translate-x-1 transition-transform inline-flex items-center gap-1">
-                        <span>{{ $b4->button_text ?? 'İncele' }}</span>
-                        <i class="fas fa-arrow-right text-[9px]"></i>
-                    </span>
-                </div>
-            </a>
-        </div>
-
-        <!-- 3. SÜTUN: BANNER 5 (Üst) & BANNER 6 (Alt) -->
-        <div class="grid grid-cols-2 sm:flex sm:flex-col gap-3 sm:gap-4 lg:gap-5 justify-between">
-            <!-- BANNER 5 (Kutu 5) -->
-            <a href="{{ $b5->link_url ?? route('category.show', 'dogum-gunu-cicekleri') }}" 
-               class="flex-1 bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 hover:border-rose-400 shadow-2xs hover:shadow-xl transition-all duration-300 p-3 sm:p-3.5 flex flex-col justify-between group relative overflow-hidden">
-                <div class="relative z-10">
-                    @if($b5 && $b5->badge)
-                        <span class="inline-block text-[10px] font-black uppercase tracking-wider text-rose-700 bg-rose-50 border border-rose-100 px-2 py-0.5 rounded-md mb-1.5">
-                            {{ $b5->badge }}
-                        </span>
-                    @endif
-                    <h3 class="text-xs xs:text-sm sm:text-base font-black text-slate-800 leading-tight group-hover:text-rose-600 transition-colors line-clamp-1">
-                        {{ $b5->title ?? 'Doğum Günü' }}
-                    </h3>
-                    @if($b5 && $b5->subtitle)
-                        <p class="text-[10px] sm:text-xs text-slate-500 font-medium line-clamp-1 mt-0.5">
-                            {{ $b5->subtitle }}
-                        </p>
-                    @endif
-                </div>
-
-                <!-- Büyük Çiçek Görseli -->
-                <div class="relative z-10 w-full flex-1 flex items-center justify-center my-1.5 w-full aspect-square">
-                    <img src="{{ $card5Img }}" 
-                         alt="{{ $b5->title ?? 'Doğum Günü' }}" 
-                         class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300">
-                </div>
-
-                <div class="relative z-10 pt-2 flex items-center justify-between border-t border-slate-100">
-                    <span class="text-[11px] sm:text-xs font-black text-rose-600 group-hover:translate-x-1 transition-transform inline-flex items-center gap-1">
-                        <span>{{ $b5->button_text ?? 'Göz At' }}</span>
-                        <i class="fas fa-arrow-right text-[9px]"></i>
-                    </span>
-                </div>
-            </a>
-
-            <!-- BANNER 6 (Kutu 6) -->
-            <a href="{{ $b6->link_url ?? route('category.show', 'yildonumu-ve-sevgiliye') }}" 
-               class="flex-1 bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 hover:border-rose-400 shadow-2xs hover:shadow-xl transition-all duration-300 p-3 sm:p-3.5 flex flex-col justify-between group relative overflow-hidden">
-                <div class="relative z-10">
-                    @if($b6 && $b6->badge)
-                        <span class="inline-block text-[10px] font-black uppercase tracking-wider text-rose-700 bg-rose-50 border border-rose-100 px-2 py-0.5 rounded-md mb-1.5">
-                            {{ $b6->badge }}
-                        </span>
-                    @endif
-                    <h3 class="text-xs xs:text-sm sm:text-base font-black text-slate-800 leading-tight group-hover:text-rose-600 transition-colors line-clamp-1">
-                        {{ $b6->title ?? 'Romantik Seri' }}
-                    </h3>
-                    @if($b6 && $b6->subtitle)
-                        <p class="text-[10px] sm:text-xs text-slate-500 font-medium line-clamp-1 mt-0.5">
-                            {{ $b6->subtitle }}
-                        </p>
-                    @endif
-                </div>
-
-                <!-- Büyük Çiçek Görseli -->
-                <div class="relative z-10 w-full flex-1 flex items-center justify-center my-1.5 w-full aspect-square">
-                    <img src="{{ $card6Img }}" 
-                         alt="{{ $b6->title ?? 'Romantik Seri' }}" 
-                         class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300">
-                </div>
-
-                <div class="relative z-10 pt-2 flex items-center justify-between border-t border-slate-100">
-                    <span class="text-[11px] sm:text-xs font-black text-rose-600 group-hover:translate-x-1 transition-transform inline-flex items-center gap-1">
-                        <span>{{ $b6->button_text ?? 'Seçimi Gör' }}</span>
-                        <i class="fas fa-arrow-right text-[9px]"></i>
-                    </span>
-                </div>
-            </a>
-        </div>
-
-        <!-- 4. SÜTUN: BANNER 7 (DİKEY BOYDAN BOYA BÜYÜK BANNER) -->
-        <div class="flex flex-col h-full col-span-1 sm:col-span-2 lg:col-span-1">
-            <a href="{{ $b7->link_url ?? route('products.index') }}" 
-               class="h-full flex-1 bg-rose-700 hover:bg-rose-800 text-white rounded-2xl sm:rounded-3xl p-5 sm:p-6 lg:p-7 shadow-lg hover:shadow-2xl transition-all duration-300 flex flex-col justify-between group relative overflow-hidden min-h-[460px] sm:min-h-[580px] lg:min-h-[660px] xl:min-h-[720px]">
-                
-                <!-- Üst Bilgi Grubu -->
-                <div class="relative z-10">
-                    @if($b7 && $b7->badge)
-                        <span class="inline-block text-[10px] sm:text-xs font-black uppercase tracking-widest text-amber-300 bg-black/25 backdrop-blur-xs px-3 py-1 rounded-full mb-3 self-start border border-amber-300/30">
-                            {{ $b7->badge }}
-                        </span>
-                    @endif
-
-                    <h2 class="text-xl sm:text-2xl lg:text-3xl font-black text-white leading-tight tracking-tight uppercase">
-                        {{ $b7->title ?? 'Haftanın Özel Çiçek Fırsatları' }}
-                    </h2>
-
-                    @if($b7 && $b7->subtitle)
-                        <p class="text-xs sm:text-sm text-rose-100/90 font-medium mt-1.5 leading-snug">
-                            {{ $b7->subtitle }}
-                        </p>
-                    @endif
-                </div>
-
-                <!-- ÇOK BÜYÜK ÇİÇEK GÖRSELİ (Vitrin Odak Noktası) -->
-                <div class="relative z-10 w-full flex-1 flex items-center justify-center my-4 sm:my-6 overflow-hidden min-h-[260px] sm:min-h-[340px] lg:min-h-[400px]">
-                    <img src="{{ $card7Img }}" 
-                         alt="{{ $b7->title ?? 'Haftanın Özel Çiçek Fırsatları' }}" 
-                         class="w-full aspect-square bg-white p-2 rounded-md object-contain group-hover:scale-105 transition-transform duration-500">
-                </div>
-
-                <!-- Alt Aksiyon Butonu -->
-                <div class="relative z-10 pt-2">
-                    <div class="w-full py-3 px-5 bg-white text-rose-700 hover:bg-rose-50 font-black text-xs sm:text-sm rounded-xl sm:rounded-2xl shadow-md transition-all text-center flex items-center justify-center gap-2 group-hover:shadow-xl">
-                        <span>{{ $b7->button_text ?? 'Tüm Fırsatları Gör' }}</span>
-                        <i class="fas fa-arrow-right text-xs group-hover:translate-x-1.5 transition-transform"></i>
                     </div>
                 </div>
             </a>
+
+            <!-- SAĞ İSTİFLİ 2 YATAY KAMPANYA BANNERI (5/12 = ~%42) -->
+            <div class="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3 sm:gap-4">
+
+                <!-- SAĞ ÜST BANNER (grid_1) -->
+                <a href="{{ $b1->link_url ?? route('category.show', 'gul-buketleri') }}"
+                   class="relative rounded-md overflow-hidden h-[175px] sm:h-[195px] lg:h-[202px] group block border border-slate-200 shadow-xs">
+                    <img src="{{ $heroSide1Img }}"
+                         alt="{{ $b1->title ?? 'VIP Gül Buketleri' }}"
+                         class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500">
+
+                    <div class="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-950/45 to-transparent"></div>
+
+                    <div class="absolute inset-0 p-4 sm:p-5 flex flex-col justify-between max-w-[72%]">
+                        <div>
+                            <span class="inline-block px-2 py-0.5 bg-amber-400 text-slate-950 text-[10px] font-black uppercase rounded-sm">
+                                {{ $b1->badge ?? 'AYNI GÜN TESLİM' }}
+                            </span>
+                            <h3 class="text-base sm:text-xl font-black text-white leading-tight mt-2">
+                                {{ $b1->title ?? 'VIP Gül Buketleri' }}
+                            </h3>
+                            <p class="text-[11px] sm:text-xs text-slate-200 mt-1 line-clamp-2">
+                                {{ $b1->subtitle ?? "35'li Siyah Gold & İthal Güller" }}
+                            </p>
+                        </div>
+
+                        <span class="text-xs font-black text-rose-300 group-hover:text-white inline-flex items-center gap-1.5 transition">
+                            <span>{{ $b1->button_text ?? 'Hemen İncele' }}</span>
+                            <i class="fas fa-arrow-right text-[10px]"></i>
+                        </span>
+                    </div>
+                </a>
+
+                <!-- SAĞ ALT BANNER (grid_2) -->
+                <a href="{{ $b2->link_url ?? route('category.show', 'vazoda-ve-kutuda-cicekler') }}"
+                   class="relative rounded-md overflow-hidden h-[175px] sm:h-[195px] lg:h-[202px] group block border border-slate-200 shadow-xs">
+                    <img src="{{ $heroSide2Img }}"
+                         alt="{{ $b2->title ?? 'Kalp Vazoda Güller' }}"
+                         class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500">
+
+                    <div class="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-950/45 to-transparent"></div>
+
+                    <div class="absolute inset-0 p-4 sm:p-5 flex flex-col justify-between max-w-[72%]">
+                        <div>
+                            <span class="inline-block px-2 py-0.5 bg-emerald-600 text-white text-[10px] font-black uppercase rounded-sm">
+                                {{ $b2->badge ?? 'KALP VAZO' }}
+                            </span>
+                            <h3 class="text-base sm:text-xl font-black text-white leading-tight mt-2">
+                                {{ $b2->title ?? 'Kalp Vazoda Güller' }}
+                            </h3>
+                            <p class="text-[11px] sm:text-xs text-slate-200 mt-1 line-clamp-2">
+                                {{ $b2->subtitle ?? "11'li Pembe & Beyaz Gül Serisi" }}
+                            </p>
+                        </div>
+
+                        <span class="text-xs font-black text-emerald-300 group-hover:text-white inline-flex items-center gap-1.5 transition">
+                            <span>{{ $b2->button_text ?? 'Keşfet' }}</span>
+                            <i class="fas fa-arrow-right text-[10px]"></i>
+                        </span>
+                    </div>
+                </a>
+
+            </div>
+        </div>
+
+        <!-- 2. HERO ALTI 3'LÜ KOLEKSİYON YAŞAM BANNERLARI (~160px) -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+
+            <!-- KOLEKSİYON 1 (grid_3) -->
+            <a href="{{ $b3->link_url ?? route('category.show', 'orkideler') }}"
+               class="relative rounded-md overflow-hidden h-[135px] sm:h-[160px] group block border border-slate-200 shadow-2xs">
+                <img src="{{ $col1Img }}" alt="{{ $b3->title ?? 'Asil Orkideler' }}"
+                     class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500">
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/35 to-transparent"></div>
+                <div class="absolute inset-x-0 bottom-0 p-4 flex items-end justify-between gap-2">
+                    <div>
+                        <span class="text-[10px] font-black uppercase text-emerald-300 tracking-wider block">{{ $b3->badge ?? 'ÇOK SATAN' }}</span>
+                        <h3 class="text-base sm:text-lg font-black text-white leading-tight">{{ $b3->title ?? 'Asil Orkideler' }}</h3>
+                    </div>
+                    <span class="w-8 h-8 rounded-full bg-white/90 text-slate-900 group-hover:bg-rose-600 group-hover:text-white flex items-center justify-center text-xs transition shrink-0">
+                        <i class="fas fa-arrow-right"></i>
+                    </span>
+                </div>
+            </a>
+
+            <!-- KOLEKSİYON 2 (grid_4) -->
+            <a href="{{ $b4->link_url ?? route('category.show', 'papatya-ve-mevsim-buketleri') }}"
+               class="relative rounded-md overflow-hidden h-[135px] sm:h-[160px] group block border border-slate-200 shadow-2xs">
+                <img src="{{ $col2Img }}" alt="{{ $b4->title ?? 'Kır & Mevsim Buketleri' }}"
+                     class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500">
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/35 to-transparent"></div>
+                <div class="absolute inset-x-0 bottom-0 p-4 flex items-end justify-between gap-2">
+                    <div>
+                        <span class="text-[10px] font-black uppercase text-amber-300 tracking-wider block">{{ $b4->badge ?? 'TAPTAZE' }}</span>
+                        <h3 class="text-base sm:text-lg font-black text-white leading-tight">{{ $b4->title ?? 'Kır & Krizantem' }}</h3>
+                    </div>
+                    <span class="w-8 h-8 rounded-full bg-white/90 text-slate-900 group-hover:bg-rose-600 group-hover:text-white flex items-center justify-center text-xs transition shrink-0">
+                        <i class="fas fa-arrow-right"></i>
+                    </span>
+                </div>
+            </a>
+
+            <!-- KOLEKSİYON 3 (grid_5) -->
+            <a href="{{ $b5->link_url ?? route('category.show', 'vazoda-ve-kutuda-cicekler') }}"
+               class="relative rounded-md overflow-hidden h-[135px] sm:h-[160px] group block border border-slate-200 shadow-2xs">
+                <img src="{{ $col3Img }}" alt="{{ $b5->title ?? 'Vazoda Tasarımlar' }}"
+                     class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500">
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/35 to-transparent"></div>
+                <div class="absolute inset-x-0 bottom-0 p-4 flex items-end justify-between gap-2">
+                    <div>
+                        <span class="text-[10px] font-black uppercase text-rose-300 tracking-wider block">{{ $b5->badge ?? 'ÖZEL SERİ' }}</span>
+                        <h3 class="text-base sm:text-lg font-black text-white leading-tight">{{ $b5->title ?? 'Vazoda & Kutuda' }}</h3>
+                    </div>
+                    <span class="w-8 h-8 rounded-full bg-white/90 text-slate-900 group-hover:bg-rose-600 group-hover:text-white flex items-center justify-center text-xs transition shrink-0">
+                        <i class="fas fa-arrow-right"></i>
+                    </span>
+                </div>
+            </a>
+
         </div>
 
     </div>
-</div>
+</section>
