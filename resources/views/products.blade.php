@@ -145,9 +145,9 @@
                                     </div>
 
                                     <!-- Görsel -->
-                                    <a href="{{ route('product.show', $prod->slug) }}" class="relative aspect-[4/5] bg-rose-50 overflow-hidden block">
+                                    <a href="{{ route('product.show', $prod->slug) }}" class="relative aspect-square bg-white p-2 overflow-hidden block">
                                         <img src="{{ $prod->image_url }}" alt="{{ $prod->name }}" 
-                                             class="w-full h-full object-cover group-hover:scale-108 transition-transform duration-500">
+                                             class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500">
                                     </a>
 
                                     <!-- Bilgi -->

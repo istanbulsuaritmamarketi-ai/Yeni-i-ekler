@@ -46,7 +46,7 @@
         <div class="grid grid-cols-2 sm:flex sm:flex-col gap-3 sm:gap-4 lg:gap-5 justify-between">
             <!-- BANNER 1 (Kutu 1) -->
             <a href="{{ $b1->link_url ?? route('category.show', 'gul-buketleri') }}" 
-               class="flex-1 bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 hover:border-rose-400 shadow-2xs hover:shadow-xl transition-all duration-300 p-3.5 sm:p-4.5 flex flex-col justify-between group relative overflow-hidden">
+               class="flex-1 bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 hover:border-rose-400 shadow-2xs hover:shadow-xl transition-all duration-300 p-3 sm:p-3.5 flex flex-col justify-between group relative overflow-hidden">
                 <div class="relative z-10">
                     @if($b1 && $b1->badge)
                         <span class="inline-block text-[10px] font-black uppercase tracking-wider text-rose-700 bg-rose-50 border border-rose-100 px-2 py-0.5 rounded-md mb-1.5">
@@ -64,10 +64,10 @@
                 </div>
 
                 <!-- Büyük Çiçek Görseli -->
-                <div class="relative z-10 w-full flex-1 flex items-center justify-center my-2 sm:my-3 min-h-[170px] sm:min-h-[210px] lg:min-h-[230px] xl:min-h-[260px]">
+                <div class="relative z-10 w-full flex-1 flex items-center justify-center my-1.5 w-full aspect-square">
                     <img src="{{ $card1Img }}" 
                          alt="{{ $b1->title ?? 'Gül Buketleri' }}" 
-                         class="h-[160px] xs:h-[180px] sm:h-[200px] lg:h-[225px] xl:h-[255px] w-auto max-w-[96%] object-contain filter drop-shadow-md group-hover:scale-108 group-hover:-translate-y-1.5 transition-all duration-300">
+                         class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300">
                 </div>
 
                 <div class="relative z-10 pt-2 flex items-center justify-between border-t border-slate-100">
@@ -80,7 +80,7 @@
 
             <!-- BANNER 2 (Kutu 2) -->
             <a href="{{ $b2->link_url ?? route('category.show', 'vazoda-ve-kutuda-tasarimlar') }}" 
-               class="flex-1 bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 hover:border-rose-400 shadow-2xs hover:shadow-xl transition-all duration-300 p-3.5 sm:p-4.5 flex flex-col justify-between group relative overflow-hidden">
+               class="flex-1 bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 hover:border-rose-400 shadow-2xs hover:shadow-xl transition-all duration-300 p-3 sm:p-3.5 flex flex-col justify-between group relative overflow-hidden">
                 <div class="relative z-10">
                     @if($b2 && $b2->badge)
                         <span class="inline-block text-[10px] font-black uppercase tracking-wider text-rose-700 bg-rose-50 border border-rose-100 px-2 py-0.5 rounded-md mb-1.5">
@@ -98,10 +98,10 @@
                 </div>
 
                 <!-- Büyük Çiçek Görseli -->
-                <div class="relative z-10 w-full flex-1 flex items-center justify-center my-2 sm:my-3 min-h-[170px] sm:min-h-[210px] lg:min-h-[230px] xl:min-h-[260px]">
+                <div class="relative z-10 w-full flex-1 flex items-center justify-center my-1.5 w-full aspect-square">
                     <img src="{{ $card2Img }}" 
                          alt="{{ $b2->title ?? 'Kutuda Tasarımlar' }}" 
-                         class="h-[160px] xs:h-[180px] sm:h-[200px] lg:h-[225px] xl:h-[255px] w-auto max-w-[96%] object-contain filter drop-shadow-md group-hover:scale-108 group-hover:-translate-y-1.5 transition-all duration-300">
+                         class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300">
                 </div>
 
                 <div class="relative z-10 pt-2 flex items-center justify-between border-t border-slate-100">
@@ -117,7 +117,7 @@
         <div class="grid grid-cols-2 sm:flex sm:flex-col gap-3 sm:gap-4 lg:gap-5 justify-between">
             <!-- BANNER 3 (Kutu 3) -->
             <a href="{{ $b3->link_url ?? route('category.show', 'orkide-ve-saksi-cicekleri') }}" 
-               class="flex-1 bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 hover:border-rose-400 shadow-2xs hover:shadow-xl transition-all duration-300 p-3.5 sm:p-4.5 flex flex-col justify-between group relative overflow-hidden">
+               class="flex-1 bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 hover:border-rose-400 shadow-2xs hover:shadow-xl transition-all duration-300 p-3 sm:p-3.5 flex flex-col justify-between group relative overflow-hidden">
                 <div class="relative z-10">
                     @if($b3 && $b3->badge)
                         <span class="inline-block text-[10px] font-black uppercase tracking-wider text-rose-700 bg-rose-50 border border-rose-100 px-2 py-0.5 rounded-md mb-1.5">
@@ -135,10 +135,10 @@
                 </div>
 
                 <!-- Büyük Çiçek Görseli -->
-                <div class="relative z-10 w-full flex-1 flex items-center justify-center my-2 sm:my-3 min-h-[170px] sm:min-h-[210px] lg:min-h-[230px] xl:min-h-[260px]">
+                <div class="relative z-10 w-full flex-1 flex items-center justify-center my-1.5 w-full aspect-square">
                     <img src="{{ $card3Img }}" 
                          alt="{{ $b3->title ?? 'Asil Orkideler' }}" 
-                         class="h-[160px] xs:h-[180px] sm:h-[200px] lg:h-[225px] xl:h-[255px] w-auto max-w-[96%] object-contain filter drop-shadow-md group-hover:scale-108 group-hover:-translate-y-1.5 transition-all duration-300">
+                         class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300">
                 </div>
 
                 <div class="relative z-10 pt-2 flex items-center justify-between border-t border-slate-100">
@@ -151,7 +151,7 @@
 
             <!-- BANNER 4 (Kutu 4) -->
             <a href="{{ $b4->link_url ?? route('category.show', 'mevsim-cicekleri-ve-lilyum') }}" 
-               class="flex-1 bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 hover:border-rose-400 shadow-2xs hover:shadow-xl transition-all duration-300 p-3.5 sm:p-4.5 flex flex-col justify-between group relative overflow-hidden">
+               class="flex-1 bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 hover:border-rose-400 shadow-2xs hover:shadow-xl transition-all duration-300 p-3 sm:p-3.5 flex flex-col justify-between group relative overflow-hidden">
                 <div class="relative z-10">
                     @if($b4 && $b4->badge)
                         <span class="inline-block text-[10px] font-black uppercase tracking-wider text-rose-700 bg-rose-50 border border-rose-100 px-2 py-0.5 rounded-md mb-1.5">
@@ -169,10 +169,10 @@
                 </div>
 
                 <!-- Büyük Çiçek Görseli -->
-                <div class="relative z-10 w-full flex-1 flex items-center justify-center my-2 sm:my-3 min-h-[170px] sm:min-h-[210px] lg:min-h-[230px] xl:min-h-[260px]">
+                <div class="relative z-10 w-full flex-1 flex items-center justify-center my-1.5 w-full aspect-square">
                     <img src="{{ $card4Img }}" 
                          alt="{{ $b4->title ?? 'Mevsim Çiçekleri' }}" 
-                         class="h-[160px] xs:h-[180px] sm:h-[200px] lg:h-[225px] xl:h-[255px] w-auto max-w-[96%] object-contain filter drop-shadow-md group-hover:scale-108 group-hover:-translate-y-1.5 transition-all duration-300">
+                         class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300">
                 </div>
 
                 <div class="relative z-10 pt-2 flex items-center justify-between border-t border-slate-100">
@@ -188,7 +188,7 @@
         <div class="grid grid-cols-2 sm:flex sm:flex-col gap-3 sm:gap-4 lg:gap-5 justify-between">
             <!-- BANNER 5 (Kutu 5) -->
             <a href="{{ $b5->link_url ?? route('category.show', 'dogum-gunu-cicekleri') }}" 
-               class="flex-1 bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 hover:border-rose-400 shadow-2xs hover:shadow-xl transition-all duration-300 p-3.5 sm:p-4.5 flex flex-col justify-between group relative overflow-hidden">
+               class="flex-1 bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 hover:border-rose-400 shadow-2xs hover:shadow-xl transition-all duration-300 p-3 sm:p-3.5 flex flex-col justify-between group relative overflow-hidden">
                 <div class="relative z-10">
                     @if($b5 && $b5->badge)
                         <span class="inline-block text-[10px] font-black uppercase tracking-wider text-rose-700 bg-rose-50 border border-rose-100 px-2 py-0.5 rounded-md mb-1.5">
@@ -206,10 +206,10 @@
                 </div>
 
                 <!-- Büyük Çiçek Görseli -->
-                <div class="relative z-10 w-full flex-1 flex items-center justify-center my-2 sm:my-3 min-h-[170px] sm:min-h-[210px] lg:min-h-[230px] xl:min-h-[260px]">
+                <div class="relative z-10 w-full flex-1 flex items-center justify-center my-1.5 w-full aspect-square">
                     <img src="{{ $card5Img }}" 
                          alt="{{ $b5->title ?? 'Doğum Günü' }}" 
-                         class="h-[160px] xs:h-[180px] sm:h-[200px] lg:h-[225px] xl:h-[255px] w-auto max-w-[96%] object-contain filter drop-shadow-md group-hover:scale-108 group-hover:-translate-y-1.5 transition-all duration-300">
+                         class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300">
                 </div>
 
                 <div class="relative z-10 pt-2 flex items-center justify-between border-t border-slate-100">
@@ -222,7 +222,7 @@
 
             <!-- BANNER 6 (Kutu 6) -->
             <a href="{{ $b6->link_url ?? route('category.show', 'yildonumu-ve-sevgiliye') }}" 
-               class="flex-1 bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 hover:border-rose-400 shadow-2xs hover:shadow-xl transition-all duration-300 p-3.5 sm:p-4.5 flex flex-col justify-between group relative overflow-hidden">
+               class="flex-1 bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 hover:border-rose-400 shadow-2xs hover:shadow-xl transition-all duration-300 p-3 sm:p-3.5 flex flex-col justify-between group relative overflow-hidden">
                 <div class="relative z-10">
                     @if($b6 && $b6->badge)
                         <span class="inline-block text-[10px] font-black uppercase tracking-wider text-rose-700 bg-rose-50 border border-rose-100 px-2 py-0.5 rounded-md mb-1.5">
@@ -240,10 +240,10 @@
                 </div>
 
                 <!-- Büyük Çiçek Görseli -->
-                <div class="relative z-10 w-full flex-1 flex items-center justify-center my-2 sm:my-3 min-h-[170px] sm:min-h-[210px] lg:min-h-[230px] xl:min-h-[260px]">
+                <div class="relative z-10 w-full flex-1 flex items-center justify-center my-1.5 w-full aspect-square">
                     <img src="{{ $card6Img }}" 
                          alt="{{ $b6->title ?? 'Romantik Seri' }}" 
-                         class="h-[160px] xs:h-[180px] sm:h-[200px] lg:h-[225px] xl:h-[255px] w-auto max-w-[96%] object-contain filter drop-shadow-md group-hover:scale-108 group-hover:-translate-y-1.5 transition-all duration-300">
+                         class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300">
                 </div>
 
                 <div class="relative z-10 pt-2 flex items-center justify-between border-t border-slate-100">
@@ -283,7 +283,7 @@
                 <div class="relative z-10 w-full flex-1 flex items-center justify-center my-4 sm:my-6 overflow-hidden min-h-[260px] sm:min-h-[340px] lg:min-h-[400px]">
                     <img src="{{ $card7Img }}" 
                          alt="{{ $b7->title ?? 'Haftanın Özel Çiçek Fırsatları' }}" 
-                         class="max-h-[260px] xs:max-h-[300px] sm:max-h-[360px] lg:max-h-[420px] xl:max-h-[460px] w-auto max-w-[96%] object-contain filter drop-shadow-2xl group-hover:scale-108 group-hover:-translate-y-2 transition-all duration-500">
+                         class="w-full aspect-square bg-white p-2 rounded-md object-contain group-hover:scale-105 transition-transform duration-500">
                 </div>
 
                 <!-- Alt Aksiyon Butonu -->

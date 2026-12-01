@@ -15,17 +15,16 @@
             </a>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
-            @foreach($categories->take(6) as $cat)
+        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-4 gap-4 sm:gap-5">
+            @foreach($categories->take(8) as $cat)
                 <a href="{{ route('category.show', $cat->slug) }}" 
-                   class="group bg-white rounded-3xl p-3 sm:p-4 text-center border border-rose-100 hover:border-rose-300 shadow-2xs hover:shadow-lg transition-all duration-300 flex flex-col items-center">
-                    <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden bg-rose-50 mb-3 group-hover:scale-110 transition-transform duration-300 shadow-xs">
-                        <img src="{{ $cat->image_url }}" alt="{{ $cat->name }}" class="w-full h-full object-cover">
+                   class="group bg-white rounded-md p-2.5 sm:p-3 text-center border border-rose-100 hover:border-rose-400 shadow-2xs hover:shadow-lg transition-all duration-300 flex flex-col items-center">
+                    <div class="w-full aspect-square rounded-md overflow-hidden bg-white mb-2.5 group-hover:scale-[1.03] transition-transform duration-300">
+                        <img src="{{ $cat->image_url }}" alt="{{ $cat->name }}" class="w-full h-full object-contain p-1">
                     </div>
-                    <span class="text-xs font-black text-slate-800 group-hover:text-rose-600 transition-colors line-clamp-1">
+                    <span class="text-sm font-black text-slate-800 group-hover:text-rose-600 transition-colors line-clamp-1">
                         {{ $cat->name }}
                     </span>
-                    <span class="text-[10px] text-slate-400 mt-0.5">Taze Buketler</span>
                 </a>
             @endforeach
         </div>
@@ -63,25 +62,25 @@
                         @endif
                     </div>
 
-                    <!-- Görsel Alanı (Hover Zoom) -->
-                    <a href="{{ route('product.show', $prod->slug) }}" class="relative aspect-[4/5] bg-rose-50 overflow-hidden block">
+                    <!-- Görsel Alanı (1:1 Stüdyo Odaklı) -->
+                    <a href="{{ route('product.show', $prod->slug) }}" class="relative aspect-square bg-white overflow-hidden block p-2">
                         <img src="{{ $prod->image_url }}" alt="{{ $prod->name }}" 
-                             class="w-full h-full object-cover group-hover:scale-108 transition-transform duration-500">
+                             class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500">
                     </a>
 
-                    <!-- İçerik Alanı -->
-                    <div class="p-4 sm:p-4 flex-1 flex flex-col justify-between">
+                    <!-- İçerik Alanı (Kompakt) -->
+                    <div class="p-3 sm:p-3.5 flex-1 flex flex-col justify-between border-t border-slate-100">
                         <div>
                             <span class="text-[10px] font-bold text-rose-500 uppercase tracking-wider block">
                                 {{ $prod->category->name ?? 'Taze Çiçek' }}
                             </span>
-                            <h3 class="text-sm sm:text-sm font-extrabold text-slate-900 mt-1 line-clamp-2 group-hover:text-rose-600 transition-colors">
+                            <h3 class="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5 line-clamp-2 group-hover:text-rose-600 transition-colors">
                                 <a href="{{ route('product.show', $prod->slug) }}">{{ $prod->name }}</a>
                             </h3>
                         </div>
 
                         <!-- Fiyat ve Aksiyon -->
-                        <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                        <div class="mt-2.5 pt-2.5 border-t border-slate-100 flex items-center justify-between">
                             <div>
                                 @if($prod->campaign_price)
                                     <div class="text-[10px] text-slate-400 line-through">₺{{ number_format($prod->price, 0, ',', '.') }}</div>
