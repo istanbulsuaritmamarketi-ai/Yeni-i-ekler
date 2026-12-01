@@ -231,15 +231,25 @@
                         <h1 class="text-2xl sm:text-3xl font-black text-slate-900 mt-1 leading-snug">
                             {{ $product->name }}
                         </h1>
-                        <div class="flex items-center gap-3 mt-2 text-xs text-slate-500">
-                            <div class="flex items-center text-amber-400">
-                                <i class="fas fa-star"></i>
-                                <i class="fas fa-star"></i>
-                                <i class="fas fa-star"></i>
-                                <i class="fas fa-star"></i>
-                                <i class="fas fa-star"></i>
-                                <span class="font-bold text-slate-700 ml-1.5">5.0 (38 Değerlendirme)</span>
-                            </div>
+                        @php
+                            $reviewCount = $product->reviews->count();
+                            $avgRating = $reviewCount > 0 ? round($product->reviews->avg('rating'), 1) : 0;
+                        @endphp
+                        <div class="flex items-center gap-3 mt-2 text-xs text-slate-500 flex-wrap">
+                            <a href="#degerlendirmeler" class="flex items-center hover:underline">
+                                @if($reviewCount > 0)
+                                    <span class="flex items-center text-amber-400">
+                                        @for($star = 1; $star <= 5; $star++)
+                                            <i class="fas fa-star {{ $star <= round($avgRating) ? 'text-amber-400' : 'text-slate-200' }}"></i>
+                                        @endfor
+                                    </span>
+                                    <span class="font-bold text-slate-700 ml-1.5">{{ number_format($avgRating, 1) }} ({{ $reviewCount }} Değerlendirme)</span>
+                                @else
+                                    <span class="font-semibold text-slate-500 hover:text-rose-600 transition">
+                                        <i class="far fa-star text-amber-400 mr-1"></i> Henüz değerlendirme yok &mdash; İlk yorumu yaz
+                                    </span>
+                                @endif
+                            </a>
                             <span>•</span>
                             <span class="text-emerald-600 font-bold"><i class="fas fa-shield-alt"></i> Stokta Var</span>
                         </div>
@@ -460,6 +470,118 @@
                                 </div>
                             </div>
                         </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MÜŞTERİ DEĞERLENDİRMELERİ & YORUM FORMU -->
+            <div id="degerlendirmeler" class="mt-14 pt-10 border-t border-rose-100">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                    <!-- Sol: Gerçek Müşteri Yorumları -->
+                    <div class="lg:col-span-7 bg-white rounded-md p-6 sm:p-8 border border-rose-100 shadow-2xs space-y-5">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                            <div>
+                                <h3 class="text-base font-black text-slate-900 flex items-center gap-2">
+                                    <i class="fas fa-star text-amber-400"></i> Müşteri Değerlendirmeleri
+                                </h3>
+                                <p class="text-xs text-slate-500 mt-0.5">Yalnızca gerçek müşteri yorumları yönetici onayının ardından yayınlanır.</p>
+                            </div>
+                            @if($reviewCount > 0)
+                                <div class="text-right">
+                                    <span class="text-xl font-black text-slate-900">{{ number_format($avgRating, 1) }}</span>
+                                    <span class="text-xs text-slate-400 block">{{ $reviewCount }} yorum</span>
+                                </div>
+                            @endif
+                        </div>
+
+                        @if($reviewCount > 0)
+                            <div class="space-y-4">
+                                @foreach($product->reviews as $rev)
+                                    <div class="p-4 rounded-md bg-slate-50 border border-slate-100 space-y-1.5">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <span class="text-xs font-black text-slate-900">{{ $rev->name }}</span>
+                                            <span class="text-[11px] text-slate-400">{{ $rev->created_at?->format('d.m.Y') }}</span>
+                                        </div>
+                                        <div class="flex items-center gap-0.5 text-xs">
+                                            @for($star = 1; $star <= 5; $star++)
+                                                <i class="fas fa-star {{ $star <= $rev->rating ? 'text-amber-400' : 'text-slate-200' }}"></i>
+                                            @endfor
+                                        </div>
+                                        <p class="text-xs text-slate-700 leading-relaxed">{{ $rev->comment }}</p>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @else
+                            <div class="py-10 text-center text-slate-400 space-y-2">
+                                <i class="far fa-comment-dots text-3xl text-slate-300"></i>
+                                <p class="text-xs font-bold text-slate-600">Bu ürün için henüz değerlendirme yapılmamış.</p>
+                                <p class="text-[11px] text-slate-400">İlk değerlendirmeyi sağdaki formdan gönderebilirsiniz.</p>
+                            </div>
+                        @endif
+                    </div>
+
+                    <!-- Sağ: Değerlendirme Gönder Formu -->
+                    <div class="lg:col-span-5 bg-white rounded-md p-6 sm:p-8 border border-rose-100 shadow-2xs"
+                         x-data="{ selectedRating: {{ (int) old('rating', 5) }} }">
+                        <h3 class="text-base font-black text-slate-900 mb-1">Ürünü Değerlendir</h3>
+                        <p class="text-xs text-slate-500 mb-4">Deneyiminizi paylaşın, diğer müşterilerimize yol gösterin.</p>
+
+                        @if(session('review_success'))
+                            <div class="mb-4 p-3.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
+                                {{ session('review_success') }}
+                            </div>
+                        @endif
+
+                        @if($errors->any())
+                            <div class="mb-4 p-3.5 rounded-md bg-red-50 border border-red-200 text-red-700 text-xs font-semibold space-y-1">
+                                @foreach($errors->all() as $err)
+                                    <div>{{ $err }}</div>
+                                @endforeach
+                            </div>
+                        @endif
+
+                        <form action="{{ route('reviews.store', $product) }}" method="POST" class="space-y-4">
+                            @csrf
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5">Puanınız *</label>
+                                <input type="hidden" name="rating" :value="selectedRating">
+                                <div class="flex items-center gap-1.5">
+                                    @for($star = 1; $star <= 5; $star++)
+                                        <button type="button" @click="selectedRating = {{ $star }}"
+                                                class="text-xl transition hover:scale-110 cursor-pointer focus:outline-none">
+                                            <i class="fas fa-star" :class="selectedRating >= {{ $star }} ? 'text-amber-400' : 'text-slate-200'"></i>
+                                        </button>
+                                    @endfor
+                                    <span class="text-xs font-bold text-slate-600 ml-2" x-text="selectedRating + ' / 5'"></span>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Adınız Soyadınız *</label>
+                                <input type="text" name="name" value="{{ old('name', auth()->user()->name ?? '') }}" required
+                                       placeholder="Örn: Ahmet Yılmaz"
+                                       class="w-full px-3.5 py-2.5 text-xs border border-slate-200 rounded-md focus:border-rose-500 focus:ring-rose-500">
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">E-posta (İsteğe Bağlı)</label>
+                                <input type="email" name="email" value="{{ old('email', auth()->user()->email ?? '') }}"
+                                       placeholder="ornek@eposta.com"
+                                       class="w-full px-3.5 py-2.5 text-xs border border-slate-200 rounded-md focus:border-rose-500 focus:ring-rose-500">
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Yorumunuz *</label>
+                                <textarea name="comment" rows="3" required minlength="5"
+                                          placeholder="Çiçeklerin tazeliği, sunumu ve teslimat hakkında görüşlerinizi yazın..."
+                                          class="w-full px-3.5 py-2.5 text-xs border border-slate-200 rounded-md focus:border-rose-500 focus:ring-rose-500">{{ old('comment') }}</textarea>
+                            </div>
+
+                            <button type="submit"
+                                    class="w-full py-3 bg-rose-600 hover:bg-rose-700 text-white font-black text-xs rounded-md transition cursor-pointer shadow-xs">
+                                Değerlendirmeyi Gönder
+                            </button>
+                        </form>
                     </div>
                 </div>
             </div>
