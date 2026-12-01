@@ -94,7 +94,7 @@
       }">
 
     <!-- ANA HEADER & ARAMA & SEPET ALANI -->
-    <header class="bg-white shadow-xs sticky top-0 z-40 border-b border-rose-100 w-full max-w-full overflow-x-hidden">
+    <header class="bg-white shadow-xs sticky top-0 z-40 border-b border-rose-100 w-full max-w-full">
         <div class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 w-full">
             <div class="flex justify-between items-center h-16 sm:h-22 gap-2 sm:gap-4 w-full">
                 
@@ -211,42 +211,83 @@
             </div>
         </div>
 
-        <!-- ÇİÇEK KATEGORİ GEZİNTİ ŞERİDİ (Desktop & Mobile Scroll) -->
-        <div class="bg-white border-t border-rose-50 shadow-2xs w-full overflow-hidden">
-            <div class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 w-full overflow-hidden">
-                <nav class="flex items-center space-x-1 sm:space-x-2 py-2 sm:py-2.5 overflow-x-auto no-scrollbar text-xs font-bold text-slate-700 whitespace-nowrap touch-pan-x">
-                    <a href="{{ route('custom-bouquet.index') }}" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-rose-600 text-white hover:bg-rose-700 transition shadow-xs font-black">
-                        <i class="fas fa-magic text-white/80"></i>
-                        <span>Kendi Buketini Oluştur</span>
-                    </a>
-                    <a href="{{ route('home') }}" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl hover:bg-rose-50 hover:text-rose-600 transition {{ request()->routeIs('home') ? 'bg-rose-50 text-rose-600 font-extrabold' : '' }}">
-                        <span>Tümü</span>
-                    </a>
-                    <a href="{{ route('category.show', 'gul-buketleri') }}" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl hover:bg-rose-50 hover:text-rose-600 transition {{ request()->is('kategori/gul-buketleri*') ? 'bg-rose-50 text-rose-600 font-extrabold' : '' }}">
-                        <span>Gül Buketleri</span>
-                    </a>
-                    <a href="{{ route('category.show', 'orkide-ve-saksi-cicekleri') }}" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl hover:bg-rose-50 hover:text-rose-600 transition {{ request()->is('kategori/orkide-ve-saksi-cicekleri*') ? 'bg-rose-50 text-rose-600 font-extrabold' : '' }}">
-                        <span>Orkide &amp; Saksı</span>
-                    </a>
-                    <a href="{{ route('category.show', 'mevsim-cicekleri-ve-lilyum') }}" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl hover:bg-rose-50 hover:text-rose-600 transition {{ request()->is('kategori/mevsim-cicekleri-ve-lilyum*') ? 'bg-rose-50 text-rose-600 font-extrabold' : '' }}">
-                        <span>Papatya &amp; Lilyum</span>
-                    </a>
-                    <a href="{{ route('category.show', 'vazoda-ve-kutuda-tasarimlar') }}" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl hover:bg-rose-50 hover:text-rose-600 transition {{ request()->is('kategori/vazoda-ve-kutuda-tasarimlar*') ? 'bg-rose-50 text-rose-600 font-extrabold' : '' }}">
-                        <span>Kutuda Çiçekler</span>
-                    </a>
-                    <a href="{{ route('category.show', 'dogum-gunu-cicekleri') }}" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl hover:bg-rose-50 hover:text-rose-600 transition {{ request()->is('kategori/dogum-gunu-cicekleri*') ? 'bg-rose-50 text-rose-600 font-extrabold' : '' }}">
-                        <span>Doğum Günü</span>
-                    </a>
-                    <a href="{{ route('category.show', 'yildonumu-ve-sevgiliye') }}" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl hover:bg-rose-50 hover:text-rose-600 transition {{ request()->is('kategori/yildonumu-ve-sevgiliye*') ? 'bg-rose-50 text-rose-600 font-extrabold' : '' }}">
-                        <span>Sevgiliye &amp; Yıldönümü</span>
-                    </a>
-                    <a href="{{ route('category.show', 'cikolata-ve-hediye-eslikcileri') }}" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl hover:bg-rose-50 hover:text-rose-600 transition {{ request()->is('kategori/cikolata-ve-hediye-eslikcileri*') ? 'bg-rose-50 text-rose-600 font-extrabold' : '' }}">
-                        <span>Çikolata &amp; Hediye</span>
-                    </a>
-                    <a href="{{ route('products.index', ['badge' => 'AYNI GÜN']) }}" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-amber-50 text-amber-800 hover:bg-amber-100 transition border border-amber-200">
-                        <i class="fas fa-bolt text-amber-500"></i>
-                        <span>Aynı Gün Teslimat</span>
-                    </a>
+        <!-- ÇİÇEK KATEGORİ GEZİNTİ ŞERİDİ (Özel Sıralı & Açılır Menülü) -->
+        <div class="bg-white border-t border-rose-50 shadow-2xs w-full relative z-30">
+            <div class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 w-full">
+                <nav class="flex items-center flex-wrap lg:flex-nowrap gap-1 sm:gap-1.5 py-2 sm:py-2.5 text-xs font-bold text-slate-700">
+
+                    {{-- 1. TÜMÜ (Sadece Çiçek Kategorileri Açılır Menü) --}}
+                    <div class="relative" x-data="{ openAll: false }" @mouseenter="openAll = true" @mouseleave="openAll = false">
+                        <button type="button" @click="openAll = !openAll"
+                                class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-rose-600 text-white hover:bg-rose-700 transition font-black cursor-pointer">
+                            <i class="fas fa-th-large text-[11px]"></i>
+                            <span>Tümü</span>
+                            <i class="fas fa-chevron-down text-[10px] transition-transform" :class="openAll ? 'rotate-180' : ''"></i>
+                        </button>
+                        <div x-show="openAll" x-transition x-cloak @click.away="openAll = false"
+                             class="absolute left-0 top-full mt-1 w-60 bg-white border border-slate-200 shadow-xl rounded-md py-1.5 z-50">
+                            <a href="{{ route('products.index') }}" class="flex items-center justify-between px-4 py-2 text-xs font-black text-rose-600 hover:bg-rose-50 border-b border-slate-100">
+                                <span>Tüm Çiçekleri Gör</span>
+                                <i class="fas fa-arrow-right text-[10px]"></i>
+                            </a>
+                            <a href="{{ route('products.index', ['search' => 'Geçmiş Olsun']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Geçmiş Olsun</a>
+                            <a href="{{ route('products.index', ['search' => 'Yeni İş']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Yeni İş / Terfi</a>
+                            <a href="{{ route('products.index', ['search' => 'Bebek']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Doğum / Yeni Bebek</a>
+                            <a href="{{ route('products.index', ['search' => 'Yıldönümü']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Yıldönümü</a>
+                            <a href="{{ route('products.index', ['search' => 'Tasarım']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Tasarım Çiçekler</a>
+                            <a href="{{ route('products.index', ['search' => 'Buket']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Çiçek Buketleri</a>
+                            <a href="{{ route('products.index', ['search' => 'Düğün']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Nikah / Düğün</a>
+                            <a href="{{ route('products.index', ['search' => 'Açılış']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Açılış / Kutlama</a>
+                            <a href="{{ route('products.index', ['search' => 'Çelenk']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Cenaze Çelenkleri</a>
+                        </div>
+                    </div>
+
+                    {{-- 2. ÜRÜNE GÖRE (Çiçek Türü Açılır Menü) --}}
+                    <div class="relative" x-data="{ openType: false }" @mouseenter="openType = true" @mouseleave="openType = false">
+                        <button type="button" @click="openType = !openType"
+                                class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-forest-700 text-white hover:bg-forest-800 transition font-black cursor-pointer">
+                            <i class="fas fa-spa text-[11px]"></i>
+                            <span>Ürüne Göre</span>
+                            <i class="fas fa-chevron-down text-[10px] transition-transform" :class="openType ? 'rotate-180' : ''"></i>
+                        </button>
+                        <div x-show="openType" x-transition x-cloak @click.away="openType = false"
+                             class="absolute left-0 top-full mt-1 w-56 bg-white border border-slate-200 shadow-xl rounded-md py-1.5 z-50">
+                            <a href="{{ route('products.index', ['search' => 'Orkide']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Orkide</a>
+                            <a href="{{ route('products.index', ['search' => 'Gül']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Gül</a>
+                            <a href="{{ route('products.index', ['search' => 'Papatya']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Papatya / Gerbera</a>
+                            <a href="{{ route('products.index', ['search' => 'Saksı']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Saksı Çiçekleri</a>
+                            <a href="{{ route('products.index', ['search' => 'Lilyum']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Lilyum</a>
+                            <a href="{{ route('products.index', ['search' => 'Ayçiçeği']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Ayçiçeği</a>
+                            <a href="{{ route('products.index', ['search' => 'Hüsnüyusuf']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Hüsnüyusuf</a>
+                            <a href="{{ route('products.index', ['search' => 'Karanfil']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Karanfil</a>
+                            <a href="{{ route('products.index', ['search' => 'Antoryum']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Antoryum</a>
+                        </div>
+                    </div>
+
+                    {{-- 3. SIRALI ÜRÜN GRUPLARI --}}
+                    <div class="flex items-center space-x-1 overflow-x-auto no-scrollbar whitespace-nowrap">
+                        <a href="{{ route('products.index', ['search' => 'Aşk']) }}" class="px-3 py-1.5 rounded-md hover:bg-rose-50 hover:text-rose-600 transition {{ request('search') === 'Aşk' ? 'bg-rose-50 text-rose-600 font-extrabold' : '' }}">
+                            Sevgi - Aşk
+                        </a>
+                        <a href="{{ route('products.index', ['search' => 'Doğum Günü']) }}" class="px-3 py-1.5 rounded-md hover:bg-rose-50 hover:text-rose-600 transition {{ request('search') === 'Doğum Günü' ? 'bg-rose-50 text-rose-600 font-extrabold' : '' }}">
+                            Doğum Günü
+                        </a>
+                        <a href="{{ route('products.index', ['search' => 'Buket']) }}" class="px-3 py-1.5 rounded-md hover:bg-rose-50 hover:text-rose-600 transition {{ request('search') === 'Buket' ? 'bg-rose-50 text-rose-600 font-extrabold' : '' }}">
+                            Buketler
+                        </a>
+                        <a href="{{ route('products.index', ['search' => 'Yeni İş']) }}" class="px-3 py-1.5 rounded-md hover:bg-rose-50 hover:text-rose-600 transition {{ request('search') === 'Yeni İş' ? 'bg-rose-50 text-rose-600 font-extrabold' : '' }}">
+                            Yeni İş - Terfi
+                        </a>
+                        <a href="{{ route('products.index', ['search' => 'Açılış']) }}" class="px-3 py-1.5 rounded-md hover:bg-rose-50 hover:text-rose-600 transition {{ request('search') === 'Açılış' ? 'bg-rose-50 text-rose-600 font-extrabold' : '' }}">
+                            Açılış - Kutlama
+                        </a>
+                        <a href="{{ route('products.index', ['search' => 'Çelenk']) }}" class="px-3 py-1.5 rounded-md hover:bg-rose-50 hover:text-rose-600 transition {{ request('search') === 'Çelenk' ? 'bg-rose-50 text-rose-600 font-extrabold' : '' }}">
+                            Cenaze - Merasim
+                        </a>
+                        <a href="{{ route('products.index', ['search' => 'VIP']) }}" class="px-3 py-1.5 rounded-md hover:bg-rose-50 hover:text-rose-600 transition {{ request('search') === 'VIP' ? 'bg-rose-50 text-rose-600 font-extrabold' : '' }}">
+                            Premium Çiçekler
+                        </a>
+                    </div>
                 </nav>
             </div>
         </div>
