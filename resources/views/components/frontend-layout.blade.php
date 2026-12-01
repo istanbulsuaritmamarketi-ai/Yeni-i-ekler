@@ -214,18 +214,23 @@
         <!-- ÇİÇEK KATEGORİ GEZİNTİ ŞERİDİ (Özel Sıralı & Açılır Menülü) -->
         <div class="bg-white border-t border-rose-50 shadow-2xs w-full relative z-30">
             <div class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 w-full">
-                <nav class="flex items-center flex-wrap lg:flex-nowrap gap-1 sm:gap-1.5 py-2 sm:py-2.5 text-xs font-bold text-slate-700">
+                <nav class="flex items-center flex-wrap lg:flex-nowrap gap-1 sm:gap-1.5 py-2 sm:py-2.5 text-xs font-bold text-slate-700"
+                     x-data="{ activeMenu: null, isHoverable() { return window.matchMedia('(hover: hover) and (pointer: fine)').matches } }"
+                     @click.away="activeMenu = null">
 
                     {{-- 1. TÜMÜ (Sadece Çiçek Kategorileri Açılır Menü) --}}
-                    <div class="relative" x-data="{ openAll: false }" @mouseenter="openAll = true" @mouseleave="openAll = false">
-                        <button type="button" @click="openAll = !openAll"
+                    <div class="relative"
+                         @mouseenter="if (isHoverable()) activeMenu = 'all'"
+                         @mouseleave="if (isHoverable()) activeMenu = null">
+                        <button type="button" @click.stop="activeMenu = (activeMenu === 'all' ? null : 'all')"
                                 class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-rose-600 text-white hover:bg-rose-700 transition font-black cursor-pointer">
                             <i class="fas fa-th-large text-[11px]"></i>
                             <span>Tümü</span>
-                            <i class="fas fa-chevron-down text-[10px] transition-transform" :class="openAll ? 'rotate-180' : ''"></i>
+                            <i class="fas fa-chevron-down text-[10px] transition-transform" :class="activeMenu === 'all' ? 'rotate-180' : ''"></i>
                         </button>
-                        <div x-show="openAll" x-transition x-cloak @click.away="openAll = false"
-                             class="absolute left-0 top-full mt-1 w-60 bg-white border border-slate-200 shadow-xl rounded-md py-1.5 z-50">
+                        <div x-show="activeMenu === 'all'" x-transition x-cloak
+                             class="absolute left-0 top-full pt-1 w-60 z-50">
+                            <div class="bg-white border border-slate-200 shadow-xl rounded-md py-1.5">
                             <a href="{{ route('products.index') }}" class="flex items-center justify-between px-4 py-2 text-xs font-black text-rose-600 hover:bg-rose-50 border-b border-slate-100">
                                 <span>Tüm Çiçekleri Gör</span>
                                 <i class="fas fa-arrow-right text-[10px]"></i>
@@ -239,19 +244,23 @@
                             <a href="{{ route('products.index', ['search' => 'Düğün']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Nikah / Düğün</a>
                             <a href="{{ route('products.index', ['search' => 'Açılış']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Açılış / Kutlama</a>
                             <a href="{{ route('products.index', ['search' => 'Çelenk']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Cenaze Çelenkleri</a>
+                            </div>
                         </div>
                     </div>
 
                     {{-- 2. ÜRÜNE GÖRE (Çiçek Türü Açılır Menü) --}}
-                    <div class="relative" x-data="{ openType: false }" @mouseenter="openType = true" @mouseleave="openType = false">
-                        <button type="button" @click="openType = !openType"
+                    <div class="relative"
+                         @mouseenter="if (isHoverable()) activeMenu = 'type'"
+                         @mouseleave="if (isHoverable()) activeMenu = null">
+                        <button type="button" @click.stop="activeMenu = (activeMenu === 'type' ? null : 'type')"
                                 class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-forest-700 text-white hover:bg-forest-800 transition font-black cursor-pointer">
                             <i class="fas fa-spa text-[11px]"></i>
                             <span>Ürüne Göre</span>
-                            <i class="fas fa-chevron-down text-[10px] transition-transform" :class="openType ? 'rotate-180' : ''"></i>
+                            <i class="fas fa-chevron-down text-[10px] transition-transform" :class="activeMenu === 'type' ? 'rotate-180' : ''"></i>
                         </button>
-                        <div x-show="openType" x-transition x-cloak @click.away="openType = false"
-                             class="absolute left-0 top-full mt-1 w-56 bg-white border border-slate-200 shadow-xl rounded-md py-1.5 z-50">
+                        <div x-show="activeMenu === 'type'" x-transition x-cloak
+                             class="absolute left-0 top-full pt-1 w-56 z-50">
+                            <div class="bg-white border border-slate-200 shadow-xl rounded-md py-1.5">
                             <a href="{{ route('products.index', ['search' => 'Orkide']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Orkide</a>
                             <a href="{{ route('products.index', ['search' => 'Gül']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Gül</a>
                             <a href="{{ route('products.index', ['search' => 'Papatya']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Papatya / Gerbera</a>
@@ -261,6 +270,7 @@
                             <a href="{{ route('products.index', ['search' => 'Hüsnüyusuf']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Hüsnüyusuf</a>
                             <a href="{{ route('products.index', ['search' => 'Karanfil']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Karanfil</a>
                             <a href="{{ route('products.index', ['search' => 'Antoryum']) }}" class="block px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">Antoryum</a>
+                            </div>
                         </div>
                     </div>
 
