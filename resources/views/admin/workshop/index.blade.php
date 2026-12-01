@@ -1,38 +1,37 @@
 <x-app-layout>
     <x-slot name="header">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-2xl bg-rose-600 text-white flex items-center justify-center text-lg shadow-sm shrink-0">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-md bg-rose-600 text-white flex items-center justify-center text-lg shadow-sm shrink-0">
                     <i class="fas fa-camera"></i>
                 </div>
-                <div>
-                    <h2 class="font-black text-xl sm:text-2xl text-slate-900 leading-tight flex items-center gap-2">
+                <div class="min-w-0">
+                    <h2 class="font-black text-lg sm:text-xl text-slate-900 leading-tight flex items-center gap-2 flex-wrap">
                         <span>Çiçekçi Atölye &amp; Mobil Kamera</span>
-                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-black bg-blue-100 text-blue-700 uppercase tracking-wider">Mobil Hızlı Mod
-                        </span>
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-black bg-forest-50 text-forest-700 border border-forest-200 uppercase tracking-wider whitespace-nowrap shrink-0">Mobil Hızlı Mod</span>
                     </h2>
-                    <p class="text-xs text-slate-500 mt-0.5">Siparişleri hızlı hazırla, kamerasından foto çek, tek dokunuşla kuryeye veya onaya ilet</p>
+                    <p class="text-xs text-slate-500 mt-0.5 truncate">Siparişleri hızlı hazırla, kamerasından foto çek, tek dokunuşla kuryeye veya onaya ilet</p>
                 </div>
             </div>
 
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 shrink-0">
                 <button type="button" onclick="openQrScannerModal()" 
-                        class="bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs px-3.5 py-2.5 rounded-xl shadow-xs transition flex items-center gap-2 active:scale-95">
-                    <i class="fas fa-qrcode text-blue-400"></i>
+                        class="bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs px-3.5 py-2 rounded-md shadow-xs transition flex items-center gap-2 active:scale-95 whitespace-nowrap shrink-0 cursor-pointer">
+                    <i class="fas fa-qrcode text-rose-400"></i>
                     <span>Fiş QR Oku</span>
                 </button>
 
                 <a href="{{ route('admin.orders.index') }}" 
-                   class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs px-3.5 py-2.5 rounded-xl transition flex items-center gap-1.5">
+                   class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs px-3.5 py-2 rounded-md transition flex items-center gap-1.5 whitespace-nowrap shrink-0">
                     <i class="fas fa-list"></i>
-                    <span class="hidden sm:inline">Normal Liste</span>
+                    <span>Normal Liste</span>
                 </a>
             </div>
         </div>
     </x-slot>
 
-    <div class="py-4 sm:py-6" x-data="workshopApp()">
-        <div class="max-w-[1536px] mx-auto px-3 sm:px-6 lg:px-8 space-y-4">
+    <div x-data="workshopApp()">
+        <div class="max-w-[1536px] mx-auto space-y-4">
 
             <!-- BİLDİRİMLER -->
             @if(session('success'))
@@ -50,12 +49,12 @@
                     <div class="relative flex-1">
                         <input type="text" name="search" value="{{ $search ?? '' }}" 
                                placeholder="Sipariş No (#YC-..), Alıcı Adı, Telefon veya Semt..." 
-                               class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition">
+                               class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-100 transition">
                         <div class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">
                             <i class="fas fa-search"></i>
                         </div>
                     </div>
-                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-2.5 rounded-2xl transition shadow-xs active:scale-95">Bul
+                    <button type="submit" class="bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-4 py-2.5 rounded-2xl transition shadow-xs active:scale-95">Bul
                     </button>
                     @if(!empty($search))
                         <a href="{{ route('admin.workshop.index', ['tab' => $tab]) }}" class="bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold px-3 py-2.5 rounded-2xl transition flex items-center">Sıfırla
@@ -354,7 +353,7 @@
                                 <!-- BÜYÜK DOKUNMATİK KAMERA BUTONU -->
                                 <button type="button" 
                                         @click="openCaptureModal({{ $order->id }}, '{{ $order->order_number }}', '{{ addslashes($product->name ?? 'Çiçek Tasarımı') }}')"
-                                        class="w-full py-3 px-4 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-black text-sm shadow-sm hover:shadow transition flex items-center justify-center gap-2.5 active:scale-98">
+                                        class="w-full py-3 px-4 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-black text-sm shadow-sm hover:shadow transition flex items-center justify-center gap-2.5 active:scale-98">
                                     <i class="fas fa-camera text-base"></i>
                                     <span>{{ $hasPhoto ? 'Fotoğrafı Değiştir / Çek' : 'Fotoğraf Çek & Durum Güncelle' }}</span>
                                 </button>
@@ -475,7 +474,7 @@
 
                                 <!-- HTML5 Kamera Açıcı (capture="environment" arka kamerayı doğrudan açar) -->
                                 <div>
-                                    <label class="cursor-pointer inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-black text-sm px-6 py-3 rounded-2xl shadow-md transition active:scale-95">
+                                    <label class="cursor-pointer inline-flex items-center gap-2 bg-rose-600 hover:bg-rose-700 text-white font-black text-sm px-6 py-3 rounded-2xl shadow-md transition active:scale-95">
                                         <i class="fas fa-camera text-base"></i>
                                         <span>KAMERAYI AÇ</span>
                                         <input type="file" 
@@ -581,7 +580,7 @@
                             <input type="text" id="manual-qr-input" placeholder="Örn: YC-20261009-8472" 
                                    class="flex-1 px-3 py-2 border border-slate-200 rounded-xl text-xs uppercase font-mono">
                             <button type="button" onclick="handleManualQrSubmit()" 
-                                    class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-2 rounded-xl">Git
+                                    class="bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-4 py-2 rounded-xl">Git
                             </button>
                         </div>
                     </div>

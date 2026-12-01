@@ -87,6 +87,11 @@
             .admin-panel .text-\[9px\] { font-size: 12.5px !important; line-height: 16px !important; }
             .admin-panel .text-\[10px\] { font-size: 13.5px !important; line-height: 18px !important; }
             .admin-panel .text-\[11px\] { font-size: 14.5px !important; line-height: 19px !important; }
+            .admin-panel header a,
+            .admin-panel header button {
+                white-space: nowrap;
+                flex-shrink: 0;
+            }
         </style>
 
         <!-- Scripts -->
@@ -105,17 +110,17 @@
             
             <!-- Modern Header (Top bar) -->
             <header class="bg-white/95 backdrop-blur-md sticky top-0 z-20 border-b border-gray-200/80 px-4 sm:px-6 py-2.5 shadow-xs">
-                <div class="flex items-center justify-between gap-4">
+                <div class="flex flex-wrap xl:flex-nowrap items-center justify-between gap-3">
                     
                     <!-- Left: Header / Breadcrumb -->
-                    <div class="flex items-center gap-3 min-w-0 flex-1">
+                    <div class="flex items-center gap-3 min-w-0 flex-1 basis-full xl:basis-auto">
                         <!-- Mobile Hamburger Button -->
                         <button @click="open = ! open" class="lg:hidden p-2 rounded-xl text-gray-500 hover:text-gray-900 hover:bg-gray-100 focus:outline-none transition">
                             <i class="fas fa-bars text-base"></i>
                         </button>
 
                         @isset($header)
-                            <div class="min-w-0">
+                            <div class="min-w-0 flex-1">
                                 {{ $header }}
                             </div>
                         @else
