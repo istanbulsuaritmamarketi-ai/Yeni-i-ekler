@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Banner;
 use App\Models\BouquetPackage;
 use App\Models\BouquetRibbon;
 use App\Models\BouquetSize;
@@ -138,11 +139,17 @@ class StorefrontEnhancementsTest extends TestCase
 
     public function test_homepage_renders_bento_and_wide_lifestyle_banners(): void
     {
+        $legacyBanner = Banner::where('position', 'grid_7')->first();
+        if ($legacyBanner) {
+            $legacyBanner->update(['image_path' => 'studio-products/s042.webp']);
+        }
+
         $this->get('/')
             ->assertStatus(200)
             ->assertSee('HAFTANIN ÖZEL ÇİÇEK FIRSATLARI')
             ->assertSee('Vazoda Zarif Tasarımlar')
-            ->assertSee('Sevgiliye Kırmızı Güller');
+            ->assertSee('Sevgiliye Kırmızı Güller')
+            ->assertSee('images/banners/hero-main.webp');
     }
 
     public function test_catalog_same_day_filter_budget_presets_and_header_popular_terms(): void

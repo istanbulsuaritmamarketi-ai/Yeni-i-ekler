@@ -8,33 +8,12 @@
     $b5 = $banners->get('grid_5');
     $b7 = $banners->get('grid_7');
 
-    $resolveBannerImg = function ($banner, string $fallback) {
-        if (! $banner || ! $banner->image_path) {
-            return asset($fallback);
-        }
-        $path = $banner->image_path;
-        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
-            return $path;
-        }
-        if (file_exists(public_path('storage/' . $path))) {
-            return asset('storage/' . $path);
-        }
-        if (file_exists(public_path('images/' . $path))) {
-            return asset('images/' . $path);
-        }
-        if (file_exists(public_path($path))) {
-            return asset($path);
-        }
-
-        return asset($fallback);
-    };
-
-    $heroMainImg = $resolveBannerImg($b7, 'images/banners/hero-main.webp');
-    $heroSide1Img = $resolveBannerImg($b1, 'images/banners/hero-side-1.webp');
-    $heroSide2Img = $resolveBannerImg($b2, 'images/banners/hero-side-2.webp');
-    $col1Img = $resolveBannerImg($b3, 'images/banners/col-orkideler.webp');
-    $col2Img = $resolveBannerImg($b4, 'images/banners/col-buketler.webp');
-    $col3Img = $resolveBannerImg($b5, 'images/banners/col-vazoda.webp');
+    $heroMainImg = $b7 ? $b7->resolveLifestyleUrl('images/banners/hero-main.webp') : asset('images/banners/hero-main.webp');
+    $heroSide1Img = $b1 ? $b1->resolveLifestyleUrl('images/banners/hero-side-1.webp') : asset('images/banners/hero-side-1.webp');
+    $heroSide2Img = $b2 ? $b2->resolveLifestyleUrl('images/banners/hero-side-2.webp') : asset('images/banners/hero-side-2.webp');
+    $col1Img = $b3 ? $b3->resolveLifestyleUrl('images/banners/col-orkideler.webp') : asset('images/banners/col-orkideler.webp');
+    $col2Img = $b4 ? $b4->resolveLifestyleUrl('images/banners/col-buketler.webp') : asset('images/banners/col-buketler.webp');
+    $col3Img = $b5 ? $b5->resolveLifestyleUrl('images/banners/col-vazoda.webp') : asset('images/banners/col-vazoda.webp');
 @endphp
 
 <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 pt-4 pb-3 sm:pt-5 sm:pb-4 w-full overflow-hidden">

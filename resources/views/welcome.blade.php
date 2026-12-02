@@ -58,7 +58,7 @@
     <!-- 3.5 ÇİÇEKSEPETİ STİLİ 2'Lİ GENİŞ YAŞAM KAMPANYA BANNERLARI -->
     @php
         $b6 = $banners->firstWhere('position', 'grid_6');
-        $b6Img = $b6 && $b6->image_path ? (file_exists(public_path('images/' . $b6->image_path)) ? asset('images/' . $b6->image_path) : asset('images/banners/promo-dogumgunu.webp')) : asset('images/banners/promo-dogumgunu.webp');
+        $b6Img = $b6 ? $b6->resolveLifestyleUrl('images/banners/promo-dogumgunu.webp') : asset('images/banners/promo-dogumgunu.webp');
     @endphp
     <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 py-4 w-full overflow-hidden">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">

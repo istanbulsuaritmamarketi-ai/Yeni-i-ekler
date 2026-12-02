@@ -179,7 +179,7 @@
                 </div>
 
                 <!-- Akıllı Çiçek Arama Çubuğu & Açılır Panel (Desktop) -->
-                <div class="flex-1 min-w-[200px] lg:min-w-[280px] max-w-xl mx-2 lg:mx-4 hidden sm:block relative" @click.away="searchOpen = false">
+                <div class="flex-1 min-w-0 max-w-sm lg:max-w-md xl:max-w-xl mx-1.5 sm:mx-2 lg:mx-3 hidden sm:block relative" @click.away="searchOpen = false">
                     <form action="{{ route('products.index') }}" method="GET" class="relative group">
                         <input type="text" name="search" x-model="searchQuery"
                                @focus="openSearch()" @input="schedulePreview()"
@@ -273,7 +273,7 @@
 
                     <!-- Teslimat Konumu Seçici Rozeti (Header) -->
                     <button type="button" @click="$dispatch('open-location-modal')"
-                            class="hidden lg:flex items-center gap-1.5 px-2.5 py-2 rounded-md border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100/80 text-emerald-900 text-xs font-bold transition max-w-[165px] cursor-pointer"
+                            class="hidden lg:flex items-center gap-1.5 px-2.5 py-2 rounded-md border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100/80 text-emerald-900 text-xs font-bold transition max-w-[135px] xl:max-w-[165px] cursor-pointer"
                             title="Teslimat Konumu Seçin (Mahalle, Hastane, AVM, İlçe)">
                         <i class="fas fa-map-marker-alt text-rose-600 shrink-0"></i>
                         <span class="truncate" x-text="$store.location.label || 'Teslimat Yeri'">Teslimat Yeri</span>
@@ -300,12 +300,12 @@
                         @if(auth()->user()->is_admin || in_array(auth()->user()->role, ['admin', 'superadmin']))
                             <a href="{{ route('dashboard') }}" class="flex items-center gap-1.5 p-2 sm:px-3 sm:py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl sm:rounded-2xl text-xs font-extrabold transition shadow-sm shrink-0" title="Yönetim Paneli">
                                 <i class="fas fa-shield-alt text-amber-400"></i>
-                                <span class="hidden sm:inline">Yönetim</span>
+                                <span class="hidden xl:inline">Yönetim</span>
                             </a>
                         @else
                             <a href="{{ route('customer.account') }}" class="flex items-center gap-1.5 p-2 sm:px-3 sm:py-2 bg-rose-50 hover:bg-rose-100 text-rose-900 rounded-xl sm:rounded-2xl text-xs font-extrabold transition shrink-0" title="Hesabım">
                                 <i class="fas fa-user text-rose-600"></i>
-                                <span class="hidden sm:inline">Hesabım</span>
+                                <span class="hidden xl:inline">Hesabım</span>
                             </a>
                         @endif
 
@@ -315,7 +315,7 @@
                            class="flex items-center gap-1.5 p-2 sm:px-3 sm:py-2 rounded-xl sm:rounded-2xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 shadow-2xs text-xs font-black transition shrink-0 active:scale-95"
                            title="Güvenli Çıkış Yap">
                             <i class="fas fa-power-off text-xs"></i>
-                            <span class="hidden sm:inline">Çıkış</span>
+                            <span class="hidden xl:inline">Çıkış</span>
                         </a>
                         <form id="frontend-header-logout-form" method="POST" action="{{ route('logout') }}" class="hidden">
                             @csrf
@@ -323,7 +323,7 @@
                     @else
                         <a href="{{ route('login') }}" class="flex items-center gap-1.5 p-2 sm:px-3 sm:py-2 rounded-xl sm:rounded-2xl hover:bg-slate-100 text-slate-700 text-xs font-bold transition shrink-0" title="Giriş Yap">
                             <i class="fas fa-user-circle text-slate-400 text-base"></i>
-                            <span class="hidden sm:inline">Giriş Yap</span>
+                            <span class="hidden xl:inline">Giriş Yap</span>
                         </a>
                     @endauth
 
@@ -398,7 +398,7 @@
 
         <div class="bg-white border-t border-rose-50 shadow-2xs w-full relative z-30">
             <div class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 w-full">
-                <nav class="flex items-center flex-wrap lg:flex-nowrap gap-1.5 py-2 sm:py-2.5 text-xs font-bold text-slate-700"
+                <nav class="flex items-center flex-wrap gap-1.5 py-2 sm:py-2.5 text-xs font-bold text-slate-700"
                      x-data="{ activeMenu: null, isHoverable() { return window.matchMedia('(hover: hover) and (pointer: fine)').matches } }"
                      @click.away="activeMenu = null">
 

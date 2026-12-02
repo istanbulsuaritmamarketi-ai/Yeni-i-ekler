@@ -35,4 +35,33 @@ class Banner extends Model
 
         return asset('images/placeholder-flower.svg');
     }
+
+    /**
+     * Resolve custom banner image while overriding legacy studio-product cutouts with curated lifestyle photography.
+     */
+    public function resolveLifestyleUrl(string $fallbackPath): string
+    {
+        $path = trim((string) $this->image_path);
+        if ($path === '' || str_starts_with($path, 'studio-products/') || str_starts_with($path, 'images/studio-products/')) {
+            return asset($fallbackPath);
+        }
+
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+            return $path;
+        }
+
+        if (file_exists(public_path('storage/' . $path))) {
+            return asset('storage/' . $path);
+        }
+
+        if (file_exists(public_path('images/' . $path))) {
+            return asset('images/' . $path);
+        }
+
+        if (file_exists(public_path($path))) {
+            return asset($path);
+        }
+
+        return asset($fallbackPath);
+    }
 }
