@@ -13,14 +13,14 @@ export default {
         extend: {
             borderRadius: {
                 none: '0px',
-                sm: '1px',
-                DEFAULT: '2px',
-                md: '3px',
-                lg: '4px',
-                xl: '4px',
-                '2xl': '5px',
-                '3xl': '6px',
-                full: '4px',
+                sm: '8px',
+                DEFAULT: '12px',
+                md: '14px',
+                lg: '18px',
+                xl: '20px',
+                '2xl': '24px',
+                '3xl': '28px',
+                full: '9999px',
             },
             colors: {
                 // Taze Buketler Lale Eflatun / Canlı Fuşya Paleti (Logo ile %100 Uyumlu)

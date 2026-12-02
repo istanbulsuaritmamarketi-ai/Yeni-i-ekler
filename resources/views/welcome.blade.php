@@ -23,7 +23,7 @@
         <div class="flex items-center gap-2.5 sm:gap-4 overflow-x-auto no-scrollbar pb-1">
             @foreach($quickCircleItems as $qc)
                 <a href="{{ $qc['url'] }}" class="shrink-0 w-20 sm:w-24 flex flex-col items-center text-center group">
-                    <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-md {{ $qc['tint'] }} border p-2 shadow-2xs overflow-hidden transition group-hover:-translate-y-0.5 group-hover:border-rose-500 flex items-center justify-center">
+                    <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl {{ $qc['tint'] }} border p-2 surface-soft overflow-hidden transition group-hover:-translate-y-0.5 group-hover:border-rose-400 flex items-center justify-center">
                         <img src="{{ asset($qc['img']) }}" alt="{{ $qc['label'] }}" class="w-full h-full object-contain group-hover:scale-105 transition-transform">
                     </div>
                     <span class="text-[11px] font-extrabold text-slate-700 group-hover:text-rose-600 mt-1.5 line-clamp-2 leading-tight">
@@ -63,13 +63,13 @@
     <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 py-4 w-full overflow-hidden">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
             <a href="{{ $b6->link_url ?? route('products.index', ['search' => 'Doğum Günü']) }}"
-               class="relative rounded-md overflow-hidden min-h-[195px] sm:h-[225px] group block border border-slate-200 shadow-2xs">
+               class="relative rounded-2xl overflow-hidden min-h-[195px] sm:h-[225px] group block border border-slate-200/70 surface-soft">
                 <img src="{{ $b6Img }}" alt="{{ $b6->title ?? 'Doğum Günü & Kutlama Buketleri' }}"
                      class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500">
                 <div class="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-950/45 to-transparent"></div>
                 <div class="absolute inset-0 p-5 sm:p-6 flex flex-col justify-between max-w-md">
                     <div>
-                        <span class="inline-block px-2.5 py-0.5 bg-emerald-600 text-white text-[10px] font-black uppercase rounded-sm">AYNI GÜN TESLİMAT</span>
+                        <span class="inline-block px-3 py-0.5 bg-emerald-600 text-white text-[10px] font-black uppercase rounded-full">AYNI GÜN TESLİMAT</span>
                         <h3 class="text-lg sm:text-xl font-black text-white leading-tight mt-2 line-clamp-2">{{ $b6->title ?? 'Doğum Günü & Kutlama Buketleri' }}</h3>
                         <p class="text-xs text-slate-200 mt-1 line-clamp-1">{{ $b6->subtitle ?? 'Sevdiklerinize neşe dolu taze renkler gönderin.' }}</p>
                     </div>
@@ -81,13 +81,13 @@
             </a>
 
             <a href="{{ route('category.show', 'vazoda-ve-kutuda-cicekler') }}"
-               class="relative rounded-md overflow-hidden min-h-[195px] sm:h-[225px] group block border border-slate-200 shadow-2xs">
+               class="relative rounded-2xl overflow-hidden min-h-[195px] sm:h-[225px] group block border border-slate-200/70 surface-soft">
                 <img src="{{ asset('images/banners/col-vazoda.webp') }}" alt="Özel Vazoda & Hediye Aranjmanları"
                      class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500">
                 <div class="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-950/45 to-transparent"></div>
                 <div class="absolute inset-0 p-5 sm:p-6 flex flex-col justify-between max-w-md">
                     <div>
-                        <span class="inline-block px-2.5 py-0.5 bg-rose-600 text-white text-[10px] font-black uppercase rounded-sm">ATÖLYE TASARIMLARI</span>
+                        <span class="inline-block px-3 py-0.5 bg-rose-600 text-white text-[10px] font-black uppercase rounded-full">ATÖLYE TASARIMLARI</span>
                         <h3 class="text-lg sm:text-xl font-black text-white leading-tight mt-2 line-clamp-2">Vazoda Zarif Tasarımlar</h3>
                         <p class="text-xs text-slate-200 mt-1 line-clamp-1">Cam vazoda uzun ömürlü gül, papatya ve lilyum aranjmanları.</p>
                     </div>
@@ -106,10 +106,10 @@
                  scrollLeft() { $refs.sameDaySlider.scrollBy({ left: -320, behavior: 'smooth' }); },
                  scrollRight() { $refs.sameDaySlider.scrollBy({ left: 320, behavior: 'smooth' }); }
              }">
-        <div class="bg-white border border-rose-100 rounded-md p-4 sm:p-6 shadow-2xs">
+        <div class="bg-white border border-rose-100/80 rounded-2xl p-4 sm:p-6 surface-soft">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
                 <div>
-                    <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-sm text-[11px] font-black text-rose-700 bg-rose-50 border border-rose-200 mb-1">
+                    <div class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[11px] font-black text-rose-700 bg-rose-50 border border-rose-200/70 mb-1">
                         <i class="fas fa-truck-fast text-xs text-rose-600"></i>
                         <span>Ekspres Kurye</span>
                     </div>
@@ -118,16 +118,16 @@
 
                 <div class="flex items-center gap-2 self-start sm:self-auto">
                     <a href="{{ route('products.index', ['badge' => 'AYNI GÜN']) }}"
-                       class="inline-flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-black px-3.5 py-2 rounded-sm transition">
+                       class="inline-flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-black px-4 py-2 rounded-full transition">
                         <span>Tümünü Gör</span>
                         <i class="fas fa-chevron-right text-[9px]"></i>
                     </a>
                     <button type="button" @click="scrollLeft()" aria-label="Geri"
-                            class="w-8 h-8 rounded-sm bg-white hover:bg-rose-50 text-slate-700 border border-slate-200 flex items-center justify-center text-xs cursor-pointer">
+                            class="w-8 h-8 rounded-full bg-white hover:bg-rose-50 text-slate-700 border border-slate-200 flex items-center justify-center text-xs cursor-pointer transition">
                         <i class="fas fa-chevron-left"></i>
                     </button>
                     <button type="button" @click="scrollRight()" aria-label="İleri"
-                            class="w-8 h-8 rounded-sm bg-white hover:bg-rose-50 text-slate-700 border border-slate-200 flex items-center justify-center text-xs cursor-pointer">
+                            class="w-8 h-8 rounded-full bg-white hover:bg-rose-50 text-slate-700 border border-slate-200 flex items-center justify-center text-xs cursor-pointer transition">
                         <i class="fas fa-chevron-right"></i>
                     </button>
                 </div>
@@ -145,10 +145,10 @@
 
     <!-- 5. KENDİ BUKETİNİ KENDİN OLUŞTUR (ATÖLYE BANNERI) -->
     <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 my-6 w-full overflow-hidden">
-        <div class="relative bg-gradient-to-br from-rose-950 via-pink-900 to-slate-900 rounded-md p-6 sm:p-10 text-white shadow-lg overflow-hidden border border-rose-500/20">
+        <div class="relative bg-gradient-to-br from-rose-950 via-pink-900 to-slate-900 rounded-3xl p-6 sm:p-10 text-white shadow-xl overflow-hidden border border-rose-500/20">
             <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                 <div class="lg:col-span-7 space-y-3 text-center lg:text-left">
-                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-sm bg-white/10 text-rose-200 text-xs font-black uppercase tracking-wider border border-white/10">
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 text-rose-200 text-xs font-black uppercase tracking-wider border border-white/15">
                         <i class="fas fa-magic text-rose-300"></i>
                         <span>Atölye Tasarım Sihirbazı</span>
                     </div>
@@ -163,7 +163,7 @@
 
                     <div class="pt-2">
                         <a href="{{ route('custom-bouquet.index') }}"
-                           class="inline-flex items-center gap-2 bg-rose-600 hover:bg-rose-500 text-white font-black text-xs sm:text-sm px-6 py-3 rounded-sm shadow-md transition">
+                           class="inline-flex items-center gap-2 bg-rose-600 hover:bg-rose-500 text-white font-black text-xs sm:text-sm px-6 py-3 rounded-full shadow-lg transition hover:-translate-y-0.5">
                             <i class="fas fa-paint-brush"></i>
                             <span>Buketi Tasarlamaya Başla &rarr;</span>
                         </a>
@@ -171,8 +171,8 @@
                 </div>
 
                 <div class="lg:col-span-5 flex justify-center">
-                    <div class="w-full max-w-sm bg-white/10 rounded-md p-4 border border-white/20 text-center space-y-3">
-                        <div class="w-full aspect-[4/3] rounded-sm overflow-hidden bg-rose-50/20 relative">
+                    <div class="w-full max-w-sm bg-white/10 rounded-2xl p-4 border border-white/20 text-center space-y-3 backdrop-blur-sm">
+                        <div class="w-full aspect-[4/3] rounded-xl overflow-hidden bg-rose-50/20 relative">
                             <img src="{{ asset('images/custom-bouquet-placeholder.svg') }}" alt="Özel Tasarım Buket" class="w-full h-full object-cover">
                         </div>
                         <div class="flex items-center justify-around text-[11px] text-rose-100 font-bold">
@@ -215,7 +215,7 @@
     <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 py-4 w-full overflow-hidden">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <a href="{{ route('products.index', ['search' => 'Aşk']) }}"
-               class="relative rounded-md overflow-hidden h-[155px] sm:h-[175px] group block border border-slate-200 shadow-2xs">
+               class="relative rounded-2xl overflow-hidden h-[155px] sm:h-[175px] group block border border-slate-200/70 surface-soft surface-soft-hover">
                 <img src="{{ asset('images/banners/hero-main.webp') }}" alt="Sevgiliye & Yıldönümü Çiçekleri"
                      class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500">
                 <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/40 to-transparent"></div>
@@ -229,7 +229,7 @@
             </a>
 
             <a href="{{ route('products.index', ['search' => 'Yeni İş']) }}"
-               class="relative rounded-md overflow-hidden h-[155px] sm:h-[175px] group block border border-slate-200 shadow-2xs">
+               class="relative rounded-2xl overflow-hidden h-[155px] sm:h-[175px] group block border border-slate-200/70 surface-soft surface-soft-hover">
                 <img src="{{ asset('images/banners/col-orkideler.webp') }}" alt="Yeni İş & Terfi Orkideleri"
                      class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500">
                 <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/40 to-transparent"></div>
@@ -243,7 +243,7 @@
             </a>
 
             <a href="{{ route('products.index', ['search' => 'Geçmiş Olsun']) }}"
-               class="relative rounded-md overflow-hidden h-[155px] sm:h-[175px] group block border border-slate-200 shadow-2xs">
+               class="relative rounded-2xl overflow-hidden h-[155px] sm:h-[175px] group block border border-slate-200/70 surface-soft surface-soft-hover">
                 <img src="{{ asset('images/banners/col-buketler.webp') }}" alt="Geçmiş Olsun & Moral Buketleri"
                      class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500">
                 <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/40 to-transparent"></div>
@@ -260,9 +260,9 @@
 
     <!-- 7. FOTOĞRAFLI ONAY SÜRECİ & SON SİPARİŞ SAATLERİ TABLOSU -->
     <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 py-8 w-full overflow-hidden">
-        <div class="bg-white border border-slate-200 rounded-md p-5 sm:p-8 shadow-2xs space-y-8">
+        <div class="bg-white border border-slate-200/75 rounded-2xl p-5 sm:p-8 surface-soft space-y-8">
             <div class="text-center max-w-2xl mx-auto">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-sm text-[11px] font-black uppercase tracking-wider mb-2">
+                <span class="inline-flex items-center gap-1.5 px-3.5 py-1 bg-emerald-50 text-emerald-800 border border-emerald-200/70 rounded-full text-[11px] font-black uppercase tracking-wider mb-2">
                     <i class="fas fa-camera"></i> TazeBuketler Güvencesi
                 </span>
                 <h1 class="text-xl sm:text-3xl font-black text-slate-900 tracking-tight">
@@ -275,22 +275,22 @@
 
             <!-- 3 Adımlı Süreç -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div class="p-4 sm:p-5 bg-slate-50 border border-slate-200 rounded-md flex items-start gap-3.5">
-                    <div class="w-10 h-10 rounded-sm bg-rose-600 text-white font-black flex items-center justify-center shrink-0">1</div>
+                <div class="p-4 sm:p-5 bg-slate-50/70 border border-slate-200/70 rounded-2xl flex items-start gap-3.5">
+                    <div class="w-10 h-10 rounded-full bg-rose-600 text-white font-black flex items-center justify-center shrink-0 shadow-xs">1</div>
                     <div>
                         <h3 class="text-sm font-black text-slate-900">Atölyede Taze Hazırlık</h3>
                         <p class="text-xs text-slate-600 mt-1 leading-relaxed">Her sabah mezattan gelen taze çiçekler usta çiçekçilerimiz tarafından özenle hazırlanır.</p>
                     </div>
                 </div>
-                <div class="p-4 sm:p-5 bg-slate-50 border border-slate-200 rounded-md flex items-start gap-3.5">
-                    <div class="w-10 h-10 rounded-sm bg-rose-600 text-white font-black flex items-center justify-center shrink-0">2</div>
+                <div class="p-4 sm:p-5 bg-slate-50/70 border border-slate-200/70 rounded-2xl flex items-start gap-3.5">
+                    <div class="w-10 h-10 rounded-full bg-rose-600 text-white font-black flex items-center justify-center shrink-0 shadow-xs">2</div>
                     <div>
                         <h3 class="text-sm font-black text-slate-900">Fotoğrafı Size Onaylatılır</h3>
                         <p class="text-xs text-slate-600 mt-1 leading-relaxed">Çiçeğiniz kuryeye verilmeden önce gerçek fotoğrafı paylaşılır; ne gönderdiğinizi önceden görürsünüz.</p>
                     </div>
                 </div>
-                <div class="p-4 sm:p-5 bg-slate-50 border border-slate-200 rounded-md flex items-start gap-3.5">
-                    <div class="w-10 h-10 rounded-sm bg-emerald-700 text-white font-black flex items-center justify-center shrink-0">3</div>
+                <div class="p-4 sm:p-5 bg-slate-50/70 border border-slate-200/70 rounded-2xl flex items-start gap-3.5">
+                    <div class="w-10 h-10 rounded-full bg-emerald-700 text-white font-black flex items-center justify-center shrink-0 shadow-xs">3</div>
                     <div>
                         <h3 class="text-sm font-black text-slate-900">Kuryemiz Adrese Teslim Eder</h3>
                         <p class="text-xs text-slate-600 mt-1 leading-relaxed">Seçtiğiniz saat diliminde güvenli çiçek kuryemizle alıcıya imza karşılığı teslim edilir.</p>
@@ -301,7 +301,7 @@
             <!-- Son Sipariş Saatleri Tablosu -->
             <div>
                 <h3 class="text-sm sm:text-base font-black text-slate-900 mb-3">Teslimat Seçenekleri ve Son Sipariş Saatleri</h3>
-                <div class="overflow-x-auto border border-slate-200 rounded-md">
+                <div class="overflow-x-auto border border-slate-200/75 rounded-2xl">
                     <table class="w-full text-left text-xs">
                         <thead class="bg-slate-100 text-slate-700 font-black uppercase text-[11px]">
                             <tr>
@@ -396,7 +396,7 @@
     <!-- 9. SIKÇA SORULAN SORULAR (10 MADDELİK AKORDEON) + ONLINE ÇİÇEK REHBERİ -->
     @if($faqs->isNotEmpty())
         <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 pb-10 w-full overflow-hidden">
-            <div class="bg-white border border-slate-200 rounded-md p-5 sm:p-8 shadow-2xs" x-data="{ openFaq: 0 }">
+            <div class="bg-white border border-slate-200/75 rounded-2xl p-5 sm:p-8 surface-soft" x-data="{ openFaq: 0 }">
                 <div class="mb-5 pb-3 border-b border-slate-100">
                     <span class="text-[11px] font-black uppercase text-rose-600 tracking-wider">Merak Edilenler</span>
                     <h2 class="text-xl sm:text-2xl font-black text-slate-900 mt-0.5">Çiçek Siparişi Hakkında Sıkça Sorulan Sorular</h2>

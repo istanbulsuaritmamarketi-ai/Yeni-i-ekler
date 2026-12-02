@@ -7,6 +7,7 @@ use App\Models\BouquetRibbon;
 use App\Models\BouquetSize;
 use App\Models\BouquetStem;
 use App\Models\Category;
+use App\Models\FeatureFlag;
 use App\Models\Product;
 use App\Models\Setting;
 use Illuminate\Http\Request;
@@ -23,8 +24,16 @@ class CustomBouquetController extends Controller
         $sizes = self::getAvailableSizes();
         $packageColors = self::getPackageColors();
         $ribbonColors = self::getRibbonColors();
+        $starterRecipes = $this->buildStarterRecipes($stems, $sizes, $packageColors, $ribbonColors, $minStems);
 
-        return view('custom-bouquet.index', compact('stems', 'sizes', 'packageColors', 'ribbonColors', 'minStems'));
+        return view('custom-bouquet.index', compact(
+            'stems',
+            'sizes',
+            'packageColors',
+            'ribbonColors',
+            'minStems',
+            'starterRecipes'
+        ));
     }
 
     /**
@@ -41,6 +50,12 @@ class CustomBouquetController extends Controller
      */
     public function addToCart(Request $request)
     {
+        if (! FeatureFlag::enabled('online_sales', true)) {
+            return redirect()->back()
+                ->withInput()
+                ->with('error', 'Online sipariş alımı şu an geçici olarak kapalıdır. Çok yakında hizmetinizdeyiz.');
+        }
+
         $minStems = self::getMinStems();
         $stemsInput = $request->input('stems', []); // [ '1' => 11, '2' => 5 ]
         $packageColorId = $request->input('package_color');
@@ -88,6 +103,26 @@ class CustomBouquetController extends Controller
 
         $totalPrice += (float) ($size['price'] ?? 0);
         $totalPrice += (float) ($package['price'] ?? 0);
+        $totalPrice += (float) ($ribbon['price'] ?? 0);
+
+        $cardNote = trim((string) $request->input('card_note', ''));
+        $cardOccasion = trim((string) $request->input('card_occasion', ''));
+        $senderName = trim((string) $request->input('sender_name', ''));
+        $isAnonymous = $request->boolean('is_anonymous');
+
+        if ($cardNote !== '' || $senderName !== '' || $isAnonymous) {
+            $flowerDelivery = session()->get('flower_delivery', []);
+            if ($cardNote !== '') {
+                $flowerDelivery['card_note'] = mb_substr($cardNote, 0, 400);
+            }
+            if ($senderName !== '') {
+                $flowerDelivery['sender_name'] = $senderName;
+            }
+            if ($isAnonymous) {
+                $flowerDelivery['is_anonymous'] = true;
+            }
+            session()->put('flower_delivery', $flowerDelivery);
+        }
 
         // Özet Reçete (Atölye ustası, fiş ve sepet için)
         $stemSummaryParts = array_map(fn ($s) => "{$s['quantity']}x {$s['name']}", $chosenStems);
@@ -108,8 +143,12 @@ class CustomBouquetController extends Controller
             'size_badge' => $size['badge'] ?? '',
             'package_color' => $package['name'],
             'package_color_id' => $packageColorId,
+            'package_price' => (float) ($package['price'] ?? 0),
             'ribbon_color' => $ribbon['name'],
             'ribbon_color_id' => $ribbonColorId,
+            'ribbon_price' => (float) ($ribbon['price'] ?? 0),
+            'card_note' => $cardNote ?: null,
+            'card_occasion' => $cardOccasion ?: null,
             'summary' => $summary,
             'instructions' => $instructions,
         ];
@@ -129,6 +168,14 @@ class CustomBouquetController extends Controller
         ];
 
         session()->put('cart', $cart);
+
+        if ($request->input('redirect_to') === 'checkout') {
+            if (! auth()->check() && ! session('checkout_guest')) {
+                return redirect()->route('checkout.gate');
+            }
+
+            return redirect()->route('checkout');
+        }
 
         return redirect()->route('cart.index')->with('success', "Özel tasarım buketiniz ({$totalStems} Dal) başarıyla oluşturuldu ve sepete eklendi!");
     }
@@ -272,5 +319,89 @@ class CustomBouquetController extends Controller
         }
 
         return $product;
+    }
+
+    /**
+     * Admin tarafından tanımlanmış aktif dallara göre dinamik hızlı başlangıç reçeteleri oluşturur.
+     * Sabit sahte ürün üretmez; yalnızca adminin girdiği dalları kullanır.
+     */
+    private function buildStarterRecipes(array $stems, array $sizes, array $packages, array $ribbons, int $minStems): array
+    {
+        if (empty($stems)) {
+            return [];
+        }
+
+        $recipes = [];
+        $first = $stems[0];
+        $defaultPkg = $packages[0]['id'] ?? '';
+        $altPkg = $packages[1]['id'] ?? $defaultPkg;
+        $defaultRib = $ribbons[0]['id'] ?? '';
+        $altRib = $ribbons[1]['id'] ?? $defaultRib;
+        $stdSize = $sizes[0]['id'] ?? '';
+        $deluxeSize = $sizes[1]['id'] ?? $stdSize;
+
+        $recipes[] = [
+            'key' => 'classic-single',
+            'title' => "Zarif {$minStems}'li Demet",
+            'subtitle' => $first['name'],
+            'stems' => [$first['id'] => $minStems],
+            'size_id' => $stdSize,
+            'package_id' => $defaultPkg,
+            'ribbon_id' => $defaultRib,
+        ];
+
+        $dolgunTotal = max($minStems + 4, 11);
+        if (count($stems) >= 2) {
+            $second = $stems[1];
+            $firstCount = (int) ceil($dolgunTotal * 0.65);
+            $secondCount = $dolgunTotal - $firstCount;
+
+            $recipes[] = [
+                'key' => 'duo-mix',
+                'title' => "Uyumlu İkili ({$dolgunTotal} Dal)",
+                'subtitle' => "{$firstCount}× {$first['name']} + {$secondCount}× {$second['name']}",
+                'stems' => [
+                    $first['id'] => $firstCount,
+                    $second['id'] => $secondCount,
+                ],
+                'size_id' => $deluxeSize,
+                'package_id' => $altPkg,
+                'ribbon_id' => $altRib,
+            ];
+        } else {
+            $recipes[] = [
+                'key' => 'dolgun-single',
+                'title' => "Dolgun {$dolgunTotal}'li Buket",
+                'subtitle' => $first['name'],
+                'stems' => [$first['id'] => $dolgunTotal],
+                'size_id' => $deluxeSize,
+                'package_id' => $altPkg,
+                'ribbon_id' => $defaultRib,
+            ];
+        }
+
+        if (count($stems) >= 3) {
+            $third = $stems[2];
+            $megaTotal = max($minStems + 8, 15);
+            $c1 = (int) floor($megaTotal * 0.45);
+            $c2 = (int) floor($megaTotal * 0.35);
+            $c3 = max(1, $megaTotal - $c1 - $c2);
+
+            $recipes[] = [
+                'key' => 'atelier-trio',
+                'title' => "Atölye Karışık ({$megaTotal} Dal)",
+                'subtitle' => 'Üçlü dengeli aranjman',
+                'stems' => [
+                    $first['id'] => $c1,
+                    $stems[1]['id'] => $c2,
+                    $third['id'] => $c3,
+                ],
+                'size_id' => $sizes[count($sizes) - 1]['id'] ?? $deluxeSize,
+                'package_id' => $defaultPkg,
+                'ribbon_id' => $altRib,
+            ];
+        }
+
+        return $recipes;
     }
 }

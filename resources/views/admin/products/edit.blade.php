@@ -617,6 +617,8 @@
                         </div>
                     </div>
 
+                    @include('admin.products._variants-editor', ['product' => $product])
+
                     <!-- Görseller Bölümü (Ana Görsel + Mevcut Galeri + Yeni Galeri + Yapay Zeka Stüdyosu) -->
                     <div class="bg-blue-50/40 p-6 rounded-3xl border border-blue-100 space-y-4">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-blue-100/70">
@@ -940,7 +942,7 @@
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 pt-2">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3 pt-2">
                             <label class="flex items-center gap-2.5 p-3 rounded-2xl border bg-white cursor-pointer hover:border-emerald-400 transition-colors">
                                  <input type="checkbox" name="is_active" value="1" class="rounded border-gray-300 text-emerald-600 shadow-sm w-4 h-4" {{ old('is_active', $product->is_active) ? 'checked' : '' }}>
                                 <span class="text-xs font-black text-emerald-700"><i class="fas fa-check-circle text-emerald-500 mr-1"></i> Satışta (Aktif)</span>
@@ -948,6 +950,10 @@
                             <label class="flex items-center gap-2.5 p-3 rounded-2xl border bg-white cursor-pointer hover:border-blue-400 transition-colors">
                                 <input type="checkbox" name="in_stock" value="1" class="rounded border-gray-300 text-blue-600 shadow-sm w-4 h-4" {{ old('in_stock', $product->in_stock) ? 'checked' : '' }}>
                                 <span class="text-xs font-black text-gray-800"><i class="fas fa-boxes text-blue-500 mr-1"></i> Stokta Var</span>
+                            </label>
+                            <label class="flex items-center gap-2.5 p-3 rounded-2xl border bg-white cursor-pointer hover:border-emerald-400 transition-colors">
+                                <input type="checkbox" name="same_day_delivery" value="1" class="rounded border-gray-300 text-emerald-600 shadow-sm w-4 h-4" {{ old('same_day_delivery', $product->same_day_delivery ?? true) ? 'checked' : '' }}>
+                                <span class="text-xs font-black text-emerald-800"><i class="fas fa-bolt text-emerald-500 mr-1"></i> Aynı Gün Teslimat</span>
                             </label>
                             <label class="flex items-center gap-2.5 p-3 rounded-2xl border bg-white cursor-pointer hover:border-blue-400 transition-colors">
                                 <input type="checkbox" name="has_free_installation" value="1" class="rounded border-gray-300 text-blue-600 shadow-sm w-4 h-4" {{ old('has_free_installation', $product->has_free_installation) ? 'checked' : '' }}>

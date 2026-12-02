@@ -45,7 +45,7 @@
 
             <!-- SOL ANA YAŞAM FOTOĞRAFI BANNERI (7/12 = ~%58) -->
             <a href="{{ $b7->link_url ?? route('products.index') }}"
-               class="lg:col-span-7 relative rounded-md overflow-hidden min-h-[250px] sm:min-h-[360px] lg:h-[420px] group block border border-slate-200 shadow-xs">
+               class="lg:col-span-7 relative rounded-2xl overflow-hidden min-h-[250px] sm:min-h-[360px] lg:h-[420px] group block border border-slate-200/70 surface-soft">
                 <img src="{{ $heroMainImg }}"
                      alt="{{ $b7->title ?? 'Haftanın Özel Çiçek Fırsatları' }}"
                      class="w-full h-full object-cover object-right sm:object-center group-hover:scale-[1.03] transition-transform duration-500">
@@ -54,7 +54,7 @@
 
                 <div class="absolute inset-0 p-5 sm:p-8 lg:p-10 flex flex-col justify-between max-w-lg">
                     <div>
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-rose-600 text-white text-[10px] sm:text-[11px] font-black uppercase tracking-wider rounded-sm shadow-xs">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-rose-600 text-white text-[10px] sm:text-[11px] font-black uppercase tracking-wider rounded-full shadow-xs">
                             <i class="fas fa-bolt text-[9px]"></i>
                             {{ $b7->badge ?? 'FIRSAT KAMPANYASI' }}
                         </span>
@@ -69,7 +69,7 @@
                     </div>
 
                     <div class="pt-3 flex items-center gap-3">
-                        <span class="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 bg-white text-slate-900 group-hover:bg-rose-600 group-hover:text-white text-xs sm:text-sm font-black rounded-sm shadow-md transition">
+                        <span class="inline-flex items-center gap-2 px-5 sm:px-6 py-2.5 bg-white text-slate-900 group-hover:bg-rose-600 group-hover:text-white text-xs sm:text-sm font-black rounded-full shadow-md transition">
                             <span>{{ $b7->button_text ?? 'Tüm Fırsatları Gör' }}</span>
                             <i class="fas fa-arrow-right text-[11px] group-hover:translate-x-1 transition-transform"></i>
                         </span>
@@ -82,7 +82,7 @@
 
                 <!-- SAĞ ÜST BANNER (grid_1) -->
                 <a href="{{ $b1->link_url ?? route('category.show', 'gul-buketleri') }}"
-                   class="relative rounded-md overflow-hidden h-[175px] sm:h-[195px] lg:h-[202px] group block border border-slate-200 shadow-xs">
+                   class="relative rounded-2xl overflow-hidden h-[175px] sm:h-[195px] lg:h-[202px] group block border border-slate-200/70 surface-soft">
                     <img src="{{ $heroSide1Img }}"
                          alt="{{ $b1->title ?? 'VIP Gül Buketleri' }}"
                          class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500">
@@ -91,7 +91,7 @@
 
                     <div class="absolute inset-0 p-4 sm:p-5 flex flex-col justify-between max-w-[72%]">
                         <div>
-                            <span class="inline-block px-2 py-0.5 bg-amber-400 text-slate-950 text-[10px] font-black uppercase rounded-sm">
+                            <span class="inline-block px-2.5 py-0.5 bg-amber-400 text-slate-950 text-[10px] font-black uppercase rounded-full">
                                 {{ $b1->badge ?? 'AYNI GÜN TESLİM' }}
                             </span>
                             <h3 class="text-base sm:text-xl font-black text-white leading-tight mt-2">
@@ -111,7 +111,7 @@
 
                 <!-- SAĞ ALT BANNER (grid_2) -->
                 <a href="{{ $b2->link_url ?? route('category.show', 'vazoda-ve-kutuda-cicekler') }}"
-                   class="relative rounded-md overflow-hidden h-[175px] sm:h-[195px] lg:h-[202px] group block border border-slate-200 shadow-xs">
+                   class="relative rounded-2xl overflow-hidden h-[175px] sm:h-[195px] lg:h-[202px] group block border border-slate-200/70 surface-soft">
                     <img src="{{ $heroSide2Img }}"
                          alt="{{ $b2->title ?? 'Kalp Vazoda Güller' }}"
                          class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500">
@@ -120,7 +120,7 @@
 
                     <div class="absolute inset-0 p-4 sm:p-5 flex flex-col justify-between max-w-[72%]">
                         <div>
-                            <span class="inline-block px-2 py-0.5 bg-emerald-600 text-white text-[10px] font-black uppercase rounded-sm">
+                            <span class="inline-block px-2.5 py-0.5 bg-emerald-600 text-white text-[10px] font-black uppercase rounded-full">
                                 {{ $b2->badge ?? 'KALP VAZO' }}
                             </span>
                             <h3 class="text-base sm:text-xl font-black text-white leading-tight mt-2">
@@ -146,7 +146,7 @@
 
             <!-- KOLEKSİYON 1 (grid_3) -->
             <a href="{{ $b3->link_url ?? route('category.show', 'orkideler') }}"
-               class="relative rounded-md overflow-hidden h-[135px] sm:h-[160px] group block border border-slate-200 shadow-2xs">
+               class="relative rounded-2xl overflow-hidden h-[135px] sm:h-[160px] group block border border-slate-200/70 surface-soft surface-soft-hover">
                 <img src="{{ $col1Img }}" alt="{{ $b3->title ?? 'Asil Orkideler' }}"
                      class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500">
                 <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/35 to-transparent"></div>
@@ -163,7 +163,7 @@
 
             <!-- KOLEKSİYON 2 (grid_4) -->
             <a href="{{ $b4->link_url ?? route('category.show', 'papatya-ve-mevsim-buketleri') }}"
-               class="relative rounded-md overflow-hidden h-[135px] sm:h-[160px] group block border border-slate-200 shadow-2xs">
+               class="relative rounded-2xl overflow-hidden h-[135px] sm:h-[160px] group block border border-slate-200/70 surface-soft surface-soft-hover">
                 <img src="{{ $col2Img }}" alt="{{ $b4->title ?? 'Kır & Mevsim Buketleri' }}"
                      class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500">
                 <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/35 to-transparent"></div>
@@ -180,7 +180,7 @@
 
             <!-- KOLEKSİYON 3 (grid_5) -->
             <a href="{{ $b5->link_url ?? route('category.show', 'vazoda-ve-kutuda-cicekler') }}"
-               class="relative rounded-md overflow-hidden h-[135px] sm:h-[160px] group block border border-slate-200 shadow-2xs">
+               class="relative rounded-2xl overflow-hidden h-[135px] sm:h-[160px] group block border border-slate-200/70 surface-soft surface-soft-hover">
                 <img src="{{ $col3Img }}" alt="{{ $b5->title ?? 'Vazoda Tasarımlar' }}"
                      class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500">
                 <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/35 to-transparent"></div>

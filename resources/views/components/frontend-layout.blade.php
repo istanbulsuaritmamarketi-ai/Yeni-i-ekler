@@ -71,7 +71,7 @@
         body {
             font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
             color: #18201a;
-            background-color: #fafbf9;
+            background-color: #fbf9fa;
             overflow-x: clip;
             max-width: 100vw;
             -webkit-font-smoothing: antialiased;
@@ -87,7 +87,7 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="font-sans antialiased text-slate-800 bg-slate-50 flex flex-col min-h-screen overflow-x-hidden w-full max-w-full pb-16 lg:pb-0"
+<body class="font-sans antialiased text-slate-800 bg-[#fbf9fa] flex flex-col min-h-screen overflow-x-hidden w-full max-w-full pb-16 lg:pb-0"
       x-data="{
           mobileOpen: false,
           drawerLevel: 'root',
@@ -98,7 +98,7 @@
           searchQuery: @js(request('search', '')),
           searchLoading: false,
           searchLoaded: false,
-          popularTerms: ['Orkide', 'Gül Buketi', 'Papatya', 'Vazoda Gül', 'Aynı Gün', 'VIP Buket'],
+          popularTerms: @js(\App\Services\CatalogFilterService::POPULAR_SEARCH_TERMS),
           previewProducts: [],
           searchTimer: null,
           openSearch() {
@@ -159,7 +159,7 @@
     <!-- ANA HEADER & ARAMA & SEPET ALANI -->
     <header class="bg-white shadow-xs sticky top-0 z-40 border-b border-rose-100 w-full max-w-full">
         <div class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 w-full">
-            <div class="flex justify-between items-center h-16 sm:h-20 gap-2 sm:gap-4 w-full">
+            <div class="flex justify-between items-center h-16 sm:h-[74px] gap-2 sm:gap-4 w-full">
                 
                 <!-- Mobil Sol Hamburger + Logo (Logo asla sıkışmaz: shrink-0) -->
                 <div class="flex items-center gap-2 sm:gap-3 shrink-0">
@@ -184,7 +184,7 @@
                         <input type="text" name="search" x-model="searchQuery"
                                @focus="openSearch()" @input="schedulePreview()"
                                autocomplete="off"
-                               placeholder="Çiçek, buket veya hediye ara..."
+                               placeholder="Çiçek veya buket ara..."
                                class="w-full pl-10 pr-16 py-2.5 rounded-full border-2 border-slate-200 bg-slate-50 focus:bg-white text-xs sm:text-sm font-medium focus:outline-none focus:border-rose-500 transition-all">
                         <div class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-rose-600 transition-colors">
                             <i class="fas fa-search text-sm"></i>
@@ -348,6 +348,16 @@
                         @endif
                     </a>
                 </div>
+            </div>
+
+            <!-- Tam Genişlik Tek Tık En Çok Arananlar Şeridi (Kırpılma olmadan masaüstü) -->
+            <div class="hidden lg:flex items-center justify-center flex-wrap gap-x-3 gap-y-1 pb-2 text-[11px] border-t border-slate-100/80 pt-1.5">
+                <span class="font-bold text-slate-400">En çok arananlar:</span>
+                <template x-for="(term, idx) in popularTerms" :key="'bar-term-' + idx">
+                    <a :href="'{{ route('products.index') }}?search=' + encodeURIComponent(term)"
+                       class="px-2 py-0.5 rounded-full bg-slate-50 hover:bg-rose-50 text-slate-600 hover:text-rose-700 border border-slate-200/80 hover:border-rose-200 font-semibold transition"
+                       x-text="term"></a>
+                </template>
             </div>
 
             <!-- Mobil Arama Kutusu (Tam Ekran Arama Çekmecesini Açar) -->
@@ -649,7 +659,7 @@
     </footer>
 
     <!-- MOBİL SABİT ALT GEZİNME BARI (Bottom Navigation Bar) -->
-    <div class="lg:hidden fixed bottom-0 left-0 right-0 w-full max-w-full bg-white/95 backdrop-blur-md border-t border-rose-100 z-40 shadow-lg px-2 py-1.5 flex items-center justify-around text-center">
+    <div class="lg:hidden fixed bottom-0 left-0 right-0 w-full max-w-full h-16 bg-white/95 backdrop-blur-md border-t border-rose-100 z-40 shadow-lg px-2 flex items-center justify-around text-center">
         <a href="{{ route('home') }}" class="flex flex-col items-center gap-0.5 p-1 text-rose-600">
             <i class="fas fa-home text-base"></i>
             <span class="text-[10px] font-bold">Vitrin</span>
@@ -681,7 +691,7 @@
     <a href="https://wa.me/{{ $siteSettings['whatsapp'] ?? '905013798236' }}" target="_blank" rel="noopener"
        aria-label="WhatsApp Destek"
        style="border-radius: 9999px;"
-       class="hidden lg:flex fixed bottom-4 left-3 z-40 w-11 h-11 bg-emerald-600 hover:bg-emerald-700 text-white shadow-xl items-center justify-center text-xl transition hover:scale-105">
+       class="hidden lg:flex fixed {{ request()->routeIs('product.show') ? 'bottom-24' : 'bottom-4' }} left-3 z-40 w-11 h-11 bg-emerald-600 hover:bg-emerald-700 text-white shadow-xl items-center justify-center text-xl transition hover:scale-105">
         <i class="fab fa-whatsapp"></i>
     </a>
 
@@ -862,8 +872,8 @@
     <!-- ORTAK MAHALLE / HASTANE / AVM / İLÇE KONUM SEÇİM MODALI -->
     <x-location-modal />
 
-    <!-- SAĞ ALT YÜZEN TAZE İNDİRİM GERİ SAYIM KARTI (Ana Sayfa & Ürün Detay) -->
-    @if(request()->routeIs('home', 'product.show'))
+    <!-- SAĞ ALT YÜZEN TAZE İNDİRİM GERİ SAYIM KARTI (Ana Sayfa & Katalog) -->
+    @if(request()->routeIs('home', 'products.index', 'category.show'))
         <x-flash-deal-widget />
     @endif
 

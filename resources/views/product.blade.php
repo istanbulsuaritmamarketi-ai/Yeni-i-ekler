@@ -1,5 +1,5 @@
 <x-frontend-layout 
-    :title="$product->name . ' — Tazecicekler.com'" 
+    :title="$product->name . ' — TazeBuketler.com'" 
     :description="Str::limit(strip_tags($product->short_description ?: $product->description), 155)"
     :image="$product->image_url"
     ogType="product">
@@ -69,10 +69,32 @@
         if ($galleryList->isEmpty()) {
             $galleryList->push(asset('images/placeholder-flower.svg'));
         }
+
+        $variantOptions = $product->variant_options;
+        $defaultVariant = collect($variantOptions)->firstWhere('is_default', true) ?? ($variantOptions[0] ?? null);
+        $initialEffectivePrice = $defaultVariant ? (float) $defaultVariant['effective_price'] : (float) $product->effective_price;
+        $initialOriginalPrice = $defaultVariant ? (float) $defaultVariant['price'] : (float) $product->price;
+
+        $reviewCount = $product->reviews->count();
+        $avgRating = $reviewCount > 0 ? round($product->reviews->avg('rating'), 1) : 0;
+        $ratingBreakdown = [];
+        for ($s = 5; $s >= 1; $s--) {
+            $starCount = $product->reviews->where('rating', $s)->count();
+            $ratingBreakdown[$s] = [
+                'count' => $starCount,
+                'percent' => $reviewCount > 0 ? (int) round(($starCount / $reviewCount) * 100) : 0,
+            ];
+        }
+
+        $hasSavedSchedule = !empty(session('flower_delivery.region_id')) && !empty(session('flower_delivery.delivery_time_slot'));
+        $minDeliveryDate = $product->same_day_delivery ? now()->format('Y-m-d') : now()->addDay()->format('Y-m-d');
+        $savedDate = session('flower_delivery.delivery_date');
+        $defaultDeliveryDate = ($savedDate && $savedDate >= $minDeliveryDate) ? $savedDate : $minDeliveryDate;
+        $defaultDeliverySlot = session('flower_delivery.delivery_time_slot') ?: '09:00-12:00';
     @endphp
 
     <!-- ÇİÇEK DETAY ANA ALANI -->
-    <div class="py-8 sm:py-12"
+    <div class="py-8 sm:py-12 {{ $product->in_stock ? 'pb-36 lg:pb-24' : '' }}"
          x-data="{
              allImages: @js($galleryList->values()->all()),
              currentIndex: 0,
@@ -89,9 +111,38 @@
                  if (this.allImages.length <= 1) return;
                  this.currentIndex = (this.currentIndex - 1 + this.allImages.length) % this.allImages.length;
              },
-             deliveryDate: '{{ now()->format('Y-m-d') }}',
-             deliverySlot: '09:00-12:00',
+             variants: @js($variantOptions),
+             selectedVariantKey: @js($defaultVariant['key'] ?? ''),
+             get activeVariant() {
+                 if (!this.variants.length) return null;
+                 return this.variants.find(v => v.key === this.selectedVariantKey) || this.variants[0];
+             },
+             get activePrice() {
+                 return this.activeVariant ? Number(this.activeVariant.effective_price) : {{ (float) $product->effective_price }};
+             },
+             get activeOriginalPrice() {
+                 return this.activeVariant ? Number(this.activeVariant.price) : {{ (float) $product->price }};
+             },
+             get activeDiscountPercent() {
+                 return this.activeVariant ? this.activeVariant.discount_percent : {{ $product->discount_percent ?? 'null' }};
+             },
+             formatMoney(val, decimals = 0) {
+                 const n = Number(val || 0);
+                 return n.toLocaleString('tr-TR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+             },
+             installmentOptions: [
+                 { label: 'Tek Çekim', months: 1, ratio: 1.00 },
+                 { label: '2 Taksit', months: 2, ratio: 1.03 },
+                 { label: '3 Taksit', months: 3, ratio: 1.045 },
+                 { label: '6 Taksit', months: 6, ratio: 1.095 }
+             ],
+             deliveryDate: @js($defaultDeliveryDate),
+             deliverySlot: @js($defaultDeliverySlot),
              showCalendar: false,
+             deliverySummaryCollapsed: {{ $hasSavedSchedule ? 'true' : 'false' }},
+             deliveryError: '',
+             showStickyCta: false,
+             activeInfoTab: 'details',
              regionQuery: '',
              regionResults: [],
              regionLoading: false,
@@ -100,6 +151,17 @@
              selectedRegionLabel: '{{ addslashes(session('flower_delivery.recipient_district') ?? '') }}',
              regionDropdown: false,
              regionError: false,
+             formatDateLabel(iso) {
+                 if (!iso) return 'Tarih Seçiniz';
+                 if (iso === '{{ now()->format('Y-m-d') }}') return 'Bugün';
+                 if (iso === '{{ now()->addDay()->format('Y-m-d') }}') return 'Yarın';
+                 try {
+                     const d = new Date(iso + 'T12:00:00');
+                     return d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+                 } catch (e) {
+                     return iso;
+                 }
+             },
              openRegionSearch() {
                  this.regionDropdown = true;
                  if (this.regionResults.length === 0) {
@@ -129,17 +191,36 @@
                  this.regionError = false;
                  await window.Alpine?.store('location')?.select(r);
              },
-             submitOrder(e) {
-                 if (!this.selectedRegionId) {
-                     e.preventDefault();
-                     this.regionError = true;
-                     this.openRegionSearch();
-                     this.$nextTick(() => this.$refs.regionInput?.focus());
+             selectSlot(slot) {
+                 this.deliverySlot = slot;
+                 this.deliveryError = '';
+                 if (this.selectedRegionId && this.deliveryDate) {
+                     this.deliverySummaryCollapsed = true;
                  }
              },
-             basePrice: {{ (float) $product->effective_price }},
-             getTotalPrice() {
-                 return this.basePrice;
+             openInstallmentsTab() {
+                 this.activeInfoTab = 'payment';
+                 this.$nextTick(() => this.$refs.infoTabsSection?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+             },
+             submitOrder(e) {
+                 this.deliveryError = '';
+                 if (!this.selectedRegionId) {
+                     e.preventDefault();
+                     this.deliverySummaryCollapsed = false;
+                     this.regionError = true;
+                     this.openRegionSearch();
+                     this.$nextTick(() => {
+                         this.$refs.deliveryWrapper?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                         this.$refs.regionInput?.focus();
+                     });
+                     return;
+                 }
+                 if (!this.deliveryDate || !this.deliverySlot) {
+                     e.preventDefault();
+                     this.deliverySummaryCollapsed = false;
+                     this.deliveryError = 'Lütfen teslimat tarihi ve saat aralığını seçiniz.';
+                     this.$nextTick(() => this.$refs.deliveryWrapper?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+                 }
              },
              init() {
                  this.$watch('$store.location.regionId', (val) => {
@@ -150,6 +231,13 @@
                      }
                  });
                  this.$nextTick(() => {
+                     if (this.$refs.mainCtaWrap && 'IntersectionObserver' in window) {
+                         const obs = new IntersectionObserver((entries) => {
+                             const entry = entries[0];
+                             this.showStickyCta = !entry.isIntersecting && entry.boundingClientRect.top < 0;
+                         }, { threshold: 0.05 });
+                         obs.observe(this.$refs.mainCtaWrap);
+                     }
                      window.Alpine?.store('recent')?.add({
                          id: {{ $product->id }},
                          name: @js($product->name),
@@ -269,16 +357,22 @@
                     
                     <!-- Başlık & Kategori & Puan -->
                     <div>
-                        <span class="text-xs font-black text-rose-600 uppercase tracking-widest">
-                            {{ $product->category->name ?? 'Taze Çiçek Tasarımı' }}
-                        </span>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-black text-rose-600 uppercase tracking-widest">
+                                {{ $product->category->name ?? 'Taze Çiçek Tasarımı' }}
+                            </span>
+                            <button type="button"
+                                    @click="$store.favorites.toggle({{ $product->id }})"
+                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-bold transition cursor-pointer"
+                                    :class="$store.favorites.has({{ $product->id }}) ? 'bg-rose-50 border-rose-300 text-rose-700' : 'bg-white border-slate-200 text-slate-600 hover:border-rose-300 hover:text-rose-600'">
+                                <i :class="$store.favorites.has({{ $product->id }}) ? 'fas fa-heart text-rose-600' : 'far fa-heart'"></i>
+                                <span x-text="$store.favorites.has({{ $product->id }}) ? 'Favorilerimde' : 'Favorilere Ekle'">Favorilere Ekle</span>
+                            </button>
+                        </div>
+
                         <h1 class="text-2xl sm:text-3xl font-black text-slate-900 mt-1 leading-snug">
                             {{ $product->name }}
                         </h1>
-                        @php
-                            $reviewCount = $product->reviews->count();
-                            $avgRating = $reviewCount > 0 ? round($product->reviews->avg('rating'), 1) : 0;
-                        @endphp
                         <div class="flex items-center gap-3 mt-2 text-xs text-slate-500 flex-wrap">
                             <a href="#degerlendirmeler" class="flex items-center hover:underline">
                                 @if($reviewCount > 0)
@@ -295,170 +389,295 @@
                                 @endif
                             </a>
                             <span>•</span>
-                            <span class="text-emerald-600 font-bold"><i class="fas fa-shield-alt"></i> Stokta Var</span>
+                            @if($product->in_stock)
+                                <span class="text-emerald-600 font-bold"><i class="fas fa-shield-alt"></i> Stokta Var</span>
+                            @else
+                                <span class="text-amber-700 font-bold"><i class="fas fa-clock"></i> Geçici Tükendi</span>
+                            @endif
                         </div>
                     </div>
 
                     <!-- Fiyat Bloğu -->
-                    <div class="p-4 rounded-2xl bg-rose-50/70 border border-rose-100 flex items-center justify-between">
-                        <div>
-                            <span class="text-[11px] font-bold text-slate-500 block uppercase">Satış Fiyatı</span>
-                            <div class="flex items-baseline gap-2">
-                                @if($product->campaign_price)
-                                    <span class="text-sm text-slate-400 line-through">₺{{ number_format($product->price, 0, ',', '.') }}</span>
-                                    <span class="text-3xl font-black text-rose-600">₺{{ number_format($product->campaign_price, 0, ',', '.') }}</span>
-                                @else
-                                    <span class="text-3xl font-black text-slate-900">₺{{ number_format($product->price, 0, ',', '.') }}</span>
-                                @endif
+                    <div class="p-4 rounded-2xl bg-rose-50/70 border border-rose-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <span class="text-[11px] font-bold text-slate-500 uppercase">Satış Fiyatı</span>
+                                <span x-show="activeDiscountPercent" x-cloak
+                                      class="text-[10px] font-black bg-rose-600 text-white px-2 py-0.5 rounded-sm"
+                                      x-text="'-%' + activeDiscountPercent"></span>
+                            </div>
+                            <div class="flex items-baseline gap-2 mt-0.5">
+                                <span x-show="activeOriginalPrice > activePrice" x-cloak
+                                      class="text-sm text-slate-400 line-through">₺<span x-text="formatMoney(activeOriginalPrice)"></span></span>
+                                <span class="text-3xl font-black"
+                                      :class="activeOriginalPrice > activePrice ? 'text-rose-600' : 'text-slate-900'">₺<span x-text="formatMoney(activePrice)">{{ number_format($initialEffectivePrice, 0, ',', '.') }}</span></span>
+                            </div>
+                            <div x-show="activeVariant" x-cloak class="text-[11px] font-bold text-slate-600 mt-0.5">
+                                Seçili Seçenek: <span class="text-slate-900" x-text="activeVariant?.label"></span>
                             </div>
                         </div>
-                        <div class="text-right">
-                            <span class="inline-block bg-rose-600 text-white text-[10px] font-black px-2.5 py-1 rounded-full uppercase">
-                                Ücretsiz Kurye
+                        <div class="text-left sm:text-right min-w-0">
+                            <span class="inline-flex items-center gap-1 text-[10px] font-black px-2.5 py-1 rounded-full uppercase max-w-full {{ $product->same_day_delivery ? 'bg-emerald-700 text-white' : 'bg-rose-600 text-white' }}">
+                                <i class="fas fa-truck-fast text-[9px] shrink-0"></i>
+                                <span class="truncate">{{ $product->same_day_delivery ? 'Bugün / Yarın Ücretsiz' : 'Ücretsiz Teslimat' }}</span>
                             </span>
-                            <span class="text-[11px] text-slate-500 block mt-1">İstanbul İçi Aynı Gün</span>
+                            <span class="text-[11px] text-slate-500 block mt-1">
+                                {{ $product->same_day_delivery ? 'İstanbul İçi Aynı Gün Kurye' : 'Randevulu Çiçek Kuryesi' }}
+                            </span>
                         </div>
                     </div>
 
-                    <form action="{{ route('cart.add', $product->id) }}" method="POST" id="flowerOrderForm" @submit="submitOrder($event)" class="space-y-5">
+                    @if(!$product->in_stock)
+                        <!-- STOK DIŞI UYARISI + ALTERNATİFLER BAĞLANTISI -->
+                        <div class="p-5 rounded-md bg-amber-50 border border-amber-200 space-y-3">
+                            <div class="flex items-start gap-3">
+                                <i class="fas fa-exclamation-triangle text-amber-600 text-lg mt-0.5"></i>
+                                <div>
+                                    <h3 class="text-sm font-black text-amber-950">Bu Tasarım Geçici Olarak Tükendi</h3>
+                                    <p class="text-xs text-amber-800 mt-1">Stoklarımız gün içerisinde yenilenmektedir. Dilerseniz hemen aynı gün teslim edilebilen alternatif tasarımları inceleyebilirsiniz.</p>
+                                </div>
+                            </div>
+                            @if($alternativeProducts->isNotEmpty())
+                                <a href="#alternatif-tasarimlar"
+                                   class="inline-flex items-center gap-2 px-4 py-2.5 bg-forest-700 hover:bg-forest-800 text-white text-xs font-black rounded-md transition">
+                                    <span>Bugün Teslim Alternatifleri Gör</span>
+                                    <i class="fas fa-arrow-down text-[10px]"></i>
+                                </a>
+                            @endif
+                        </div>
+                    @else
+                    <form action="{{ route('cart.add', $product->id) }}" method="POST" id="flowerOrderForm" @submit="submitOrder($event)" class="space-y-4">
                         @csrf
                         <input type="hidden" name="redirect_to" value="checkout">
+                        <input type="hidden" name="variant_key" :value="selectedVariantKey">
                         <input type="hidden" name="region_id" :value="selectedRegionId">
                         <input type="hidden" name="recipient_district" :value="selectedRegionLabel">
                         <input type="hidden" name="display_label" :value="selectedRegionLabel">
                         <input type="hidden" name="delivery_date" :value="deliveryDate">
                         <input type="hidden" name="delivery_time_slot" :value="deliverySlot">
 
-                        <!-- 1. MAHALLE / AVM / HASTANE / İLÇE SEÇİCİ -->
-                        <div class="bg-white rounded-md p-4 border shadow-2xs space-y-3"
-                             :class="regionError ? 'border-rose-500 ring-2 ring-rose-500/20' : 'border-slate-200'">
-                            <div class="flex items-center justify-between gap-2">
+                        <!-- BOYUT / DAL SAYISI VARYANT SEÇİCİ -->
+                        <div x-show="variants.length > 0" x-cloak class="bg-white rounded-2xl p-4 border border-slate-200/75 surface-soft space-y-3">
+                            <div class="flex items-center justify-between">
                                 <span class="text-xs font-black text-slate-900 flex items-center gap-2">
-                                    <i class="fas fa-map-marker-alt text-rose-600"></i> Gönderim Yeri Seçin
+                                    <i class="fas fa-layer-group text-rose-600"></i> Boyut / Seçenek Tercihi
                                 </span>
-                                <div class="flex items-center gap-2">
-                                    <span x-show="regionError" class="text-[11px] font-bold text-rose-600">Lütfen mahalle/ilçe seçin</span>
-                                    <button type="button" @click="$dispatch('open-location-modal')"
-                                            class="text-[11px] font-bold text-emerald-700 hover:underline cursor-pointer">
-                                        Kayıtlı Adresler / Detaylı Ara
-                                    </button>
-                                </div>
+                                <span class="text-[11px] font-bold text-slate-400">Fiyat seçiminize göre güncellenir</span>
                             </div>
 
-                            <!-- Seçiliyse Pill Görünümü -->
-                            <div x-show="selectedRegionId" x-cloak
-                                 class="flex items-center justify-between gap-2 p-3 rounded-md bg-forest-50 border border-forest-200 text-forest-800">
-                                <div class="flex items-center gap-2 text-xs font-extrabold min-w-0">
-                                    <i class="fas fa-map-pin text-forest-700 shrink-0"></i>
-                                    <span class="truncate" x-text="selectedRegionLabel"></span>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                <template x-for="v in variants" :key="'var-' + v.key">
+                                    <button type="button" @click="selectedVariantKey = v.key"
+                                            class="p-3.5 rounded-2xl border text-left transition relative flex flex-col justify-between gap-1.5 cursor-pointer"
+                                            :class="selectedVariantKey === v.key ? 'border-rose-500 bg-rose-50/75 ring-2 ring-rose-500/20 shadow-xs' : 'border-slate-200/80 bg-white hover:border-rose-300'">
+                                        <div>
+                                            <div class="flex items-center justify-between gap-1">
+                                                <span class="w-4 h-4 rounded-full border flex items-center justify-center shrink-0 transition"
+                                                      :class="selectedVariantKey === v.key ? 'border-rose-600 bg-rose-600' : 'border-slate-300'">
+                                                    <span x-show="selectedVariantKey === v.key" class="w-1.5 h-1.5 rounded-full bg-white"></span>
+                                                </span>
+                                                <span x-show="v.badge" x-cloak
+                                                      class="text-[9px] font-black px-2 py-0.5 rounded-full bg-emerald-700 text-white truncate"
+                                                      x-text="v.badge"></span>
+                                            </div>
+                                            <div class="text-xs font-black text-slate-900 mt-2 leading-snug" x-text="v.label"></div>
+                                            <div x-show="v.subtitle" class="text-[10px] text-slate-500 leading-snug mt-0.5" x-text="v.subtitle"></div>
+                                        </div>
+                                        <div class="pt-1.5 border-t border-slate-100 flex items-baseline gap-1.5">
+                                            <span x-show="v.campaign_price" class="text-[10px] text-slate-400 line-through">₺<span x-text="formatMoney(v.price)"></span></span>
+                                            <span class="text-xs font-black text-rose-600">₺<span x-text="formatMoney(v.effective_price)"></span></span>
+                                        </div>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+
+                        <!-- TESLİMAT BÖLGESİ & ZAMANLAYICI SARMA ALANI -->
+                        <div x-ref="deliveryWrapper" class="space-y-4">
+                            <!-- DARALTILMIŞ TESLİMAT ÖZETİ (Seçim Yapılınca Katlanır) -->
+                            <div x-show="deliverySummaryCollapsed && selectedRegionId" x-cloak
+                                 class="p-4 rounded-2xl bg-emerald-50/75 border border-emerald-200/80 flex items-center justify-between gap-3">
+                                <div class="space-y-1 min-w-0">
+                                    <div class="text-[10px] font-black uppercase tracking-wider text-emerald-700">Teslimat Özeti</div>
+                                    <div class="text-xs font-black text-slate-900 flex items-center gap-1.5 truncate">
+                                        <i class="fas fa-map-marker-alt text-rose-600 shrink-0"></i>
+                                        <span class="truncate" x-text="selectedRegionLabel"></span>
+                                    </div>
+                                    <div class="text-[11px] font-bold text-emerald-800 flex items-center gap-1.5">
+                                        <i class="fas fa-calendar-check shrink-0"></i>
+                                        <span x-text="formatDateLabel(deliveryDate) + ' • ' + deliverySlot"></span>
+                                    </div>
                                 </div>
-                                <button type="button" @click="selectedRegionId = null; selectedRegionLabel = ''; openRegionSearch(); $nextTick(() => $refs.regionInput?.focus())"
-                                        class="text-xs font-black text-rose-600 hover:underline shrink-0 cursor-pointer">
-                                    Düzenle
+                                <button type="button" @click="deliverySummaryCollapsed = false"
+                                        class="px-3.5 py-1.5 bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 rounded-full text-xs font-black shrink-0 cursor-pointer transition">
+                                    Değiştir
                                 </button>
                             </div>
 
-                            <!-- Seçili Değilse Canlı Mahalle/POI Autocomplete Input -->
-                            <div x-show="!selectedRegionId" class="relative" @click.away="regionDropdown = false">
-                                <input type="text" x-ref="regionInput" x-model="regionQuery"
-                                       @focus="openRegionSearch()"
-                                       @input="scheduleRegionSearch()"
-                                       autocomplete="off"
-                                       placeholder="Mahalle, hastane, okul, AVM veya ilçe yazın (Örn: Moda, Acıbadem)..."
-                                       class="w-full pl-9 pr-8 py-2.5 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-md focus:bg-white focus:border-rose-500 focus:ring-rose-500">
-                                <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-                                <i x-show="regionLoading" x-cloak class="fas fa-spinner fa-spin absolute right-3 top-1/2 -translate-y-1/2 text-rose-600 text-xs"></i>
+                            <!-- DETAYLI TESLİMAT SEÇİM FORMU -->
+                            <div x-show="!deliverySummaryCollapsed || !selectedRegionId" class="space-y-4">
+                                <div x-show="deliveryError" x-cloak
+                                     class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold flex items-center gap-2">
+                                    <i class="fas fa-exclamation-circle text-amber-600"></i>
+                                    <span x-text="deliveryError"></span>
+                                </div>
 
-                                <div x-show="regionDropdown" x-cloak
-                                     class="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 shadow-xl rounded-md max-h-60 overflow-y-auto z-40 divide-y divide-slate-100">
-                                    <template x-for="(r, idx) in regionResults" :key="'pr-' + idx + '-' + r.region_id">
-                                        <button type="button" @click="selectRegion(r)"
-                                                class="w-full text-left px-3.5 py-2.5 hover:bg-rose-50 transition flex items-center justify-between gap-2 cursor-pointer">
-                                            <div class="min-w-0">
-                                                <div class="text-xs font-bold text-slate-800 truncate" x-text="r.label"></div>
-                                                <div class="text-[10px] text-slate-500 truncate" x-text="r.subtitle"></div>
-                                            </div>
-                                            <span class="px-2 py-0.5 bg-slate-100 text-slate-600 text-[10px] font-bold rounded-sm shrink-0" x-text="r.type"></span>
+                                <!-- 1. MAHALLE / AVM / HASTANE / İLÇE SEÇİCİ -->
+                                <div class="bg-white rounded-2xl p-4 border surface-soft space-y-3"
+                                     :class="regionError ? 'border-rose-500 ring-2 ring-rose-500/20' : 'border-slate-200/75'">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="text-xs font-black text-slate-900 flex items-center gap-2">
+                                            <i class="fas fa-map-marker-alt text-rose-600"></i> Gönderim Yeri Seçin
+                                        </span>
+                                        <div class="flex items-center gap-2">
+                                            <span x-show="regionError" class="text-[11px] font-bold text-rose-600">Lütfen mahalle/ilçe seçin</span>
+                                            <button type="button" @click="$dispatch('open-location-modal')"
+                                                    class="text-[11px] font-bold text-emerald-700 hover:underline cursor-pointer">
+                                                Kayıtlı Adresler / Detaylı Ara
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Seçiliyse Pill Görünümü -->
+                                    <div x-show="selectedRegionId" x-cloak
+                                         class="flex items-center justify-between gap-2 p-3 rounded-md bg-forest-50 border border-forest-200 text-forest-800">
+                                        <div class="flex items-center gap-2 text-xs font-extrabold min-w-0">
+                                            <i class="fas fa-map-pin text-forest-700 shrink-0"></i>
+                                            <span class="truncate" x-text="selectedRegionLabel"></span>
+                                        </div>
+                                        <button type="button" @click="selectedRegionId = null; selectedRegionLabel = ''; openRegionSearch(); $nextTick(() => $refs.regionInput?.focus())"
+                                                class="text-xs font-black text-rose-600 hover:underline shrink-0 cursor-pointer">
+                                            Düzenle
                                         </button>
-                                    </template>
-                                    <div x-show="!regionLoading && regionResults.length === 0" class="px-4 py-3 text-xs text-slate-400">
-                                        Eşleşen mahalle, nokta veya ilçe bulunamadı.
+                                    </div>
+
+                                    <!-- Seçili Değilse Canlı Mahalle/POI Autocomplete Input -->
+                                    <div x-show="!selectedRegionId" class="relative" @click.away="regionDropdown = false">
+                                        <input type="text" x-ref="regionInput" x-model="regionQuery"
+                                               @focus="openRegionSearch()"
+                                               @input="scheduleRegionSearch()"
+                                               autocomplete="off"
+                                               placeholder="Mahalle, hastane, okul, AVM veya ilçe yazın (Örn: Moda, Acıbadem)..."
+                                               class="w-full pl-9 pr-8 py-2.5 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-md focus:bg-white focus:border-rose-500 focus:ring-rose-500">
+                                        <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                                        <i x-show="regionLoading" x-cloak class="fas fa-spinner fa-spin absolute right-3 top-1/2 -translate-y-1/2 text-rose-600 text-xs"></i>
+
+                                        <div x-show="regionDropdown" x-cloak
+                                             class="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 shadow-xl rounded-md max-h-60 overflow-y-auto z-40 divide-y divide-slate-100">
+                                            <template x-for="(r, idx) in regionResults" :key="'pr-' + idx + '-' + r.region_id">
+                                                <button type="button" @click="selectRegion(r)"
+                                                        class="w-full text-left px-3.5 py-2.5 hover:bg-rose-50 transition flex items-center justify-between gap-2 cursor-pointer">
+                                                    <div class="min-w-0">
+                                                        <div class="text-xs font-bold text-slate-800 truncate" x-text="r.label"></div>
+                                                        <div class="text-[10px] text-slate-500 truncate" x-text="r.subtitle"></div>
+                                                    </div>
+                                                    <span class="px-2 py-0.5 bg-slate-100 text-slate-600 text-[10px] font-bold rounded-sm shrink-0" x-text="r.type"></span>
+                                                </button>
+                                            </template>
+                                            <div x-show="!regionLoading && regionResults.length === 0" class="px-4 py-3 text-xs text-slate-400">
+                                                Eşleşen mahalle, nokta veya ilçe bulunamadı.
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- 2. TESLİMAT GÜNÜ & SAATİ -->
+                                <div class="bg-white rounded-2xl p-4 border surface-soft space-y-4"
+                                     :class="deliveryError ? 'border-amber-400 ring-2 ring-amber-400/25' : 'border-slate-200/75'">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs font-black text-slate-900 flex items-center gap-2">
+                                            <i class="fas fa-calendar-alt text-rose-600"></i> Teslimat Tarihi ve Saati
+                                        </span>
+                                        <span class="text-[11px] text-forest-700 font-bold bg-forest-50 px-2 py-0.5 rounded-md border border-forest-200">
+                                            {{ $product->same_day_delivery ? 'Aynı Gün Teslimat Açık' : 'Tarihli Teslimat' }}
+                                        </span>
+                                    </div>
+
+                                    <!-- 4 Gün Butonu (Bugün, Yarın, +2 Gün, Takvim) -->
+                                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                        @if($product->same_day_delivery)
+                                            <button type="button" @click="deliveryDate = '{{ now()->format('Y-m-d') }}'; deliveryError = ''; showCalendar = false"
+                                                    class="py-2 px-2.5 rounded-md text-center border transition-all cursor-pointer"
+                                                    :class="deliveryDate === '{{ now()->format('Y-m-d') }}' ? 'border-forest-700 bg-forest-50 text-forest-800 font-black' : 'border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50'">
+                                                <div class="text-[10px] uppercase text-rose-600 font-extrabold">Bugün</div>
+                                                <div class="text-xs mt-0.5">{{ now()->locale('tr')->isoFormat('D MMM') }}</div>
+                                            </button>
+                                        @endif
+                                        <button type="button" @click="deliveryDate = '{{ now()->addDay()->format('Y-m-d') }}'; deliveryError = ''; showCalendar = false"
+                                                class="py-2 px-2.5 rounded-md text-center border transition-all cursor-pointer"
+                                                :class="deliveryDate === '{{ now()->addDay()->format('Y-m-d') }}' ? 'border-forest-700 bg-forest-50 text-forest-800 font-black' : 'border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50'">
+                                            <div class="text-[10px] uppercase text-slate-400 font-extrabold">Yarın</div>
+                                            <div class="text-xs mt-0.5">{{ now()->addDay()->locale('tr')->isoFormat('D MMM') }}</div>
+                                        </button>
+                                        <button type="button" @click="deliveryDate = '{{ now()->addDays(2)->format('Y-m-d') }}'; deliveryError = ''; showCalendar = false"
+                                                class="py-2 px-2.5 rounded-md text-center border transition-all cursor-pointer"
+                                                :class="deliveryDate === '{{ now()->addDays(2)->format('Y-m-d') }}' ? 'border-forest-700 bg-forest-50 text-forest-800 font-black' : 'border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50'">
+                                            <div class="text-[10px] uppercase text-slate-400 font-extrabold">{{ now()->addDays(2)->locale('tr')->isoFormat('ddd') }}</div>
+                                            <div class="text-xs mt-0.5">{{ now()->addDays(2)->locale('tr')->isoFormat('D MMM') }}</div>
+                                        </button>
+                                        <button type="button" @click="showCalendar = !showCalendar"
+                                                class="py-2 px-2.5 rounded-md text-center border transition-all cursor-pointer flex flex-col items-center justify-center"
+                                                :class="showCalendar || !['{{ now()->format('Y-m-d') }}','{{ now()->addDay()->format('Y-m-d') }}','{{ now()->addDays(2)->format('Y-m-d') }}'].includes(deliveryDate) ? 'border-forest-700 bg-forest-50 text-forest-800 font-black' : 'border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50'">
+                                            <i class="fas fa-calendar text-xs mb-0.5"></i>
+                                            <span class="text-xs">Takvim</span>
+                                        </button>
+                                    </div>
+
+                                    <div x-show="showCalendar" x-cloak class="pt-1">
+                                        <input type="date" x-model="deliveryDate" min="{{ $product->same_day_delivery ? now()->format('Y-m-d') : now()->addDay()->format('Y-m-d') }}"
+                                               @change="deliveryError = ''"
+                                               class="w-full px-3 py-2 text-xs font-bold border border-slate-200 rounded-md focus:border-forest-700 focus:ring-forest-700">
+                                    </div>
+
+                                    <!-- 6 Saat Aralığı Butonu -->
+                                    <div>
+                                        <div class="flex items-center justify-between mb-2">
+                                            <label class="text-[11px] font-bold text-slate-500">Teslimat Saat Aralığı:</label>
+                                            <button type="button" x-show="selectedRegionId && deliveryDate && deliverySlot" x-cloak
+                                                    @click="deliverySummaryCollapsed = true"
+                                                    class="text-[11px] font-black text-emerald-700 hover:underline cursor-pointer">
+                                                Özeti Küçült ↑
+                                            </button>
+                                        </div>
+                                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                                            @foreach(['09:00-12:00', '10:00-14:00', '12:00-15:00', '14:00-17:00', '15:00-18:00', '18:00-22:00'] as $slotOpt)
+                                                <button type="button" @click="selectSlot('{{ $slotOpt }}')"
+                                                        class="py-2 px-2.5 rounded-md border text-center text-xs font-bold transition cursor-pointer"
+                                                        :class="deliverySlot === '{{ $slotOpt }}' ? 'border-forest-700 bg-forest-50 text-forest-800 font-black' : 'border-slate-200 text-slate-700 hover:bg-slate-50'">
+                                                    {{ $slotOpt }}
+                                                </button>
+                                            @endforeach
+                                        </div>
                                     </div>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- 2. TESLİMAT GÜNÜ & SAATİ (Bölge Seçilince Veya Hazır Gösterim) -->
-                        <div class="bg-white rounded-md p-4 border border-slate-200 shadow-2xs space-y-4">
-                            <div class="flex items-center justify-between">
-                                <span class="text-xs font-black text-slate-900 flex items-center gap-2">
-                                    <i class="fas fa-calendar-alt text-rose-600"></i> Teslimat Tarihi ve Saati
-                                </span>
-                                <span class="text-[11px] text-forest-700 font-bold bg-forest-50 px-2 py-0.5 rounded-md border border-forest-200">
-                                    Aynı Gün Teslimat Açık
-                                </span>
-                            </div>
-
-                            <!-- 4 Gün Butonu (Bugün, Yarın, +2 Gün, Takvim) -->
-                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                                <button type="button" @click="deliveryDate = '{{ now()->format('Y-m-d') }}'; showCalendar = false"
-                                        class="py-2 px-2.5 rounded-md text-center border transition-all cursor-pointer"
-                                        :class="deliveryDate === '{{ now()->format('Y-m-d') }}' ? 'border-forest-700 bg-forest-50 text-forest-800 font-black' : 'border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50'">
-                                    <div class="text-[10px] uppercase text-rose-600 font-extrabold">Bugün</div>
-                                    <div class="text-xs mt-0.5">{{ now()->locale('tr')->isoFormat('D MMM') }}</div>
-                                </button>
-                                <button type="button" @click="deliveryDate = '{{ now()->addDay()->format('Y-m-d') }}'; showCalendar = false"
-                                        class="py-2 px-2.5 rounded-md text-center border transition-all cursor-pointer"
-                                        :class="deliveryDate === '{{ now()->addDay()->format('Y-m-d') }}' ? 'border-forest-700 bg-forest-50 text-forest-800 font-black' : 'border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50'">
-                                    <div class="text-[10px] uppercase text-slate-400 font-extrabold">Yarın</div>
-                                    <div class="text-xs mt-0.5">{{ now()->addDay()->locale('tr')->isoFormat('D MMM') }}</div>
-                                </button>
-                                <button type="button" @click="deliveryDate = '{{ now()->addDays(2)->format('Y-m-d') }}'; showCalendar = false"
-                                        class="py-2 px-2.5 rounded-md text-center border transition-all cursor-pointer"
-                                        :class="deliveryDate === '{{ now()->addDays(2)->format('Y-m-d') }}' ? 'border-forest-700 bg-forest-50 text-forest-800 font-black' : 'border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50'">
-                                    <div class="text-[10px] uppercase text-slate-400 font-extrabold">{{ now()->addDays(2)->locale('tr')->isoFormat('ddd') }}</div>
-                                    <div class="text-xs mt-0.5">{{ now()->addDays(2)->locale('tr')->isoFormat('D MMM') }}</div>
-                                </button>
-                                <button type="button" @click="showCalendar = !showCalendar"
-                                        class="py-2 px-2.5 rounded-md text-center border transition-all cursor-pointer flex flex-col items-center justify-center"
-                                        :class="showCalendar || !['{{ now()->format('Y-m-d') }}','{{ now()->addDay()->format('Y-m-d') }}','{{ now()->addDays(2)->format('Y-m-d') }}'].includes(deliveryDate) ? 'border-forest-700 bg-forest-50 text-forest-800 font-black' : 'border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50'">
-                                    <i class="fas fa-calendar text-xs mb-0.5"></i>
-                                    <span class="text-xs">Takvim</span>
-                                </button>
-                            </div>
-
-                            <div x-show="showCalendar" x-cloak class="pt-1">
-                                <input type="date" x-model="deliveryDate" min="{{ now()->format('Y-m-d') }}"
-                                       class="w-full px-3 py-2 text-xs font-bold border border-slate-200 rounded-md focus:border-forest-700 focus:ring-forest-700">
-                            </div>
-
-                            <!-- 6 Saat Aralığı Butonu -->
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-500 mb-2">Teslimat Saat Aralığı:</label>
-                                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                                    @foreach(['09:00-12:00', '10:00-14:00', '12:00-15:00', '14:00-17:00', '15:00-18:00', '18:00-22:00'] as $slotOpt)
-                                        <button type="button" @click="deliverySlot = '{{ $slotOpt }}'"
-                                                class="py-2 px-2.5 rounded-md border text-center text-xs font-bold transition cursor-pointer"
-                                                :class="deliverySlot === '{{ $slotOpt }}' ? 'border-forest-700 bg-forest-50 text-forest-800 font-black' : 'border-slate-200 text-slate-700 hover:bg-slate-50'">
-                                            {{ $slotOpt }}
-                                        </button>
-                                    @endforeach
-                                </div>
-                            </div>
-                        </div>
-
                         <!-- SİPARİŞ VER CTA BUTONU -->
-                        <div class="pt-1 space-y-3">
+                        <div class="pt-1 space-y-3" x-ref="mainCtaWrap">
                             <button type="submit" 
-                                    class="w-full py-4 bg-forest-700 hover:bg-forest-800 text-white rounded-md font-black text-base shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer">
+                                    class="w-full py-4 bg-forest-700 hover:bg-forest-800 text-white rounded-2xl font-black text-base shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer hover:-translate-y-0.5">
                                 <i class="fas fa-shopping-bag"></i>
                                 <span>Sipariş Ver</span>
                                 <span class="text-white/50 text-sm font-normal">•</span>
-                                <span class="text-white font-extrabold">₺{{ number_format($product->effective_price, 0, ',', '.') }}</span>
+                                <span class="text-white font-extrabold">₺<span x-text="formatMoney(activePrice)">{{ number_format($initialEffectivePrice, 0, ',', '.') }}</span></span>
                             </button>
 
+                            <!-- Hızlı Teslimat & Taksit Güveni Şeridi -->
+                            <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-emerald-50/70 border border-emerald-200/75 text-[11px] font-bold">
+                                <span class="text-emerald-800 flex items-center gap-1.5">
+                                    <i class="fas fa-bolt text-emerald-600"></i>
+                                    <span>{{ $product->same_day_delivery ? 'Bugün / Yarın Ücretsiz Teslimat' : 'Planlı Tarihte Ücretsiz Teslimat' }}</span>
+                                </span>
+                                <button type="button" @click="openInstallmentsTab()"
+                                        class="text-rose-700 hover:underline font-black flex items-center gap-1 cursor-pointer">
+                                    <i class="far fa-credit-card"></i>
+                                    <span>6 Aya Varan Taksit Seçenekleri →</span>
+                                </button>
+                            </div>
+
                             <!-- Fotoğraflı Onay Bilgilendirme Kutusu -->
-                            <div class="p-3.5 rounded-md bg-slate-50 border border-slate-200 flex items-start gap-3 text-xs text-slate-600">
+                            <div class="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/75 flex items-start gap-3 text-xs text-slate-600">
                                 <i class="fas fa-camera text-rose-600 text-base mt-0.5 shrink-0"></i>
                                 <div>
                                     <strong class="text-slate-900 block">Çiçeğiniz Hazır, Kontrol Sırası Sizde!</strong>
@@ -467,14 +686,36 @@
                             </div>
                         </div>
                     </form>
+                    @endif
                 </div>
             </div>
 
-            <!-- ALT SEKMELER: ÖZELLİKLER & ÇİÇEK BAKIM REHBERİ -->
-            <div class="mt-16 pt-10 border-t border-rose-100">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-                    <!-- Buket Özellikleri -->
-                    <div class="bg-white rounded-3xl p-6 sm:p-8 border border-rose-100 shadow-2xs">
+            <!-- ALT SEKMELER: ÖZELLİKLER, BAKIM REHBERİ & ÖDEME / TAKSİT SEÇENEKLERİ -->
+            <div id="odeme-secenekleri" x-ref="infoTabsSection" class="mt-16 pt-10 border-t border-rose-100 space-y-6">
+                <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+                    <button type="button" @click="activeInfoTab = 'details'"
+                            class="px-4 py-2 rounded-full text-xs font-black transition cursor-pointer flex items-center gap-2"
+                            :class="activeInfoTab === 'details' ? 'bg-rose-600 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-700 hover:border-rose-300'">
+                        <i class="fas fa-info-circle"></i>
+                        <span>Çiçek ve Buket Bilgisi</span>
+                    </button>
+                    <button type="button" @click="activeInfoTab = 'care'"
+                            class="px-4 py-2 rounded-full text-xs font-black transition cursor-pointer flex items-center gap-2"
+                            :class="activeInfoTab === 'care' ? 'bg-emerald-700 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-700 hover:border-emerald-300'">
+                        <i class="fas fa-seedling"></i>
+                        <span>Çiçek Bakım Kılavuzu</span>
+                    </button>
+                    <button type="button" @click="activeInfoTab = 'payment'"
+                            class="px-4 py-2 rounded-full text-xs font-black transition cursor-pointer flex items-center gap-2"
+                            :class="activeInfoTab === 'payment' ? 'bg-slate-900 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-700 hover:border-slate-400'">
+                        <i class="far fa-credit-card"></i>
+                        <span>Ödeme &amp; Taksit Seçenekleri</span>
+                    </button>
+                </div>
+
+                <!-- 1. BUKET BİLGİSİ -->
+                <div x-show="activeInfoTab === 'details'" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div class="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-8 border border-rose-100 shadow-2xs">
                         <h3 class="text-base font-black text-slate-900 mb-4 flex items-center gap-2">
                             <i class="fas fa-info-circle text-rose-600"></i> Çiçek ve Buket Bilgisi
                         </h3>
@@ -489,8 +730,7 @@
                         @endif
                     </div>
 
-                    <!-- Çiçek Bakım Kılavuzu -->
-                    <div class="bg-gradient-to-br from-emerald-50 to-teal-50 rounded-3xl p-6 sm:p-8 border border-emerald-100 shadow-2xs">
+                    <div class="lg:col-span-5 bg-gradient-to-br from-emerald-50 to-teal-50 rounded-3xl p-6 sm:p-8 border border-emerald-100 shadow-2xs">
                         <h3 class="text-base font-black text-emerald-950 mb-4 flex items-center gap-2">
                             <i class="fas fa-seedling text-emerald-600"></i> Çiçek Bakım Kılavuzu (Ömrünü Uzatın)
                         </h3>
@@ -519,32 +759,158 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- 2. BAKIM KILAVUZU DETAY SEKME -->
+                <div x-show="activeInfoTab === 'care'" x-cloak
+                     class="bg-gradient-to-br from-emerald-50 to-teal-50 rounded-3xl p-6 sm:p-8 border border-emerald-100 shadow-2xs space-y-4">
+                    <h3 class="text-base font-black text-emerald-950 flex items-center gap-2">
+                        <i class="fas fa-seedling text-emerald-600"></i> Çiçek Bakım Kılavuzu &amp; Tazelik İpuçları
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-emerald-900">
+                        <div class="p-4 bg-white/80 rounded-2xl border border-emerald-100">
+                            <div class="font-black text-emerald-950 mb-1">1. Temiz Vazo &amp; Serin Su</div>
+                            Vazoyu ılık suyla yıkadıktan sonra oda sıcaklığında içme suyu doldurun ve yanında gönderilen çiçek besinini karıştırın.
+                        </div>
+                        <div class="p-4 bg-white/80 rounded-2xl border border-emerald-100">
+                            <div class="font-black text-emerald-950 mb-1">2. Çapraz Sap Kesimi</div>
+                            Suya temas edecek yaprakları ayıklayın, her su değişiminde sap uçlarını keskin bir bıçakla verev şekilde kısaltın.
+                        </div>
+                        <div class="p-4 bg-white/80 rounded-2xl border border-emerald-100">
+                            <div class="font-black text-emerald-950 mb-1">3. İdeal Oda Konumu</div>
+                            Doğrudan güneş ışığından, ısıtıcılardan ve olgun meyvelerden uzak, aydınlık bir alanda tazeliğini günlerce korur.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. ÖDEME & TAKSİT SEÇENEKLERİ -->
+                <div x-show="activeInfoTab === 'payment'" x-cloak
+                     class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-2xs space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                        <div>
+                            <h3 class="text-base font-black text-slate-900 flex items-center gap-2">
+                                <i class="far fa-credit-card text-rose-600"></i> Ödeme &amp; Taksit Seçenekleri
+                            </h3>
+                            <p class="text-xs text-slate-500 mt-0.5">
+                                Seçili tutar (<strong class="text-slate-800">₺<span x-text="formatMoney(activePrice)"></span></strong>) üzerinden 256-Bit SSL PayTR güvencesiyle taksit seçenekleri:
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5 text-[10px] font-black">
+                            <span class="px-2 py-1 bg-slate-100 text-slate-700 rounded-sm">Bonus</span>
+                            <span class="px-2 py-1 bg-slate-100 text-slate-700 rounded-sm">World</span>
+                            <span class="px-2 py-1 bg-slate-100 text-slate-700 rounded-sm">Axess</span>
+                            <span class="px-2 py-1 bg-slate-100 text-slate-700 rounded-sm">Maximum</span>
+                            <span class="px-2 py-1 bg-slate-100 text-slate-700 rounded-sm">Bankkart</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <template x-for="opt in installmentOptions" :key="'inst-' + opt.months">
+                            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+                                <div class="text-xs font-black text-slate-900" x-text="opt.label"></div>
+                                <div class="text-base font-black text-rose-600">
+                                    ₺<span x-text="formatMoney((activePrice * opt.ratio) / opt.months, opt.months === 1 ? 0 : 2)"></span>
+                                    <span x-show="opt.months > 1" class="text-[11px] font-bold text-slate-500">× <span x-text="opt.months"></span> ay</span>
+                                </div>
+                                <div class="text-[11px] text-slate-500">
+                                    Toplam: ₺<span x-text="formatMoney(activePrice * opt.ratio, opt.months === 1 ? 0 : 2)"></span>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+
+                    <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-center gap-2.5">
+                        <i class="fas fa-university text-emerald-700"></i>
+                        <span><strong>Havale / EFT:</strong> Ödeme adımında banka hesabına komisyonsuz tek çekim havale seçeneği ile siparişinizi oluşturabilirsiniz.</span>
+                    </div>
+                </div>
             </div>
+
+            @if(!$product->in_stock && $alternativeProducts->isNotEmpty())
+                <!-- STOK DIŞI ALTERNATİF ÇİÇEKLER -->
+                <div id="alternatif-tasarimlar" class="mt-14 pt-10 border-t border-rose-100">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+                        <div>
+                            <h3 class="text-xl font-black text-slate-900 flex items-center gap-2">
+                                <i class="fas fa-bolt text-emerald-600"></i> Aynı Gün Teslim Edilebilecek Alternatif Tasarımlar
+                            </h3>
+                            <p class="text-xs text-slate-500 mt-0.5">Seçtiğiniz tasarım geçici olarak tükendiği için hemen hazırlanabilen en yakın tasarımları seçebilirsiniz.</p>
+                        </div>
+                        <a href="{{ route('products.index') }}?same_day=1" class="text-xs font-bold text-rose-600 hover:underline">Tüm Aynı Gün Tasarımlar →</a>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+                        @foreach($alternativeProducts as $alt)
+                            <x-product-card :product="$alt" />
+                        @endforeach
+                    </div>
+                </div>
+            @endif
 
             <!-- MÜŞTERİ DEĞERLENDİRMELERİ & YORUM FORMU -->
             <div id="degerlendirmeler" class="mt-14 pt-10 border-t border-rose-100">
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-                    <!-- Sol: Gerçek Müşteri Yorumları -->
-                    <div class="lg:col-span-7 bg-white rounded-md p-6 sm:p-8 border border-rose-100 shadow-2xs space-y-5">
-                        <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                    <!-- Sol: Gerçek Müşteri Yorumları + 5★..1★ Histogram -->
+                    <div class="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-8 border border-rose-100/80 surface-soft space-y-5"
+                         x-data="{ ratingFilter: null }">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
                             <div>
                                 <h3 class="text-base font-black text-slate-900 flex items-center gap-2">
                                     <i class="fas fa-star text-amber-400"></i> Müşteri Değerlendirmeleri
                                 </h3>
                                 <p class="text-xs text-slate-500 mt-0.5">Yalnızca gerçek müşteri yorumları yönetici onayının ardından yayınlanır.</p>
                             </div>
-                            @if($reviewCount > 0)
-                                <div class="text-right">
-                                    <span class="text-xl font-black text-slate-900">{{ number_format($avgRating, 1) }}</span>
-                                    <span class="text-xs text-slate-400 block">{{ $reviewCount }} yorum</span>
+                            <button type="button" x-show="ratingFilter !== null" x-cloak @click="ratingFilter = null"
+                                    class="text-xs font-black text-rose-600 hover:underline cursor-pointer">
+                                Tümünü Göster (<span x-text="ratingFilter + '★ filtresi temizle'"></span>)
+                            </button>
+                        </div>
+
+                        <!-- 5★..1★ Yıldız Dağılım Histogramı (Yalnızca Onaylı Yorumlardan Hesaplanır) -->
+                        <div class="p-4 rounded-md bg-slate-50 border border-slate-200/80 grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+                            <div class="sm:col-span-4 text-center sm:border-r sm:border-slate-200 sm:pr-4">
+                                <div class="text-3xl font-black text-slate-900">
+                                    {{ $reviewCount > 0 ? number_format($avgRating, 1) : '0,0' }}
                                 </div>
-                            @endif
+                                <div class="flex items-center justify-center gap-0.5 text-xs my-1">
+                                    @for($star = 1; $star <= 5; $star++)
+                                        <i class="fas fa-star {{ ($reviewCount > 0 && $star <= round($avgRating)) ? 'text-amber-400' : 'text-slate-300' }}"></i>
+                                    @endfor
+                                </div>
+                                <div class="text-[11px] font-bold text-slate-500">
+                                    {{ $reviewCount > 0 ? $reviewCount . ' onaylı değerlendirme' : 'Henüz onaylı yorum yok' }}
+                                </div>
+                            </div>
+
+                            <div class="sm:col-span-8 space-y-1.5">
+                                @foreach($ratingBreakdown as $starLevel => $stat)
+                                    @if($stat['count'] > 0)
+                                        <button type="button"
+                                                @click="ratingFilter = (ratingFilter === {{ $starLevel }} ? null : {{ $starLevel }})"
+                                                class="w-full flex items-center gap-2 text-xs text-left rounded-sm px-1 py-0.5 transition cursor-pointer hover:bg-white"
+                                                :class="ratingFilter === {{ $starLevel }} ? 'bg-amber-50 ring-1 ring-amber-300' : ''">
+                                            <span class="w-8 font-black text-slate-700 shrink-0">{{ $starLevel }} <i class="fas fa-star text-amber-400 text-[10px]"></i></span>
+                                            <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden">
+                                                <div class="h-full bg-amber-400 rounded-full transition-all" style="width: {{ $stat['percent'] }}%"></div>
+                                            </div>
+                                            <span class="w-10 text-right text-[11px] font-bold text-slate-500 shrink-0">{{ $stat['count'] }}</span>
+                                        </button>
+                                    @else
+                                        <div class="w-full flex items-center gap-2 text-xs text-left rounded-sm px-1 py-0.5 opacity-70">
+                                            <span class="w-8 font-black text-slate-700 shrink-0">{{ $starLevel }} <i class="fas fa-star text-amber-400 text-[10px]"></i></span>
+                                            <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden">
+                                                <div class="h-full bg-amber-400 rounded-full transition-all" style="width: 0%"></div>
+                                            </div>
+                                            <span class="w-10 text-right text-[11px] font-bold text-slate-500 shrink-0">0</span>
+                                        </div>
+                                    @endif
+                                @endforeach
+                            </div>
                         </div>
 
                         @if($reviewCount > 0)
                             <div class="space-y-4">
                                 @foreach($product->reviews as $rev)
-                                    <div class="p-4 rounded-md bg-slate-50 border border-slate-100 space-y-1.5">
+                                    <div x-show="ratingFilter === null || ratingFilter === {{ (int) $rev->rating }}"
+                                         class="p-4 rounded-md bg-slate-50 border border-slate-100 space-y-1.5">
                                         <div class="flex items-center justify-between gap-2">
                                             <span class="text-xs font-black text-slate-900">{{ $rev->name }}</span>
                                             <span class="text-[11px] text-slate-400">{{ $rev->created_at?->format('d.m.Y') }}</span>
@@ -559,7 +925,7 @@
                                 @endforeach
                             </div>
                         @else
-                            <div class="py-10 text-center text-slate-400 space-y-2">
+                            <div class="py-8 text-center text-slate-400 space-y-2">
                                 <i class="far fa-comment-dots text-3xl text-slate-300"></i>
                                 <p class="text-xs font-bold text-slate-600">Bu ürün için henüz değerlendirme yapılmamış.</p>
                                 <p class="text-[11px] text-slate-400">İlk değerlendirmeyi sağdaki formdan gönderebilirsiniz.</p>
@@ -686,6 +1052,42 @@
                 <span x-text="(currentIndex + 1) + ' / ' + allImages.length"></span>
             </div>
         </div>
+
+        @if($product->in_stock)
+            <!-- STICKY ALT SİPARİŞ VER ÇUBUĞU (Aşağı Kaydırılınca Açılır) -->
+            <div x-show="showStickyCta" x-transition x-cloak
+                 class="fixed bottom-16 lg:bottom-0 inset-x-0 z-50 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-8px_24px_rgba(15,23,42,0.08)]">
+                <div class="max-w-[1536px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 py-2.5 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <img src="{{ $product->image_url }}" alt="{{ $product->name }}" class="hidden sm:block w-11 h-11 rounded-md object-contain bg-slate-50 border border-slate-100 shrink-0">
+                        <div class="min-w-0">
+                            <div class="text-xs sm:text-sm font-black text-slate-900 truncate">{{ $product->name }}</div>
+                            <div class="text-[11px] text-slate-500 flex items-center gap-2 truncate">
+                                <span x-show="activeVariant" class="font-bold text-rose-600 truncate" x-text="activeVariant?.label"></span>
+                                <span x-show="activeVariant && selectedRegionLabel">•</span>
+                                <span class="truncate" x-text="selectedRegionLabel || 'Teslimat Bölgesi Seçin'"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-3 sm:gap-4 shrink-0">
+                        <div class="text-right">
+                            <div x-show="activeOriginalPrice > activePrice" x-cloak class="text-[10px] text-slate-400 line-through leading-none">
+                                ₺<span x-text="formatMoney(activeOriginalPrice)"></span>
+                            </div>
+                            <div class="text-base sm:text-xl font-black text-rose-600 leading-tight">
+                                ₺<span x-text="formatMoney(activePrice)"></span>
+                            </div>
+                        </div>
+                        <button type="button" @click="document.getElementById('flowerOrderForm')?.requestSubmit()"
+                                class="px-5 sm:px-6 py-2.5 sm:py-3 bg-forest-700 hover:bg-forest-800 text-white rounded-full font-black text-xs sm:text-sm shadow-md transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap">
+                            <i class="fas fa-shopping-bag"></i>
+                            <span>Sipariş Ver</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        @endif
 
     </div>
 

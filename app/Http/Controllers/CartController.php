@@ -41,7 +41,7 @@ class CartController extends Controller
         $total = max(0, $subtotal - $discount);
         $upsellProducts = Product::where('is_active', true)
             ->whereHas('category', fn ($q) => $q->where('slug', 'cikolata-ve-hediye-eslikcileri'))
-            ->whereNotIn('id', array_keys($cart))
+            ->whereNotIn('id', collect($cart)->pluck('id')->filter()->unique()->values()->all())
             ->take(4)
             ->get();
 
@@ -59,22 +59,52 @@ class CartController extends Controller
         }
 
         $product = Product::findOrFail($id);
+        if (! $product->in_stock) {
+            $msg = 'Bu tasarım geçici olarak tükenmiştir. Alternatif tasarımlarımızı inceleyebilirsiniz.';
+            if ($request->expectsJson()) {
+                return response()->json(['success' => false, 'message' => $msg], 422);
+            }
+
+            return back()->with('error', $msg);
+        }
+
         $cart = session()->get('cart', []);
-
         $quantity = max(1, (int) $request->input('quantity', 1));
+        $selectedVariant = $product->resolveVariant($request->input('variant_key'));
 
-        if (isset($cart[$id])) {
-            $cart[$id]['quantity'] += $quantity;
+        if ($selectedVariant) {
+            $cartKey = $product->id.'-'.$selectedVariant['key'];
+            $itemName = $product->name.' ('.$selectedVariant['label'].')';
+            $unitPrice = $selectedVariant['effective_price'];
+            $originalPrice = $selectedVariant['price'];
+            $campaignPrice = $selectedVariant['campaign_price'];
+            $itemOptions = [
+                'variant_key' => $selectedVariant['key'],
+                'variant_label' => $selectedVariant['label'],
+                'variant_subtitle' => $selectedVariant['subtitle'] ?? '',
+            ];
         } else {
-            $cart[$id] = [
+            $cartKey = (string) $product->id;
+            $itemName = $product->name;
+            $unitPrice = $product->effective_price;
+            $originalPrice = $product->price;
+            $campaignPrice = $product->campaign_price;
+            $itemOptions = null;
+        }
+
+        if (isset($cart[$cartKey])) {
+            $cart[$cartKey]['quantity'] += $quantity;
+        } else {
+            $cart[$cartKey] = [
                 'id' => $product->id,
-                'name' => $product->name,
-                'price' => $product->effective_price,
-                'original_price' => $product->price,
-                'campaign_price' => $product->campaign_price,
+                'name' => $itemName,
+                'price' => $unitPrice,
+                'original_price' => $originalPrice,
+                'campaign_price' => $campaignPrice,
                 'quantity' => $quantity,
                 'image' => $product->image_path,
                 'slug' => $product->slug,
+                'options' => $itemOptions,
             ];
         }
 
@@ -326,6 +356,16 @@ class CartController extends Controller
         $expressCourierTitle = Setting::get('express_courier_title', 'VIP Hızlı Kurye (60-90 Dk)');
         $expressCourierSubtitle = Setting::get('express_courier_subtitle', 'Öncelikli atölye hazırlığı & ekspres motorlu kurye');
 
+        $publicCoupons = Coupon::where('is_active', true)
+            ->where(function ($q) {
+                $q->whereNull('expires_at')->orWhere('expires_at', '>', now());
+            })
+            ->where(function ($q) {
+                $q->whereNull('usage_limit')->orWhereColumn('used_count', '<', 'usage_limit');
+            })
+            ->orderBy('min_order_amount')
+            ->get();
+
         return view('cart.checkout', compact(
             'cart',
             'regions',
@@ -341,7 +381,8 @@ class CartController extends Controller
             'expressCourierActive',
             'expressCourierFee',
             'expressCourierTitle',
-            'expressCourierSubtitle'
+            'expressCourierSubtitle',
+            'publicCoupons'
         ));
     }
 
@@ -361,6 +402,7 @@ class CartController extends Controller
             ],
             'recipient_name' => 'nullable|string|max:255',
             'recipient_phone' => 'nullable|string|max:255',
+            'recipient_institution' => 'nullable|string|max:255',
             'delivery_date' => 'nullable|string',
             'delivery_time_slot' => 'nullable|string',
             'card_note' => 'nullable|string|max:1000',
@@ -460,11 +502,18 @@ class CartController extends Controller
         $deliveryTimeSlot = $request->input('delivery_time_slot') ?: ($flowerSession['delivery_time_slot'] ?? '12:00 - 15:00');
         $recipientName = $request->input('recipient_name') ?: $request->customer_name;
         $recipientPhone = $request->input('recipient_phone') ?: $request->customer_phone;
+        $recipientInstitution = trim((string) $request->input('recipient_institution', ''));
+        $fullAddress = $recipientInstitution !== ''
+            ? "Kurum/Yer: {$recipientInstitution} — {$request->address}"
+            : $request->address;
         $cardNote = $request->input('card_note') ?: ($flowerSession['card_note'] ?? null);
         $senderName = $request->input('sender_name') ?: ($flowerSession['sender_name'] ?? $request->customer_name);
         $isAnonymous = $request->boolean('is_anonymous') ?: ($flowerSession['is_anonymous'] ?? false);
 
         $notes = $request->notes;
+        if ($recipientInstitution !== '') {
+            $notes = ($notes ? $notes.' | ' : '')."🏢 Kurum/Bölüm: {$recipientInstitution}";
+        }
         if ($deliveryFee > 0) {
             $notes = ($notes ? $notes.' | ' : '')."⚡ [{$expressTitle} (+{$deliveryFee} TL)]";
         }
@@ -513,7 +562,7 @@ class CartController extends Controller
             'customer_id' => $customer->id,
             'customer_name' => $request->customer_name,
             'customer_phone' => $request->customer_phone,
-            'address' => $request->address,
+            'address' => $fullAddress,
             'region_id' => $request->region_id,
             'recipient_name' => $recipientName,
             'recipient_phone' => $recipientPhone,

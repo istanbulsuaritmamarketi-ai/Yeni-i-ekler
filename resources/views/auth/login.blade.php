@@ -84,32 +84,6 @@
                     <span class="flex items-center gap-2"><i class="fas fa-spinner fa-spin"></i> Giriş yapılıyor...</span>
                 </template>
             </button>
-
-            @if(app()->isLocal())
-                <!-- Geliştirici / Yerel Hızlı Doldurma Kutusu -->
-                <div class="mt-4 p-3.5 bg-blue-50 border border-blue-200 rounded-xl text-xs space-y-2.5 text-left shadow-2xs">
-                    <div class="flex items-center justify-between">
-                        <span class="font-bold text-blue-950 flex items-center gap-1.5">
-                            <i class="fas fa-shield-alt text-blue-600"></i> Yönetici Giriş Bilgileri
-                        </span>
-                        <a href="{{ route('craftsman') }}" 
-                           class="inline-flex items-center gap-1 text-[11px] bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1 rounded-lg font-bold transition shadow-2xs">
-                            <i class="fas fa-wrench"></i> Şifresiz Usta Ekranı
-                        </a>
-                    </div>
-                    <div class="text-[11px] text-blue-900 bg-white/80 p-2.5 rounded-lg border border-blue-100 flex items-center justify-between gap-2">
-                        <div class="font-mono space-y-0.5">
-                            <div>E-posta: <strong class="text-blue-950">admin@tazecicekler.com</strong></div>
-                            <div>Şifre: <strong class="text-blue-950">12345678</strong></div>
-                        </div>
-                        <button type="button" 
-                                @click="document.getElementById('login').value = 'admin@tazecicekler.com'; document.getElementById('password').value = '12345678'; $el.closest('form').submit();"
-                                class="text-[11px] bg-slate-900 text-white px-3 py-1.5 rounded-lg font-bold hover:bg-black transition whitespace-nowrap">
-                            Hemen Giriş Yap
-                        </button>
-                    </div>
-                </div>
-            @endif
         </form>
 
         <!-- Kayıt Ol Linki -->

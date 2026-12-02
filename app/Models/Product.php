@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 class Product extends Model
 {
@@ -18,10 +19,12 @@ class Product extends Model
         'description',
         'price',
         'campaign_price',
+        'variants',
         'cost_price',
         'image_path',
         'is_active',
         'in_stock',
+        'same_day_delivery',
         'has_free_installation',
         'warranty_period',
         'has_cash_on_delivery',
@@ -36,9 +39,11 @@ class Product extends Model
     protected $casts = [
         'price' => 'decimal:2',
         'campaign_price' => 'decimal:2',
+        'variants' => 'array',
         'cost_price' => 'decimal:2',
         'is_active' => 'boolean',
         'in_stock' => 'boolean',
+        'same_day_delivery' => 'boolean',
         'has_free_installation' => 'boolean',
         'has_cash_on_delivery' => 'boolean',
         'has_gift' => 'boolean',
@@ -122,5 +127,96 @@ class Product extends Model
     public function getReviewCountAttribute(): int
     {
         return (int) $this->approvedReviews()->count();
+    }
+
+    /**
+     * Normalize product size/stem variants into a consistent server-validated list.
+     */
+    public function getVariantOptionsAttribute(): array
+    {
+        $raw = is_array($this->variants) ? $this->variants : [];
+        if (empty($raw)) {
+            return [];
+        }
+
+        $options = [];
+        $hasDefault = false;
+
+        foreach ($raw as $index => $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+
+            $label = trim((string) ($item['label'] ?? ''));
+            $price = round((float) ($item['price'] ?? 0), 2);
+            if ($label === '' || $price <= 0) {
+                continue;
+            }
+
+            $key = trim((string) ($item['key'] ?? ''));
+            if ($key === '') {
+                $key = Str::slug($label) ?: 'secenek-'.($index + 1);
+            }
+
+            $campaign = isset($item['campaign_price']) && $item['campaign_price'] !== '' && $item['campaign_price'] !== null
+                ? round((float) $item['campaign_price'], 2)
+                : null;
+            if ($campaign !== null && ($campaign <= 0 || $campaign >= $price)) {
+                $campaign = null;
+            }
+
+            $effective = $campaign ?? $price;
+            $discountPercent = $campaign ? (int) round((($price - $campaign) / $price) * 100) : null;
+            $isDefault = ! empty($item['is_default']) && ! $hasDefault;
+            if ($isDefault) {
+                $hasDefault = true;
+            }
+
+            $options[] = [
+                'key' => $key,
+                'label' => $label,
+                'subtitle' => trim((string) ($item['subtitle'] ?? '')),
+                'badge' => trim((string) ($item['badge'] ?? '')),
+                'price' => $price,
+                'campaign_price' => $campaign,
+                'effective_price' => $effective,
+                'discount_percent' => $discountPercent,
+                'is_default' => $isDefault,
+            ];
+        }
+
+        if (! empty($options) && ! $hasDefault) {
+            $options[0]['is_default'] = true;
+        }
+
+        return $options;
+    }
+
+    /**
+     * Resolve a requested variant key safely from the product's own variants.
+     */
+    public function resolveVariant(?string $variantKey = null): ?array
+    {
+        $options = $this->variant_options;
+        if (empty($options)) {
+            return null;
+        }
+
+        $key = trim((string) $variantKey);
+        if ($key !== '') {
+            foreach ($options as $option) {
+                if ($option['key'] === $key) {
+                    return $option;
+                }
+            }
+        }
+
+        foreach ($options as $option) {
+            if (! empty($option['is_default'])) {
+                return $option;
+            }
+        }
+
+        return $options[0];
     }
 }

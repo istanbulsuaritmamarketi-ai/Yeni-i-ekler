@@ -68,6 +68,12 @@ class ProductController extends Controller
             'description' => 'nullable|string',
             'price' => 'required|numeric|min:0',
             'campaign_price' => 'nullable|numeric|min:0',
+            'variants' => 'nullable|array',
+            'variants.*.label' => 'nullable|string|max:120',
+            'variants.*.subtitle' => 'nullable|string|max:180',
+            'variants.*.badge' => 'nullable|string|max:60',
+            'variants.*.price' => 'nullable|numeric|min:0',
+            'variants.*.campaign_price' => 'nullable|numeric|min:0',
             'cost_price' => 'nullable|numeric|min:0',
             'image' => 'nullable|mimes:jpeg,png,jpg,webp,gif,svg,jfif,avif,bmp|max:25600',
             'gallery_images' => 'nullable|array',
@@ -109,6 +115,7 @@ class ProductController extends Controller
             'cost_price' => $request->cost_price,
             'is_active' => $request->has('is_active'),
             'in_stock' => $request->has('in_stock'),
+            'same_day_delivery' => $request->has('same_day_delivery'),
             'has_free_installation' => $request->has('has_free_installation'),
             'warranty_period' => $request->warranty_period ?: '2 Yıl Garanti',
             'has_cash_on_delivery' => $request->has('has_cash_on_delivery'),
@@ -119,6 +126,10 @@ class ProductController extends Controller
             'seo_title' => $request->seo_title,
             'seo_description' => $request->seo_description,
         ];
+
+        if ($request->boolean('variants_submitted') || $request->has('variants')) {
+            $data['variants'] = $this->extractVariants($request);
+        }
 
         // 1. Manuel Ana Kapak Görseli Yüklemesi
         if ($request->hasFile('image') && $request->file('image')->isValid()) {
@@ -211,6 +222,12 @@ class ProductController extends Controller
             'description' => 'nullable|string',
             'price' => 'required|numeric|min:0',
             'campaign_price' => 'nullable|numeric|min:0',
+            'variants' => 'nullable|array',
+            'variants.*.label' => 'nullable|string|max:120',
+            'variants.*.subtitle' => 'nullable|string|max:180',
+            'variants.*.badge' => 'nullable|string|max:60',
+            'variants.*.price' => 'nullable|numeric|min:0',
+            'variants.*.campaign_price' => 'nullable|numeric|min:0',
             'cost_price' => 'nullable|numeric|min:0',
             'image' => 'nullable|mimes:jpeg,png,jpg,webp,gif,svg,jfif,avif,bmp|max:25600',
             'gallery_images' => 'nullable|array',
@@ -254,6 +271,7 @@ class ProductController extends Controller
             'cost_price' => $request->cost_price,
             'is_active' => $request->has('is_active'),
             'in_stock' => $request->has('in_stock'),
+            'same_day_delivery' => $request->has('same_day_delivery'),
             'has_free_installation' => $request->has('has_free_installation'),
             'warranty_period' => $request->warranty_period ?: '2 Yıl Garanti',
             'has_cash_on_delivery' => $request->has('has_cash_on_delivery'),
@@ -264,6 +282,10 @@ class ProductController extends Controller
             'seo_title' => $request->seo_title,
             'seo_description' => $request->seo_description,
         ];
+
+        if ($request->boolean('variants_submitted') || $request->has('variants')) {
+            $data['variants'] = $this->extractVariants($request);
+        }
 
         // 1. Manuel Ana Kapak Görseli Değiştirme
         if ($request->hasFile('image') && $request->file('image')->isValid()) {
@@ -1119,5 +1141,73 @@ class ProductController extends Controller
             'image_asset' => asset('storage/'.$newPath),
             'message' => 'Yapay zeka görseli ürünün galerisine yeni görsel olarak eklendi!',
         ]);
+    }
+
+    /**
+     * Normalize optional product variants submitted from admin forms.
+     */
+    private function extractVariants(Request $request): ?array
+    {
+        $raw = $request->input('variants', []);
+        if (! is_array($raw) || empty($raw)) {
+            return null;
+        }
+
+        $variants = [];
+        $hasDefault = false;
+        $usedKeys = [];
+
+        foreach (array_values($raw) as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            $label = trim((string) ($row['label'] ?? ''));
+            $price = round((float) ($row['price'] ?? 0), 2);
+            if ($label === '' || $price <= 0) {
+                continue;
+            }
+
+            $baseKey = trim((string) ($row['key'] ?? '')) ?: Str::slug($label);
+            $baseKey = $baseKey !== '' ? $baseKey : 'secenek-'.(count($variants) + 1);
+            $key = $baseKey;
+            $suffix = 2;
+            while (in_array($key, $usedKeys, true)) {
+                $key = "{$baseKey}-{$suffix}";
+                $suffix++;
+            }
+            $usedKeys[] = $key;
+
+            $campaign = isset($row['campaign_price']) && $row['campaign_price'] !== '' && $row['campaign_price'] !== null
+                ? round((float) $row['campaign_price'], 2)
+                : null;
+            if ($campaign !== null && ($campaign <= 0 || $campaign >= $price)) {
+                $campaign = null;
+            }
+
+            $isDefault = ! empty($row['is_default']) && ! $hasDefault;
+            if ($isDefault) {
+                $hasDefault = true;
+            }
+
+            $variants[] = [
+                'key' => $key,
+                'label' => $label,
+                'subtitle' => trim((string) ($row['subtitle'] ?? '')),
+                'badge' => trim((string) ($row['badge'] ?? '')),
+                'price' => $price,
+                'campaign_price' => $campaign,
+                'is_default' => $isDefault,
+            ];
+        }
+
+        if (empty($variants)) {
+            return null;
+        }
+
+        if (! $hasDefault) {
+            $variants[0]['is_default'] = true;
+        }
+
+        return $variants;
     }
 }

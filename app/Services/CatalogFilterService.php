@@ -35,6 +35,22 @@ class CatalogFilterService
         'siyah' => ['label' => 'Siyah Gold Seri', 'swatch' => '#0f172a', 'terms' => ['Siyah', 'Gold']],
     ];
 
+    public const BUDGET_PRESETS = [
+        ['key' => '0-1500', 'label' => '0 - 1.500 ₺', 'min' => 0, 'max' => 1500],
+        ['key' => '1500-2500', 'label' => '1.500 - 2.500 ₺', 'min' => 1500, 'max' => 2500],
+        ['key' => '2500-4000', 'label' => '2.500 - 4.000 ₺', 'min' => 2500, 'max' => 4000],
+        ['key' => '4000+', 'label' => '4.000 ₺+', 'min' => 4000, 'max' => null],
+    ];
+
+    public const POPULAR_SEARCH_TERMS = [
+        'Orkide',
+        'Gül Buketi',
+        'Papatya',
+        'Vazoda Gül',
+        'Doğum Günü',
+        'Teraryum',
+    ];
+
     public const SORT_OPTIONS = [
         'popular' => 'Önerilen Sıralama',
         'price_desc' => 'Azalan Fiyat',
@@ -85,25 +101,46 @@ class CatalogFilterService
         $this->applyKeywordGroup($query, (array) $request->input('colors', []), self::COLORS);
 
         if ($request->filled('min_price')) {
-            $min = (float) $request->input('min_price');
-            $query->whereRaw('COALESCE(campaign_price, price) >= ?', [$min]);
+            $this->applyEffectivePriceBound($query, '>=', (float) $request->input('min_price'));
         }
 
         if ($request->filled('max_price')) {
-            $max = (float) $request->input('max_price');
-            $query->whereRaw('COALESCE(campaign_price, price) <= ?', [$max]);
+            $this->applyEffectivePriceBound($query, '<=', (float) $request->input('max_price'));
+        }
+
+        if ($request->boolean('same_day')) {
+            $query->where('in_stock', true)->where('same_day_delivery', true);
         }
 
         match ($request->get('sort', 'popular')) {
-            'price_asc' => $query->orderByRaw('COALESCE(campaign_price, price) ASC'),
-            'price_desc' => $query->orderByRaw('COALESCE(campaign_price, price) DESC'),
-            'discount_desc' => $query->orderByRaw('CASE WHEN campaign_price IS NOT NULL AND campaign_price < price THEN (price - campaign_price) / price ELSE 0 END DESC'),
+            'price_asc' => $query->orderByRaw('CAST(COALESCE(campaign_price, price) AS DECIMAL(12,2)) ASC'),
+            'price_desc' => $query->orderByRaw('CAST(COALESCE(campaign_price, price) AS DECIMAL(12,2)) DESC'),
+            'discount_desc' => $query->orderByRaw('CASE WHEN campaign_price IS NOT NULL AND campaign_price < price THEN (CAST(price AS DECIMAL(12,2)) - CAST(campaign_price AS DECIMAL(12,2))) / CAST(price AS DECIMAL(12,2)) ELSE 0 END DESC'),
             'best_selling' => $query->orderByRaw("CASE WHEN custom_badge LIKE '%Çok Satan%' THEN 0 ELSE 1 END ASC")->latest(),
             'name' => $query->orderBy('name', 'asc'),
             default => $query->latest(),
         };
 
         return $query;
+    }
+
+    /**
+     * Filter by effective price using typed columns so SQLite text affinity never breaks numeric bounds.
+     */
+    private function applyEffectivePriceBound(Builder $query, string $operator, float $amount): void
+    {
+        $query->where(function (Builder $priceQuery) use ($operator, $amount) {
+            $priceQuery->where(function (Builder $discounted) use ($operator, $amount) {
+                $discounted->whereNotNull('campaign_price')
+                    ->whereColumn('campaign_price', '<', 'price')
+                    ->where('campaign_price', $operator, $amount);
+            })->orWhere(function (Builder $regular) use ($operator, $amount) {
+                $regular->where(function (Builder $noDiscount) {
+                    $noDiscount->whereNull('campaign_price')
+                        ->orWhereColumn('campaign_price', '>=', 'price');
+                })->where('price', $operator, $amount);
+            });
+        });
     }
 
     private function applyKeywordGroup(Builder $query, array $selectedKeys, array $definitions): void

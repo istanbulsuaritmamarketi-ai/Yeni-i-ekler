@@ -42,6 +42,18 @@ class FrontendController extends Controller
             ->take(4)
             ->get();
 
+        $alternativeProducts = collect();
+        if (! $product->in_stock) {
+            $alternativeProducts = Product::where('is_active', true)
+                ->where('in_stock', true)
+                ->where('id', '!=', $product->id)
+                ->orderByRaw('CASE WHEN category_id = ? THEN 0 ELSE 1 END', [$product->category_id])
+                ->orderByDesc('same_day_delivery')
+                ->latest()
+                ->take(4)
+                ->get();
+        }
+
         $upsellGifts = \App\Models\Gift::where('is_active', true)->orderBy('sort_order')->get();
         $districts = \App\Models\Region::where('is_active', true)->orderBy('name')->get();
 
@@ -75,7 +87,7 @@ class FrontendController extends Controller
             ],
         ];
 
-        return view('product', compact('product', 'relatedProducts', 'upsellGifts', 'districts', 'readyNotes'));
+        return view('product', compact('product', 'relatedProducts', 'alternativeProducts', 'upsellGifts', 'districts', 'readyNotes'));
     }
 
     public function trackOrder(Request $request)

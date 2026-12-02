@@ -15,11 +15,24 @@
             hasAddons: {{ $upsellGifts->isNotEmpty() ? 'true' : 'false' }},
             recipientName: @js(old('recipient_name', '')),
             recipientPhone: @js(old('recipient_phone', '')),
+            recipientInstitution: @js(old('recipient_institution', '')),
             address: @js(old('address', !empty($flowerDelivery['neighborhood']) ? ($flowerDelivery['neighborhood'] . ', ') : '')),
             savedLocationLabel: @js($flowerDelivery['recipient_district'] ?? ''),
             customerName: @js(old('customer_name', auth()->user()->name ?? ($flowerDelivery['sender_name'] ?? ''))),
             customerEmail: @js(old('customer_email', auth()->user()->email ?? '')),
             customerPhone: @js(old('customer_phone', '')),
+            couponCodeInput: '',
+            formatTrPhone(raw) {
+                let d = String(raw || '').replace(/\D/g, '');
+                if (d.startsWith('90') && d.length > 10) d = d.slice(2);
+                if (d.length > 0 && d[0] === '5') d = '0' + d;
+                d = d.slice(0, 11);
+                if (!d) return '';
+                if (d.length <= 4) return d;
+                if (d.length <= 7) return d.slice(0, 4) + ' ' + d.slice(4);
+                if (d.length <= 9) return d.slice(0, 4) + ' ' + d.slice(4, 7) + ' ' + d.slice(7);
+                return d.slice(0, 4) + ' ' + d.slice(4, 7) + ' ' + d.slice(7, 9) + ' ' + d.slice(9, 11);
+            },
             corporateBilling: {{ old('billing_type') === 'corporate' ? 'true' : 'false' }},
             companyName: @js(old('company_name', '')),
             taxOffice: @js(old('tax_office', '')),
@@ -224,7 +237,7 @@
                         <div x-show="step === 'info'" class="space-y-5">
 
                             <!-- ALICI BİLGİLERİ -->
-                            <div class="bg-white border border-slate-200 rounded-md p-5 sm:p-6 shadow-2xs space-y-4">
+                            <div class="bg-white border border-slate-200/75 rounded-2xl p-5 sm:p-6 surface-soft space-y-4">
                                 <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
                                     <h2 class="text-base sm:text-lg font-black text-slate-900">Alıcı Bilgileri</h2>
                                     <div class="flex items-center gap-2 text-xs">
@@ -271,9 +284,18 @@
                                     <div>
                                         <label class="block text-xs font-bold text-slate-700 mb-1">Alıcı Telefonu *</label>
                                         <input type="tel" name="recipient_phone" x-model="recipientPhone" required
+                                               maxlength="14" inputmode="tel"
+                                               @input="recipientPhone = formatTrPhone($event.target.value)"
                                                placeholder="05XX XXX XX XX"
                                                class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-sm focus:border-rose-600 focus:ring-0">
                                     </div>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1">Kurum / Hastane / AVM / Okul Adı <span class="text-slate-400 font-normal">(İsteğe Bağlı)</span></label>
+                                    <input type="text" name="recipient_institution" x-model="recipientInstitution"
+                                           placeholder="Örn: Acıbadem Hastanesi Kardiyoloji / İTÜ Ayazağa / Plaza B Blok"
+                                           class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-sm focus:border-rose-600 focus:ring-0">
                                 </div>
 
                                 <div>
@@ -303,7 +325,7 @@
                             </div>
 
                             <!-- KART NOTU EKLE BUTONU -->
-                            <div class="bg-white border border-slate-200 rounded-md p-5 sm:p-6 shadow-2xs">
+                            <div class="bg-white border border-slate-200/75 rounded-2xl p-5 sm:p-6 surface-soft">
                                 <div class="flex items-center justify-between mb-3">
                                     <div>
                                         <h2 class="text-base font-black text-slate-900">Çiçek Kart Notu</h2>
@@ -312,7 +334,7 @@
                                 </div>
 
                                 <button type="button" @click="openNoteModal()"
-                                        class="w-full py-4 px-5 border-2 border-dashed border-rose-300 hover:border-rose-500 bg-rose-50/40 hover:bg-rose-50 rounded-md transition cursor-pointer flex items-center justify-between gap-3 text-left">
+                                        class="w-full py-4 px-5 border-2 border-dashed border-rose-200 hover:border-rose-400 bg-rose-50/40 hover:bg-rose-50 rounded-2xl transition cursor-pointer flex items-center justify-between gap-3 text-left">
                                     <div class="flex items-center gap-3 min-w-0">
                                         <div class="w-10 h-10 rounded-sm bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
                                             <i class="fas fa-envelope-open-text"></i>
@@ -327,7 +349,7 @@
                             </div>
 
                             <!-- FATURA BİLGİLERİ -->
-                            <div class="bg-white border border-slate-200 rounded-md p-5 sm:p-6 shadow-2xs space-y-4">
+                            <div class="bg-white border border-slate-200/75 rounded-2xl p-5 sm:p-6 surface-soft space-y-4">
                                 <div class="pb-3 border-b border-slate-100">
                                     <h2 class="text-base sm:text-lg font-black text-slate-900">Fatura Bilgileri</h2>
                                     <p class="text-xs text-slate-500">Sipariş durumu ve fotoğraf onayı bu bilgilere göre iletilir.</p>
@@ -349,6 +371,8 @@
                                     <div>
                                         <label class="block text-xs font-bold text-slate-700 mb-1">Telefon No *</label>
                                         <input type="tel" name="customer_phone" x-model="customerPhone" required
+                                               maxlength="14" inputmode="tel"
+                                               @input="customerPhone = formatTrPhone($event.target.value)"
                                                placeholder="05XX XXX XX XX"
                                                class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-sm focus:border-rose-600 focus:ring-0">
                                     </div>
@@ -389,6 +413,15 @@
                                 </div>
                             </div>
 
+                            <!-- MOBİL / ALT DEVAM ET BUTONU (ADIM 1A) -->
+                            <div class="lg:hidden bg-white border border-slate-200 rounded-md p-4 shadow-2xs">
+                                <button type="button" @click="goToAddonsOrPayment()"
+                                        class="w-full py-3.5 px-5 bg-rose-600 hover:bg-rose-700 text-white font-black text-sm rounded-sm transition cursor-pointer flex items-center justify-center gap-2">
+                                    <span>Devam Et</span>
+                                    <i class="fas fa-arrow-right text-xs"></i>
+                                </button>
+                            </div>
+
                         </div>
 
                         <!-- ==================== ADIM 1B: EK ÜRÜNLER ==================== -->
@@ -424,6 +457,15 @@
                                         </button>
                                     </div>
                                 @endforeach
+                            </div>
+
+                            <!-- MOBİL / ALT İLERİ BUTONU (ADIM 1B) -->
+                            <div class="lg:hidden pt-3 border-t border-slate-100">
+                                <button type="button" @click="goToPayment()"
+                                        class="w-full py-3.5 px-5 bg-rose-600 hover:bg-rose-700 text-white font-black text-sm rounded-sm transition cursor-pointer flex items-center justify-center gap-2">
+                                    <span>İleri (Ödeme Adımına Geç)</span>
+                                    <i class="fas fa-arrow-right text-xs"></i>
+                                </button>
                             </div>
                         </div>
 
@@ -518,21 +560,21 @@
                     <div class="lg:col-span-4 lg:sticky lg:top-24 space-y-4">
 
                         <!-- ANA İŞLEM BUTONU -->
-                        <div class="bg-white border border-slate-200 rounded-md p-5 shadow-2xs space-y-3">
+                        <div class="bg-white border border-slate-200/75 rounded-2xl p-5 surface-soft space-y-3">
                             <button type="button" x-show="step === 'info'" @click="goToAddonsOrPayment()"
-                                    class="w-full py-3.5 px-5 bg-rose-600 hover:bg-rose-700 text-white font-black text-sm rounded-sm transition cursor-pointer flex items-center justify-center gap-2">
+                                    class="w-full py-3.5 px-5 bg-rose-600 hover:bg-rose-700 text-white font-black text-sm rounded-xl transition cursor-pointer flex items-center justify-center gap-2 shadow-sm">
                                 <span>Devam Et</span>
                                 <i class="fas fa-arrow-right text-xs"></i>
                             </button>
 
                             <button type="button" x-show="step === 'addons'" x-cloak @click="goToPayment()"
-                                    class="w-full py-3.5 px-5 bg-rose-600 hover:bg-rose-700 text-white font-black text-sm rounded-sm transition cursor-pointer flex items-center justify-center gap-2">
+                                    class="w-full py-3.5 px-5 bg-rose-600 hover:bg-rose-700 text-white font-black text-sm rounded-xl transition cursor-pointer flex items-center justify-center gap-2 shadow-sm">
                                 <span>İleri</span>
                                 <i class="fas fa-arrow-right text-xs"></i>
                             </button>
 
                             <button type="submit" x-show="step === 'payment'" x-cloak
-                                    class="w-full py-3.5 px-5 bg-emerald-700 hover:bg-emerald-800 text-white font-black text-sm rounded-sm transition cursor-pointer flex items-center justify-center gap-2 shadow-xs">
+                                    class="w-full py-3.5 px-5 bg-emerald-700 hover:bg-emerald-800 text-white font-black text-sm rounded-xl transition cursor-pointer flex items-center justify-center gap-2 shadow-sm">
                                 <i class="fas fa-lock text-xs"></i>
                                 <span x-text="paymentMethod === 'paytr' ? 'Ödeme Yap' : 'Siparişi Tamamla'"></span>
                             </button>
@@ -609,15 +651,15 @@
                                 </div>
                             </div>
 
-                            <!-- İNDİRİM KODU GİRİN -->
+                            <!-- İNDİRİM KODU GİRİN & MEVCUT KAMPANYALAR -->
                             <div class="pt-3 border-t border-slate-100">
                                 <button type="button" @click="showCouponBox = !showCouponBox"
                                         class="text-xs font-bold text-slate-700 hover:text-rose-600 flex items-center justify-between w-full cursor-pointer">
-                                    <span><i class="fas fa-tag mr-1.5 text-rose-500"></i>İndirim Kodu Girin</span>
+                                    <span><i class="fas fa-tag mr-1.5 text-rose-500"></i>İndirim Kodu Girin / Kodları Gör</span>
                                     <i class="fas fa-chevron-down text-[10px] transition-transform" :class="showCouponBox ? 'rotate-180' : ''"></i>
                                 </button>
 
-                                <div x-show="showCouponBox" x-cloak class="mt-2.5">
+                                <div x-show="showCouponBox" x-cloak class="mt-2.5 space-y-2.5">
                                     @if($couponData)
                                         <div class="flex items-center justify-between p-2.5 bg-emerald-50 border border-emerald-200 rounded-sm text-xs">
                                             <span class="font-black text-emerald-800">{{ $couponData['code'] }} uygulandı</span>
@@ -625,12 +667,40 @@
                                         </div>
                                     @else
                                         <div class="flex gap-1.5">
-                                            <input type="text" name="code" form="coupon-apply-form" placeholder="Kupon kodu"
+                                            <input type="text" name="code" form="coupon-apply-form" x-model="couponCodeInput" placeholder="Kupon kodu"
                                                    class="flex-1 px-3 py-2 text-xs border border-slate-300 rounded-sm uppercase font-bold">
                                             <button type="submit" form="coupon-apply-form"
                                                     class="px-3.5 py-2 bg-slate-900 hover:bg-rose-600 text-white text-xs font-bold rounded-sm cursor-pointer">
                                                 Uygula
                                             </button>
+                                        </div>
+
+                                        <div class="pt-2 border-t border-slate-100 space-y-1.5">
+                                            <div class="text-[10px] font-black uppercase tracking-wider text-slate-400">Mevcut İndirim Kodları</div>
+                                            @if(isset($publicCoupons) && $publicCoupons->isNotEmpty())
+                                                <div class="space-y-1.5">
+                                                    @foreach($publicCoupons as $pubCoupon)
+                                                        <button type="button"
+                                                                @click="couponCodeInput = '{{ $pubCoupon->code }}'; $nextTick(() => document.getElementById('coupon-apply-form')?.submit())"
+                                                                class="w-full p-2 rounded-sm border border-dashed border-rose-300 bg-rose-50/50 hover:bg-rose-50 text-left flex items-center justify-between gap-2 transition cursor-pointer">
+                                                            <div class="min-w-0">
+                                                                <span class="text-[11px] font-black text-rose-700 block">{{ $pubCoupon->code }}</span>
+                                                                <span class="text-[10px] text-slate-500 block">
+                                                                    {{ $pubCoupon->type === 'percent' ? '%' . (float) $pubCoupon->value : '₺' . number_format((float) $pubCoupon->value, 0, ',', '.') }} indirim
+                                                                    @if($pubCoupon->min_order_amount > 0)
+                                                                        • Min. ₺{{ number_format((float) $pubCoupon->min_order_amount, 0, ',', '.') }}
+                                                                    @endif
+                                                                </span>
+                                                            </div>
+                                                            <span class="text-[10px] font-black text-emerald-700 shrink-0">Uygula</span>
+                                                        </button>
+                                                    @endforeach
+                                                </div>
+                                            @else
+                                                <p class="text-[11px] text-slate-400 leading-snug">
+                                                    Şu anda tanımlı genel kampanya kodu bulunmuyor — elinizde size özel bir kod varsa yukarıdan girebilirsiniz.
+                                                </p>
+                                            @endif
                                         </div>
                                     @endif
                                 </div>

@@ -9,17 +9,17 @@
     $revAvg = $product->getAttribute('approved_reviews_avg');
 @endphp
 
-<div class="bg-white rounded-md overflow-hidden border border-slate-200/90 hover:border-rose-300 shadow-2xs hover:shadow-lg transition-all duration-200 flex flex-col group relative h-full">
+<div class="bg-white rounded-2xl overflow-hidden border border-slate-200/75 hover:border-rose-300/80 surface-soft surface-soft-hover flex flex-col group relative h-full">
 
     <!-- Sol Üst Rozetler -->
-    <div class="absolute top-2 left-2 z-10 flex flex-col gap-1 items-start pointer-events-none">
+    <div class="absolute top-2.5 left-2.5 z-10 flex flex-col gap-1 items-start pointer-events-none">
         @if($product->custom_badge)
-            <span class="bg-rose-600 text-white text-[9px] sm:text-[10px] font-black px-2 py-0.5 rounded-sm shadow-2xs uppercase tracking-wide">
+            <span class="bg-rose-600 text-white text-[9px] sm:text-[10px] font-black px-2.5 py-0.5 rounded-full shadow-xs uppercase tracking-wide">
                 {{ $product->custom_badge }}
             </span>
         @endif
         @if($product->discount_percent)
-            <span class="bg-emerald-700 text-white text-[9px] sm:text-[10px] font-black px-2 py-0.5 rounded-sm shadow-2xs">
+            <span class="bg-emerald-700 text-white text-[9px] sm:text-[10px] font-black px-2.5 py-0.5 rounded-full shadow-xs">
                 -%{{ $product->discount_percent }} İndirim
             </span>
         @endif
@@ -62,10 +62,22 @@
                 <a href="{{ route('product.show', $product->slug) }}">{{ $product->name }}</a>
             </h3>
 
-            <div class="text-[10px] text-emerald-700 font-bold mt-1 flex items-center gap-1">
-                <i class="fas fa-truck-fast text-[9px]"></i>
-                <span>Aynı Gün Ücretsiz Teslimat</span>
-            </div>
+            @if(!$product->in_stock)
+                <div class="text-[10px] text-amber-700 font-bold mt-1 flex items-center gap-1">
+                    <i class="fas fa-clock text-[9px]"></i>
+                    <span>Geçici Tükendi • Alternatiflere Bak</span>
+                </div>
+            @elseif($product->same_day_delivery ?? true)
+                <div class="text-[10px] text-emerald-700 font-bold mt-1 flex items-center gap-1">
+                    <i class="fas fa-bolt text-[9px]"></i>
+                    <span>Aynı Gün Ücretsiz Teslimat</span>
+                </div>
+            @else
+                <div class="text-[10px] text-slate-600 font-bold mt-1 flex items-center gap-1">
+                    <i class="fas fa-calendar-check text-[9px]"></i>
+                    <span>Randevulu Ücretsiz Teslimat</span>
+                </div>
+            @endif
         </div>
 
         <div class="mt-2.5 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
@@ -79,7 +91,7 @@
             </div>
 
             <a href="{{ route('product.show', $product->slug) }}"
-               class="px-2.5 sm:px-3 py-1.5 sm:py-2 bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white rounded-sm text-[11px] sm:text-xs font-black transition-all flex items-center gap-1 shrink-0 border border-rose-100 hover:border-rose-600">
+               class="px-3 sm:px-3.5 py-1.5 sm:py-2 bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white rounded-full text-[11px] sm:text-xs font-black transition-all flex items-center gap-1 shrink-0 border border-rose-200/70 hover:border-rose-600">
                 <span>Gönder</span>
                 <i class="fas fa-chevron-right text-[9px]"></i>
             </a>

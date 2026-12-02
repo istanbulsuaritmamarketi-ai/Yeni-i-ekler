@@ -73,7 +73,7 @@ class ProductController extends Controller
     public function searchPreview(Request $request)
     {
         $q = trim((string) $request->query('q', ''));
-        $popularTerms = ['Orkide', 'Gül Buketi', 'Papatya', 'Vazoda Gül', 'Aynı Gün', 'VIP Buket'];
+        $popularTerms = CatalogFilterService::POPULAR_SEARCH_TERMS;
 
         if (mb_strlen($q) >= 2) {
             $products = Product::where('is_active', true)
