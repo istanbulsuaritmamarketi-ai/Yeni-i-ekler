@@ -101,7 +101,7 @@ class HomeController extends Controller
         $categoryShowcases = $categories->take(6)->map(function (Category $cat) use ($baseProductQuery) {
             $cat->setRelation(
                 'products',
-                $baseProductQuery()->where('category_id', $cat->id)->latest()->take(8)->get()
+                $cat->scopeMatchingProductsQuery($baseProductQuery())->latest()->take(8)->get()
             );
 
             return $cat;

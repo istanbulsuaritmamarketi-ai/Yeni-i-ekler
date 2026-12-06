@@ -6,26 +6,44 @@
     <!-- 2. PASTEL ARKA PLANLI HIZLI KATEGORİ ŞERİDİ (Çiçeksepeti Stili) -->
     <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 pt-2 pb-5 w-full overflow-hidden">
         @php
-            $quickCircleItems = [
-                ['label' => 'Yeni Yıl & Kokina', 'url' => route('category.show', 'yeni-yil'), 'img' => 'images/studio-products/s106.webp', 'tint' => 'bg-rose-50 border-rose-200/70'],
-                ['label' => 'Aynı Gün Teslim', 'url' => route('products.index', ['badge' => 'AYNI GÜN']), 'img' => 'images/studio-products/s043.webp', 'tint' => 'bg-emerald-50 border-emerald-200/70'],
-                ['label' => 'Gül Buketleri', 'url' => route('category.show', 'gul-buketleri'), 'img' => 'images/studio-products/s104.webp', 'tint' => 'bg-rose-50 border-rose-200/70'],
-                ['label' => 'Orkideler', 'url' => route('category.show', 'orkideler'), 'img' => 'images/studio-products/s115.webp', 'tint' => 'bg-purple-50 border-purple-200/70'],
-                ['label' => 'Papatya & Kır', 'url' => route('category.show', 'papatya-ve-mevsim-buketleri'), 'img' => 'images/studio-products/s103.webp', 'tint' => 'bg-amber-50 border-amber-200/70'],
-                ['label' => 'Vazoda & Kutuda', 'url' => route('category.show', 'vazoda-ve-kutuda-cicekler'), 'img' => 'images/studio-products/s112.webp', 'tint' => 'bg-pink-50 border-pink-200/70'],
-                ['label' => 'VIP Premium', 'url' => route('products.index', ['search' => 'VIP']), 'img' => 'images/studio-products/s111.webp', 'tint' => 'bg-slate-100 border-slate-200'],
-                ['label' => 'Sevgiliye Çiçek', 'url' => route('products.index', ['search' => 'Aşk']), 'img' => 'images/studio-products/s105.webp', 'tint' => 'bg-rose-50 border-rose-200/70'],
-                ['label' => 'Doğum Günü', 'url' => route('products.index', ['search' => 'Doğum Günü']), 'img' => 'images/studio-products/s107.webp', 'tint' => 'bg-teal-50 border-teal-200/70'],
-                ['label' => 'Açılış Çelenkleri', 'url' => route('category.show', 'acilis-ve-merasim-celenkleri'), 'img' => 'images/studio-products/s109.webp', 'tint' => 'bg-emerald-50 border-emerald-200/70'],
-                ['label' => 'Kendi Buketin', 'url' => route('custom-bouquet.index'), 'img' => 'images/studio-products/s046.webp', 'tint' => 'bg-emerald-50 border-emerald-200/70'],
+            $quickTints = [
+                'bg-rose-50 border-rose-200/70',
+                'bg-purple-50 border-purple-200/70',
+                'bg-amber-50 border-amber-200/70',
+                'bg-pink-50 border-pink-200/70',
+                'bg-emerald-50 border-emerald-200/70',
+                'bg-teal-50 border-teal-200/70',
             ];
+
+            $quickCircleItems = ($categories ?? collect())
+                ->where('show_in_quick_bar', true)
+                ->values()
+                ->map(function ($cat, $idx) use ($quickTints) {
+                    return [
+                        'label' => $cat->name,
+                        'url'   => route('category.show', $cat->slug),
+                        'img'   => $cat->image_url,
+                        'tint'  => $quickTints[$idx % count($quickTints)],
+                    ];
+                })
+                ->all();
+
+            $quickSmartItems = [
+                ['label' => 'Aynı Gün Teslim', 'url' => route('products.index', ['same_day' => 1]), 'img' => asset('images/studio-products/s043.webp'), 'tint' => 'bg-emerald-50 border-emerald-200/70'],
+                ['label' => 'Sevgiliye Çiçek', 'url' => route('products.index', ['occasions' => ['ask']]), 'img' => asset('images/studio-products/s105.webp'), 'tint' => 'bg-rose-50 border-rose-200/70'],
+                ['label' => 'Doğum Günü', 'url' => route('products.index', ['occasions' => ['dogum-gunu']]), 'img' => asset('images/studio-products/s107.webp'), 'tint' => 'bg-teal-50 border-teal-200/70'],
+                ['label' => 'VIP Premium', 'url' => route('products.index', ['search' => 'VIP']), 'img' => asset('images/studio-products/s111.webp'), 'tint' => 'bg-slate-100 border-slate-200'],
+                ['label' => 'Kendi Buketin', 'url' => route('custom-bouquet.index'), 'img' => asset('images/studio-products/s046.webp'), 'tint' => 'bg-emerald-50 border-emerald-200/70'],
+            ];
+
+            $quickCircleItems = array_merge($quickCircleItems, $quickSmartItems);
         @endphp
 
         <div class="flex items-center gap-2.5 sm:gap-4 overflow-x-auto no-scrollbar pb-1">
             @foreach($quickCircleItems as $qc)
                 <a href="{{ $qc['url'] }}" class="shrink-0 w-20 sm:w-24 flex flex-col items-center text-center group">
                     <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl {{ $qc['tint'] }} border p-2 surface-soft overflow-hidden transition group-hover:border-rose-400 flex items-center justify-center">
-                        <img src="{{ asset($qc['img']) }}" alt="{{ $qc['label'] }}" width="64" height="64" loading="lazy" decoding="async" class="w-full h-full object-contain">
+                        <img src="{{ $qc['img'] }}" alt="{{ $qc['label'] }}" width="64" height="64" loading="lazy" decoding="async" class="w-full h-full object-contain">
                     </div>
                     <span class="text-[11px] font-extrabold text-slate-700 group-hover:text-rose-600 mt-1.5 line-clamp-2 leading-tight">
                         {{ $qc['label'] }}
@@ -146,27 +164,45 @@
         </div>
     </section>
 
-    <!-- 5. KENDİ BUKETİNİ KENDİN OLUŞTUR (ATÖLYE BANNERI) -->
+    <!-- 5. KENDİ BUKETİNİ KENDİN OLUŞTUR (ATÖLYE BANNERI - TAZEBUKETLER TEMASI) -->
     <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 my-6 w-full overflow-hidden">
-        <div class="relative bg-gradient-to-br from-rose-950 via-pink-900 to-slate-900 rounded-3xl p-6 sm:p-10 text-white shadow-xl overflow-hidden border border-rose-500/20">
+        <div class="relative bg-gradient-to-br from-white via-rose-50/85 to-forest-50/75 rounded-2xl p-6 sm:p-9 lg:p-10 text-slate-900 surface-soft overflow-hidden border border-rose-200/75">
+            <div class="pointer-events-none absolute -top-16 -right-16 w-56 h-56 rounded-full bg-rose-200/30 blur-2xl" aria-hidden="true"></div>
+            <div class="pointer-events-none absolute -bottom-16 -left-12 w-56 h-56 rounded-full bg-forest-200/35 blur-2xl" aria-hidden="true"></div>
+
             <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-                <div class="lg:col-span-7 space-y-3 text-center lg:text-left">
-                    <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 text-rose-200 text-xs font-black uppercase tracking-wider border border-white/15">
-                        <i class="fas fa-magic text-rose-300"></i>
+                <div class="lg:col-span-7 space-y-4 text-center lg:text-left">
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-forest-50 text-forest-700 text-[11px] font-black uppercase tracking-wider border border-forest-200/80">
+                        <i class="fas fa-wand-magic-sparkles text-rose-600"></i>
                         <span>Atölye Tasarım Sihirbazı</span>
                     </div>
 
-                    <h2 class="text-2xl sm:text-3xl font-black tracking-tight leading-tight">
-                        Kendi Buketini Kendin Tasarla!
+                    <h2 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight leading-tight">
+                        Kendi Buketini <span class="text-rose-600">Kendin Tasarla!</span>
                     </h2>
 
-                    <p class="text-xs sm:text-sm text-rose-100/90 font-medium max-w-xl mx-auto lg:mx-0 leading-relaxed">
+                    <p class="text-xs sm:text-sm text-slate-600 font-medium max-w-xl mx-auto lg:mx-0 leading-relaxed">
                         Sevdiğiniz çiçekleri tek tek dal olarak seçin, dilediğiniz buket paket kağıdını ve kurdele rengini belirleyin. Usta çiçekçilerimiz hayalinizdeki buketi taptaze hazırlasın.
                     </p>
 
+                    <div class="flex flex-wrap items-center justify-center lg:justify-start gap-2 pt-1">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-rose-200/80 text-[11px] font-bold text-slate-700 shadow-2xs">
+                            <span class="w-4 h-4 rounded-full bg-rose-600 text-white text-[10px] font-black inline-flex items-center justify-center">1</span>
+                            Çiçeğini Seç
+                        </span>
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-rose-200/80 text-[11px] font-bold text-slate-700 shadow-2xs">
+                            <span class="w-4 h-4 rounded-full bg-rose-600 text-white text-[10px] font-black inline-flex items-center justify-center">2</span>
+                            Ambalaj &amp; Kurdele
+                        </span>
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-forest-200/80 text-[11px] font-bold text-forest-800 shadow-2xs">
+                            <span class="w-4 h-4 rounded-full bg-forest-600 text-white text-[10px] font-black inline-flex items-center justify-center">3</span>
+                            Ustan Hazırlasın
+                        </span>
+                    </div>
+
                     <div class="pt-2">
                         <a href="{{ route('custom-bouquet.index') }}"
-                           class="inline-flex items-center gap-2 bg-rose-600 hover:bg-rose-500 text-white font-black text-xs sm:text-sm px-6 py-3 rounded-full shadow-lg transition hover:-translate-y-0.5">
+                           class="inline-flex items-center gap-2 bg-rose-600 hover:bg-rose-700 text-white font-black text-xs sm:text-sm px-6 py-3 rounded-full shadow-md transition hover:-translate-y-0.5">
                             <i class="fas fa-paint-brush"></i>
                             <span>Buketi Tasarlamaya Başla &rarr;</span>
                         </a>
@@ -174,15 +210,21 @@
                 </div>
 
                 <div class="lg:col-span-5 flex justify-center">
-                    <div class="w-full max-w-sm bg-white/10 rounded-2xl p-4 border border-white/20 text-center space-y-3 backdrop-blur-sm">
-                        <div class="w-full aspect-[4/3] rounded-xl overflow-hidden bg-rose-50/20 relative">
-                            <img src="{{ asset('images/custom-bouquet-placeholder.svg') }}" alt="Özel Tasarım Buket" width="380" height="285" loading="lazy" decoding="async" class="w-full h-full object-cover">
+                    <div class="w-full max-w-sm bg-white rounded-2xl p-4 sm:p-5 border border-rose-100 surface-soft text-center space-y-3">
+                        <div class="flex items-center justify-between text-[10px] font-black uppercase tracking-wider px-1">
+                            <span class="text-rose-600 flex items-center gap-1.5">
+                                <i class="fas fa-spa"></i> Özel Tasarım Atölyesi
+                            </span>
+                            <span class="px-2.5 py-0.5 rounded-full bg-forest-50 text-forest-700 border border-forest-200/80">Canlı Önizleme</span>
                         </div>
-                        <div class="flex items-center justify-around text-[11px] text-rose-100 font-bold">
+                        <div class="w-full aspect-[4/3] rounded-xl bg-white border border-rose-100/80 p-3 flex items-center justify-center overflow-hidden">
+                            <img src="{{ asset('images/studio-products/s046.webp') }}" alt="Özel Tasarım Buket Atölyesi" width="240" height="240" loading="lazy" decoding="async" class="w-44 h-44 sm:w-48 sm:h-48 object-contain">
+                        </div>
+                        <div class="flex items-center justify-around bg-forest-50/75 border border-forest-100 rounded-xl px-3 py-2 text-[11px] text-forest-800 font-extrabold">
                             <span>1. Çiçeğini Seç</span>
-                            <span>&rarr;</span>
+                            <span class="text-rose-500">&rarr;</span>
                             <span>2. Ambalaj Seç</span>
-                            <span>&rarr;</span>
+                            <span class="text-rose-500">&rarr;</span>
                             <span>3. Gönder</span>
                         </div>
                     </div>
@@ -217,7 +259,7 @@
     <!-- 6.5 DÖNÜŞÜMLÜ 3'LÜ GÖNDERİM AMACI YAŞAM BANNERLARI -->
     <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 py-4 w-full overflow-hidden">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <a href="{{ route('products.index', ['search' => 'Aşk']) }}"
+            <a href="{{ route('products.index', ['occasions' => ['ask']]) }}"
                class="relative rounded-2xl overflow-hidden h-[155px] sm:h-[175px] group block border border-slate-200/70 surface-soft surface-soft-hover">
                 <img src="{{ asset('images/banners/hero-main.webp') }}" alt="Sevgiliye & Yıldönümü Çiçekleri"
                      width="440" height="175" loading="lazy" decoding="async"
@@ -232,7 +274,7 @@
                 </div>
             </a>
 
-            <a href="{{ route('products.index', ['search' => 'Yeni İş']) }}"
+            <a href="{{ route('products.index', ['occasions' => ['yeni-is']]) }}"
                class="relative rounded-2xl overflow-hidden h-[155px] sm:h-[175px] group block border border-slate-200/70 surface-soft surface-soft-hover">
                 <img src="{{ asset('images/banners/col-orkideler.webp') }}" alt="Yeni İş & Terfi Orkideleri"
                      width="440" height="175" loading="lazy" decoding="async"
@@ -247,7 +289,7 @@
                 </div>
             </a>
 
-            <a href="{{ route('products.index', ['search' => 'Geçmiş Olsun']) }}"
+            <a href="{{ route('products.index', ['occasions' => ['gecmis-olsun']]) }}"
                class="relative rounded-2xl overflow-hidden h-[155px] sm:h-[175px] group block border border-slate-200/70 surface-soft surface-soft-hover">
                 <img src="{{ asset('images/banners/col-buketler.webp') }}" alt="Geçmiş Olsun & Moral Buketleri"
                      width="440" height="175" loading="lazy" decoding="async"

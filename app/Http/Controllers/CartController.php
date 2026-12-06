@@ -619,6 +619,11 @@ class CartController extends Controller
             }
         }
 
+        try {
+            app(\App\Services\NetgsmWhatsappService::class)->notifyOrderCreated($order);
+        } catch (\Throwable) {
+        }
+
         session()->forget(['cart', 'coupon', 'flower_delivery']);
 
         return redirect()->route('cart.success', $order->order_number);

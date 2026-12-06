@@ -7,7 +7,9 @@ use App\Models\Category;
 use App\Models\Coupon;
 use App\Models\Setting;
 use App\Services\ImageOptimizerService;
+use App\Services\NetgsmWhatsappService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class SettingController extends Controller
 {
@@ -40,11 +42,60 @@ class SettingController extends Controller
             if (! in_array($key, $fileKeys)) {
                 Setting::updateOrCreate(
                     ['key' => $key],
-                    ['value' => $value]
+                    ['value' => is_string($value) ? trim($value) : $value]
                 );
             }
         }
 
+        if (! empty($data['netgsm_wp_username'])) {
+            Cache::forget('netgsm.auth_v3.' . md5(trim((string) $data['netgsm_wp_username'])));
+        }
+
         return redirect()->back()->with('success', 'Ayarlar ve SEO yapılandırması başarıyla güncellendi.');
+    }
+
+    /**
+     * Netgsm WhatsApp API ayarlarını canlı test mesajı ile doğrular.
+     */
+    public function testNetgsmWhatsapp(Request $request, NetgsmWhatsappService $whatsapp)
+    {
+        $request->validate([
+            'phone' => 'nullable|string|max:30',
+            'template' => 'nullable|string|max:120',
+        ]);
+
+        $targetPhone = $request->input('phone')
+            ?: ($whatsapp->adminNotifyPhone() ?: Setting::get('whatsapp'));
+
+        if (! $targetPhone) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Test için geçerli bir alıcı numarası girin veya Yönetici / WhatsApp Hattı numarasını kaydedin.',
+            ], 422);
+        }
+
+        $brandName = Setting::get('site_name', config('app.name', 'TazeBuketler.com'));
+        $template = trim((string) $request->input('template', ''));
+
+        $result = $template !== ''
+            ? $whatsapp->sendTemplate($targetPhone, $template, [$brandName, 'TEST-123'])
+            : $whatsapp->sendText(
+                $targetPhone,
+                "🌸 {$brandName} Netgsm WhatsApp API test mesajı başarıyla ulaştı! (" . now()->format('d.m.Y H:i') . ')'
+            );
+
+        if ($result['ok']) {
+            return response()->json([
+                'ok' => true,
+                'message' => 'Test mesajı Netgsm üzerinden başarıyla gönderildi!',
+                'details' => $result,
+            ]);
+        }
+
+        return response()->json([
+            'ok' => false,
+            'message' => 'Netgsm API yanıtı başarısız: ' . ($result['error'] ?? 'Bilinmeyen hata'),
+            'details' => $result,
+        ], 422);
     }
 }

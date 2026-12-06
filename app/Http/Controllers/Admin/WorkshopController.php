@@ -145,6 +145,11 @@ class WorkshopController extends Controller
                 'status' => $newStatus,
             ]);
 
+            try {
+                app(\App\Services\NetgsmWhatsappService::class)->notifyPreparationPhoto($order);
+            } catch (\Throwable) {
+            }
+
             if ($request->wantsJson() || $request->ajax()) {
                 return response()->json([
                     'success' => true,
@@ -173,8 +178,14 @@ class WorkshopController extends Controller
             'status' => 'required|string',
         ]);
 
+        $previousStatus = $order->status;
         $status = $request->input('status');
         $order->update(['status' => $status]);
+
+        try {
+            app(\App\Services\NetgsmWhatsappService::class)->notifyStatusChanged($order, $previousStatus);
+        } catch (\Throwable) {
+        }
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([

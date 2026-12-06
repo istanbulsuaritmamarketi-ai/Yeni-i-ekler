@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\Category;
 use App\Models\Setting;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
@@ -62,6 +63,15 @@ class AppServiceProvider extends ServiceProvider
                                 ->toArray();
                         });
                         View::share('turkeyLocations', $turkeyLocations);
+                    }
+
+                    if (Schema::hasTable('categories')) {
+                        $navCategories = Category::where('is_active', true)
+                            ->withCount(['products' => fn ($q) => $q->where('is_active', true)])
+                            ->orderBy('sort_order')
+                            ->orderBy('id')
+                            ->get();
+                        View::share('navCategories', $navCategories);
                     }
                 } else {
                     $themeKey = env('THEME', 'indigo');

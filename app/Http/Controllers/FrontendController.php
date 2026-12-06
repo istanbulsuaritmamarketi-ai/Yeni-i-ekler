@@ -33,11 +33,10 @@ class FrontendController extends Controller
         $categories = Category::where('is_active', true)->orderBy('sort_order')->get();
         $otherCategories = $categories->where('id', '!=', $category->id)->values();
 
-        $query = $filterService->apply(
-            Product::where('is_active', true)->where('category_id', $category->id),
-            $request,
-            $category
+        $baseQuery = $category->scopeMatchingProductsQuery(
+            Product::where('is_active', true)
         );
+        $query = $filterService->apply($baseQuery, $request, $category);
         $products = $query->paginate(20)->withQueryString();
 
         return view('category', compact('category', 'categories', 'otherCategories', 'products'));
@@ -178,7 +177,13 @@ class FrontendController extends Controller
     {
         $categories = Category::where('is_active', true)->withCount(['products' => function ($q) {
             $q->where('is_active', true);
-        }])->orderBy('sort_order')->get();
+        }])->orderBy('sort_order')->orderBy('id')->get();
+
+        foreach ($categories as $cat) {
+            if (! empty($cat->parsedAutoKeywords())) {
+                $cat->products_count = $cat->scopeMatchingProductsQuery(Product::where('is_active', true))->count();
+            }
+        }
 
         return view('categories', compact('categories'));
     }

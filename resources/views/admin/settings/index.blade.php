@@ -508,6 +508,281 @@
                     </div>
                 </div>
 
+                <!-- 9. NETGSM WHATSAPP BUSINESS API & OTOMATİK BİLDİRİMLER -->
+                @php
+                    $netgsmService = app(\App\Services\NetgsmWhatsappService::class);
+                    $netgsmEnabled = ($settings['netgsm_wp_enabled'] ?? '0') == '1';
+                    $netgsmConfigured = $netgsmService->isConfigured();
+                    $netgsmAuthType = $settings['netgsm_wp_auth_type'] ?? config('services.netgsm_whatsapp.auth_type', 'basic');
+                @endphp
+
+                <div x-data="{
+                        authType: '{{ $netgsmAuthType }}',
+                        showPass: false,
+                        showToken: false,
+                        testPhone: '{{ $settings['netgsm_wp_admin_phone'] ?? ($settings['whatsapp'] ?? '') }}',
+                        testTemplate: '',
+                        testing: false,
+                        testResult: null,
+                        async sendNetgsmTest() {
+                            this.testing = true;
+                            this.testResult = null;
+                            try {
+                                const res = await fetch('{{ route('admin.settings.netgsmTest') }}', {
+                                    method: 'POST',
+                                    headers: {
+                                        'Content-Type': 'application/json',
+                                        'Accept': 'application/json',
+                                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                                    },
+                                    body: JSON.stringify({
+                                        phone: this.testPhone,
+                                        template: this.testTemplate
+                                    })
+                                });
+                                const data = await res.json();
+                                this.testResult = {
+                                    ok: Boolean(data.ok),
+                                    message: data.message || (data.ok ? 'Başarılı' : 'Hata oluştu')
+                                };
+                            } catch (e) {
+                                this.testResult = { ok: false, message: 'İstek gönderilirken ağ hatası oluştu.' };
+                            } finally {
+                                this.testing = false;
+                            }
+                        }
+                     }"
+                     class="bg-gradient-to-br from-emerald-50/70 via-white to-white p-6 sm:p-8 rounded-3xl border border-emerald-200/80 shadow-sm space-y-6 mt-6">
+
+                    <div class="border-b border-emerald-200/60 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h3 class="text-base font-black text-emerald-950 flex items-center gap-2">
+                                    <span class="w-8 h-8 rounded-xl bg-[#25D366] text-white flex items-center justify-center text-sm shadow-xs">
+                                        <i class="fab fa-whatsapp"></i>
+                                    </span>Netgsm WhatsApp API &amp; Otomatik Bildirimler
+                                </h3>
+                                @if($netgsmEnabled && $netgsmConfigured)
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span> Aktif &amp; Bağlı
+                                    </span>
+                                @elseif($netgsmConfigured)
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-200">
+                                        Bilgiler Girildi (Pasif)
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-black bg-slate-100 text-slate-600 border border-slate-200">
+                                        Token / API Bekliyor
+                                    </span>
+                                @endif
+                            </div>
+                            <p class="text-xs text-slate-600 mt-1">
+                                Netgsm WhatsApp Business API bilgilerinizi ve tokenlarınızı girerek yeni sipariş düştüğünde kendinize, fotoğraf ve kurye aşamalarında müşteriye otomatik WhatsApp mesajı gönderin.
+                            </p>
+                        </div>
+
+                        <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                            <input type="hidden" name="netgsm_wp_enabled" value="0">
+                            <input type="checkbox" name="netgsm_wp_enabled" value="1"
+                                   {{ $netgsmEnabled ? 'checked' : '' }}
+                                   class="sr-only peer">
+                            <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+                            <span class="ml-2 text-xs font-black text-emerald-950">Entegrasyon Aktif</span>
+                        </label>
+                    </div>
+
+                    <!-- Kimlik & Bağlantı Alanları -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-black text-gray-800 mb-1">Kimlik Doğrulama (Auth Tipi)</label>
+                            <select name="netgsm_wp_auth_type" x-model="authType"
+                                    class="shadow-sm border border-gray-300 rounded-xl w-full py-2.5 px-3 text-gray-900 text-xs font-bold focus:ring-emerald-600 focus:border-emerald-600 bg-white">
+                                <option value="basic">HTTP Basic Auth (Alt Kullanıcı + Şifre — Resmi)</option>
+                                <option value="bearer">Bearer Token (Hazır Token ile Doğrudan)</option>
+                                <option value="auth_v3">Authorization API v3 (Otomatik Token Üretimi)</option>
+                            </select>
+                            <p class="text-[10px] text-gray-500 mt-1">Netgsm WhatsApp API standart olarak Basic Auth veya Bearer Token kabul eder.</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-black text-gray-800 mb-1">Netgsm Alt Kullanıcı Adı / Abone No</label>
+                            <input class="shadow-sm border border-gray-300 rounded-xl w-full py-2.5 px-3.5 text-gray-900 text-xs font-mono font-bold focus:ring-emerald-600 focus:border-emerald-600 bg-white"
+                                   name="netgsm_wp_username" type="text"
+                                   value="{{ $settings['netgsm_wp_username'] ?? '' }}"
+                                   placeholder="Örn: 850XXXXXXX veya alt kullanici">
+                            <p class="text-[10px] text-gray-500 mt-1">Netgsm API alt kullanıcı adınız (Basic / v3 Token için).</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-black text-gray-800 mb-1">Netgsm API Şifresi</label>
+                            <div class="relative">
+                                <input class="shadow-sm border border-gray-300 rounded-xl w-full py-2.5 pl-3.5 pr-10 text-gray-900 text-xs font-mono focus:ring-emerald-600 focus:border-emerald-600 bg-white"
+                                       name="netgsm_wp_password" :type="showPass ? 'text' : 'password'"
+                                       value="{{ $settings['netgsm_wp_password'] ?? '' }}"
+                                       placeholder="API şifreniz">
+                                <button type="button" @click="showPass = !showPass" aria-label="Şifreyi Göster"
+                                        class="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 text-xs cursor-pointer">
+                                    <i class="fas" :class="showPass ? 'fa-eye-slash' : 'fa-eye'"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="lg:col-span-2">
+                            <label class="block text-xs font-black text-gray-800 mb-1">Netgsm Bearer / WhatsApp API Token</label>
+                            <div class="relative">
+                                <input class="shadow-sm border border-gray-300 rounded-xl w-full py-2.5 pl-3.5 pr-10 text-gray-900 text-xs font-mono focus:ring-emerald-600 focus:border-emerald-600 bg-white"
+                                       name="netgsm_wp_token" :type="showToken ? 'text' : 'password'"
+                                       value="{{ $settings['netgsm_wp_token'] ?? '' }}"
+                                       placeholder="eyJhbGciOiJIUzI1NiIs... veya Netgsm WhatsApp tokenınız">
+                                <button type="button" @click="showToken = !showToken" aria-label="Tokenı Göster"
+                                        class="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 text-xs cursor-pointer">
+                                    <i class="fas" :class="showToken ? 'fa-eye-slash' : 'fa-eye'"></i>
+                                </button>
+                            </div>
+                            <p class="text-[10px] text-gray-500 mt-1">Panelden doğrudan Bearer Token üretip aldıysanız buraya yapıştırın ve Auth Tipini <strong>Bearer Token</strong> seçin.</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-black text-gray-800 mb-1">Gönderen WhatsApp Hattı (from - Opsiyonel)</label>
+                            <input class="shadow-sm border border-gray-300 rounded-xl w-full py-2.5 px-3.5 text-gray-900 text-xs font-mono font-bold focus:ring-emerald-600 focus:border-emerald-600 bg-white"
+                                   name="netgsm_wp_from" type="text"
+                                   value="{{ $settings['netgsm_wp_from'] ?? '' }}"
+                                   placeholder="90850XXXXXXX">
+                            <p class="text-[10px] text-gray-500 mt-1">Birden fazla onaylı numaranız varsa yazın; tek hatta boş bırakabilirsiniz.</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-black text-gray-800 mb-1">Yönetici / Usta Sipariş Bildirim Numarası</label>
+                            <input class="shadow-sm border border-gray-300 rounded-xl w-full py-2.5 px-3.5 text-gray-900 text-xs font-mono font-bold focus:ring-emerald-600 focus:border-emerald-600 bg-white"
+                                   name="netgsm_wp_admin_phone" type="text"
+                                   x-model="testPhone"
+                                   value="{{ $settings['netgsm_wp_admin_phone'] ?? ($settings['whatsapp'] ?? '') }}"
+                                   placeholder="905XXXXXXXXX">
+                            <p class="text-[10px] text-gray-500 mt-1">Yeni sipariş düştüğünde WhatsApp alarmı bu numaraya gider.</p>
+                        </div>
+
+                        <div class="lg:col-span-2">
+                            <label class="block text-xs font-black text-gray-800 mb-1">Netgsm WhatsApp API Base URL</label>
+                            <input class="shadow-sm border border-gray-300 rounded-xl w-full py-2.5 px-3.5 text-gray-700 text-xs font-mono focus:ring-emerald-600 focus:border-emerald-600 bg-white"
+                                   name="netgsm_wp_base_url" type="url"
+                                   value="{{ $settings['netgsm_wp_base_url'] ?? 'https://whatsappapi.netgsm.com.tr/v1/netgsm/whatsapp' }}"
+                                   placeholder="https://whatsappapi.netgsm.com.tr/v1/netgsm/whatsapp">
+                        </div>
+                    </div>
+
+                    <!-- Otomatik Bildirim Tetikleyicileri & Opsiyonel Meta Şablonları -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2 border-t border-emerald-200/60">
+                        <div class="bg-white/90 rounded-2xl p-4 border border-emerald-100 space-y-3">
+                            <h4 class="text-xs font-black text-slate-900 uppercase tracking-wider">Otomatik WhatsApp Tetikleyicileri</h4>
+
+                            <label class="flex items-center justify-between gap-3 cursor-pointer p-2 rounded-xl hover:bg-emerald-50/50">
+                                <div>
+                                    <span class="block text-xs font-bold text-slate-800">1. Yeni Sipariş Yönetici / Usta Bildirimi</span>
+                                    <span class="text-[10px] text-slate-500">Sipariş geldiğinde veya PayTR onaylandığında atölye telefonuna düşer</span>
+                                </div>
+                                <input type="hidden" name="netgsm_wp_notify_admin_order" value="0">
+                                <input type="checkbox" name="netgsm_wp_notify_admin_order" value="1"
+                                       {{ ($settings['netgsm_wp_notify_admin_order'] ?? '1') == '1' ? 'checked' : '' }}
+                                       class="rounded text-emerald-600 focus:ring-emerald-500">
+                            </label>
+
+                            <label class="flex items-center justify-between gap-3 cursor-pointer p-2 rounded-xl hover:bg-emerald-50/50">
+                                <div>
+                                    <span class="block text-xs font-bold text-slate-800">2. Müşteriye Sipariş Alındı &amp; Takip Linki</span>
+                                    <span class="text-[10px] text-slate-500">Sipariş sonrası müşteriye sipariş no ve canlı takip linki gider</span>
+                                </div>
+                                <input type="hidden" name="netgsm_wp_notify_customer_order" value="0">
+                                <input type="checkbox" name="netgsm_wp_notify_customer_order" value="1"
+                                       {{ ($settings['netgsm_wp_notify_customer_order'] ?? '1') == '1' ? 'checked' : '' }}
+                                       class="rounded text-emerald-600 focus:ring-emerald-500">
+                            </label>
+
+                            <label class="flex items-center justify-between gap-3 cursor-pointer p-2 rounded-xl hover:bg-emerald-50/50">
+                                <div>
+                                    <span class="block text-xs font-bold text-slate-800">3. Hazırlık Fotoğrafı Otomatik Gönderimi</span>
+                                    <span class="text-[10px] text-slate-500">Usta fotoğraf yüklediği an müşteriye görsel + takip mesajı iletilir</span>
+                                </div>
+                                <input type="hidden" name="netgsm_wp_notify_customer_photo" value="0">
+                                <input type="checkbox" name="netgsm_wp_notify_customer_photo" value="1"
+                                       {{ ($settings['netgsm_wp_notify_customer_photo'] ?? '1') == '1' ? 'checked' : '' }}
+                                       class="rounded text-emerald-600 focus:ring-emerald-500">
+                            </label>
+
+                            <label class="flex items-center justify-between gap-3 cursor-pointer p-2 rounded-xl hover:bg-emerald-50/50">
+                                <div>
+                                    <span class="block text-xs font-bold text-slate-800">4. Kuryede &amp; Teslim Edildi Bildirimleri</span>
+                                    <span class="text-[10px] text-slate-500">Kuryeye çıkınca ve teslim edilince müşteriye durum bilgisi gönderilir</span>
+                                </div>
+                                <input type="hidden" name="netgsm_wp_notify_customer_status" value="0">
+                                <input type="checkbox" name="netgsm_wp_notify_customer_status" value="1"
+                                       {{ ($settings['netgsm_wp_notify_customer_status'] ?? '1') == '1' ? 'checked' : '' }}
+                                       class="rounded text-emerald-600 focus:ring-emerald-500">
+                            </label>
+                        </div>
+
+                        <div class="bg-white/90 rounded-2xl p-4 border border-emerald-100 space-y-3">
+                            <div>
+                                <h4 class="text-xs font-black text-slate-900 uppercase tracking-wider">Onaylı Meta Şablon Adları (Opsiyonel)</h4>
+                                <p class="text-[10px] text-slate-500 mt-0.5">
+                                    24 saatlik sohbet penceresi dışında müşteriye ilk mesajı göndermek için Meta onaylı şablon adlarınızı buraya girebilirsiniz. Boş bırakılırsa standart metin/görsel gönderilir.
+                                </p>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-700 mb-1">Sipariş Alındı Şablonu</label>
+                                    <input class="border border-gray-300 rounded-xl w-full py-2 px-3 text-xs font-mono"
+                                           name="netgsm_wp_tpl_order" type="text"
+                                           value="{{ $settings['netgsm_wp_tpl_order'] ?? '' }}"
+                                           placeholder="siparis_alindi_tr">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-700 mb-1">Fotoğraf Hazır Şablonu</label>
+                                    <input class="border border-gray-300 rounded-xl w-full py-2 px-3 text-xs font-mono"
+                                           name="netgsm_wp_tpl_photo" type="text"
+                                           value="{{ $settings['netgsm_wp_tpl_photo'] ?? '' }}"
+                                           placeholder="cicek_foto_onay_tr">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-700 mb-1">Kurye Yola Çıktı Şablonu</label>
+                                    <input class="border border-gray-300 rounded-xl w-full py-2 px-3 text-xs font-mono"
+                                           name="netgsm_wp_tpl_courier" type="text"
+                                           value="{{ $settings['netgsm_wp_tpl_courier'] ?? '' }}"
+                                           placeholder="kurye_yolda_tr">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-700 mb-1">Teslim Edildi Şablonu</label>
+                                    <input class="border border-gray-300 rounded-xl w-full py-2 px-3 text-xs font-mono"
+                                           name="netgsm_wp_tpl_delivered" type="text"
+                                           value="{{ $settings['netgsm_wp_tpl_delivered'] ?? '' }}"
+                                           placeholder="teslim_edildi_tr">
+                                </div>
+                            </div>
+
+                            <!-- Canlı Bağlantı Test Kutusu -->
+                            <div class="pt-2.5 border-t border-emerald-100 space-y-2">
+                                <span class="block text-[10px] font-black text-emerald-900 uppercase">Canlı Test Mesajı Gönder (Önce Ayarları Kaydedin)</span>
+                                <div class="flex flex-col sm:flex-row gap-2">
+                                    <input type="text" x-model="testPhone"
+                                           placeholder="905XXXXXXXXX"
+                                           class="flex-1 border border-gray-300 rounded-xl py-2 px-3 text-xs font-mono">
+                                    <input type="text" x-model="testTemplate"
+                                           placeholder="Şablon adı (opsiyonel)"
+                                           class="sm:w-40 border border-gray-300 rounded-xl py-2 px-3 text-xs font-mono">
+                                    <button type="button" @click="sendNetgsmTest()" :disabled="testing"
+                                            class="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white rounded-xl text-xs font-black transition cursor-pointer shrink-0 flex items-center justify-center gap-1.5">
+                                        <i class="fab fa-whatsapp"></i>
+                                        <span x-text="testing ? 'Gönderiliyor...' : 'Test Gönder'"></span>
+                                    </button>
+                                </div>
+                                <div x-show="testResult" x-cloak
+                                     :class="testResult?.ok ? 'bg-emerald-100 text-emerald-900 border-emerald-300' : 'bg-rose-100 text-rose-900 border-rose-300'"
+                                     class="p-2.5 rounded-xl border text-[11px] font-bold"
+                                     x-text="testResult?.message"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- KAYDET BUTONU -->
                 <div class="pt-6 flex justify-end">
                     <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-black text-xs px-8 py-3.5 rounded-2xl shadow-lg transition-all transform active:scale-95 flex items-center gap-2">

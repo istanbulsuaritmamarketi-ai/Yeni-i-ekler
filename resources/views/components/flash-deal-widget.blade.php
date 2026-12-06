@@ -217,9 +217,6 @@
             <div class="flex gap-2.5 items-center bg-white border border-rose-100 rounded-2xl p-2.5">
                 <a :href="current.url" class="relative w-16 h-16 shrink-0 bg-white rounded-xl overflow-hidden">
                     <img :src="current.image_url" alt="Günün indirimli çiçeği" :alt="current.name" width="64" height="64" loading="lazy" decoding="async" class="w-full h-full object-contain">
-                    <span x-show="current.discount_percent"
-                          class="absolute top-0.5 left-0.5 bg-emerald-700 text-white text-[9px] font-black px-1.5 py-0.5 rounded-full"
-                          x-text="'-%' + current.discount_percent"></span>
                 </a>
 
                 <div class="min-w-0 flex-1">

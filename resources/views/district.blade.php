@@ -119,21 +119,6 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-6">
                 @foreach($products as $product)
                 <div class="bg-white rounded-3xl overflow-hidden border border-rose-100/80 shadow-2xs hover:shadow-xl transition-all duration-300 flex flex-col group relative">
-                    
-                    <!-- Rozetler -->
-                    <div class="absolute top-3 left-3 z-10 flex flex-col gap-1.5 items-start">
-                        @if($product->custom_badge)
-                            <span class="bg-rose-600 text-white text-[10px] font-black px-2.5 py-1 rounded-full shadow-xs uppercase">
-                                {{ $product->custom_badge }}
-                            </span>
-                        @endif
-                        @if($product->discount_percent)
-                            <span class="bg-emerald-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full shadow-xs">
-                                %{{ $product->discount_percent }} İndirim
-                            </span>
-                        @endif
-                    </div>
-
                     <a href="{{ route('product.show', $product->slug) }}" class="relative aspect-square bg-white p-2 overflow-hidden block">
                         <img src="{{ $product->image_url }}" 
                              alt="{{ $product->name }} {{ $districtName }}" 

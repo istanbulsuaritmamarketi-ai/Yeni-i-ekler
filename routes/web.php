@@ -169,6 +169,9 @@ Route::middleware('auth')->group(function () {
         Route::get('site-matrix', [SiteMatrixController::class, 'index'])->name('siteMatrix.index');
         Route::get('site-audit', [SiteAuditController::class, 'index'])->name('siteAudit.index');
         Route::resource('projects', App\Http\Controllers\Admin\ProjectController::class);
+        Route::patch('categories/{category}/toggle/{field}', [CategoryController::class, 'toggleField'])
+            ->whereIn('field', ['is_active', 'show_in_header', 'show_in_quick_bar'])
+            ->name('categories.toggleField');
         Route::delete('categories/{category}/image', [CategoryController::class, 'deleteImage'])->name('categories.image.destroy');
         Route::resource('categories', CategoryController::class)->except(['show']);
 
@@ -315,6 +318,7 @@ Route::middleware('auth')->group(function () {
 
         Route::get('settings', [SettingController::class, 'index'])->name('settings.index');
         Route::post('settings', [SettingController::class, 'store'])->name('settings.store');
+        Route::post('settings/netgsm-whatsapp-test', [SettingController::class, 'testNetgsmWhatsapp'])->name('settings.netgsmTest');
 
         // Sadece Superadmin erişimi olması gerekenler
         Route::middleware('can:manage-users')->group(function () {

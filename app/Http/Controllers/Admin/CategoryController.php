@@ -15,7 +15,16 @@ class CategoryController extends Controller
      */
     public function index()
     {
-        $categories = Category::orderBy('sort_order')->get();
+        $categories = Category::withCount(['products', 'products as active_products_count' => fn ($q) => $q->where('is_active', true)])
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+
+        foreach ($categories as $cat) {
+            $cat->matched_products_count = ! empty($cat->parsedAutoKeywords())
+                ? $cat->scopeMatchingProductsQuery(\App\Models\Product::where('is_active', true))->count()
+                : (int) $cat->active_products_count;
+        }
 
         return view('admin.categories.index', compact('categories'));
     }
@@ -31,12 +40,17 @@ class CategoryController extends Controller
             'name' => 'required|string|max:255',
             'slug' => 'required|string|max:255|unique:categories',
             'description' => 'nullable|string',
+            'auto_keywords' => 'nullable|string|max:1000',
             'image' => 'nullable|mimes:jpeg,png,jpg,webp,gif,svg,jfif,avif,bmp|max:25600',
             'sort_order' => 'integer',
         ], [
             'image.mimes' => 'Kategori görseli yalnızca JPG, PNG, WEBP, GIF, SVG veya AVIF formatında olmalıdır.',
             'image.max' => 'Kategori görseli en fazla 25 MB olabilir.',
         ]);
+
+        $data['is_active'] = $request->boolean('is_active', true);
+        $data['show_in_header'] = $request->boolean('show_in_header', true);
+        $data['show_in_quick_bar'] = $request->boolean('show_in_quick_bar', true);
 
         if ($request->hasFile('image') && $request->file('image')->isValid()) {
             $data['image_path'] = ImageOptimizerService::optimizeAndStore($request->file('image'), 'categories', 800, 800, 85);
@@ -50,6 +64,8 @@ class CategoryController extends Controller
 
     public function edit(Category $category)
     {
+        $category->loadCount('products');
+
         return view('admin.categories.edit', compact('category'));
     }
 
@@ -59,6 +75,7 @@ class CategoryController extends Controller
             'name' => 'required|string|max:255',
             'slug' => 'required|string|max:255|unique:categories,slug,'.$category->id,
             'description' => 'nullable|string',
+            'auto_keywords' => 'nullable|string|max:1000',
             'image' => 'nullable|mimes:jpeg,png,jpg,webp,gif,svg,jfif,avif,bmp|max:25600',
             'is_active' => 'boolean',
             'sort_order' => 'integer',
@@ -66,6 +83,10 @@ class CategoryController extends Controller
             'image.mimes' => 'Kategori görseli yalnızca JPG, PNG, WEBP, GIF, SVG veya AVIF formatında olmalıdır.',
             'image.max' => 'Kategori görseli en fazla 25 MB olabilir.',
         ]);
+
+        $data['is_active'] = $request->boolean('is_active');
+        $data['show_in_header'] = $request->boolean('show_in_header');
+        $data['show_in_quick_bar'] = $request->boolean('show_in_quick_bar');
 
         if ($request->hasFile('image') && $request->file('image')->isValid()) {
             if ($category->image_path && Storage::disk('public')->exists($category->image_path)) {
@@ -78,6 +99,17 @@ class CategoryController extends Controller
         $category->update($data);
 
         return redirect()->route('admin.categories.index')->with('success', 'Kategori güncellendi.');
+    }
+
+    public function toggleField(Category $category, string $field)
+    {
+        if (! in_array($field, ['is_active', 'show_in_header', 'show_in_quick_bar'], true)) {
+            abort(404);
+        }
+
+        $category->update([$field => ! (bool) $category->{$field}]);
+
+        return back()->with('success', "{$category->name} kategori ayarı güncellendi.");
     }
 
     public function deleteImage(Category $category)

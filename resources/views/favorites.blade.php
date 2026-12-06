@@ -60,10 +60,6 @@
             <div x-show="!loading && products.length > 0" x-cloak class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-5">
                 <template x-for="prod in products" :key="'fav-' + prod.id">
                     <div class="bg-white rounded-md overflow-hidden border border-slate-200 hover:border-rose-300 shadow-2xs hover:shadow-lg transition flex flex-col justify-between relative group">
-                        <span x-show="prod.discount_percent"
-                              class="absolute top-2 left-2 z-10 bg-emerald-700 text-white text-[10px] font-black px-2 py-0.5 rounded-sm"
-                              x-text="'-%' + prod.discount_percent"></span>
-
                         <button type="button" @click="removeFavorite(prod.id)" title="Favoriden Kaldır"
                                 class="absolute top-2 right-2 z-10 w-8 h-8 rounded-full bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 flex items-center justify-center cursor-pointer">
                             <i class="fas fa-heart text-xs"></i>

@@ -88,6 +88,7 @@ class OrderController extends Controller
             'payment_status' => 'nullable|string',
         ]);
 
+        $previousStatus = $order->status;
         $order->update($request->only([
             'status',
             'delivery_date',
@@ -99,6 +100,11 @@ class OrderController extends Controller
             'recipient_district',
             'payment_status',
         ]));
+
+        try {
+            app(\App\Services\NetgsmWhatsappService::class)->notifyStatusChanged($order, $previousStatus);
+        } catch (\Throwable) {
+        }
 
         return redirect()->route('admin.orders.show', $order)
             ->with('success', 'Sipariş detayları ve teslimat durumu başarıyla güncellendi.');
@@ -120,6 +126,11 @@ class OrderController extends Controller
                 'preparation_photo' => $path,
                 'status' => $newStatus,
             ]);
+
+            try {
+                app(\App\Services\NetgsmWhatsappService::class)->notifyPreparationPhoto($order);
+            } catch (\Throwable) {
+            }
         }
 
         return redirect()->route('admin.orders.show', $order)

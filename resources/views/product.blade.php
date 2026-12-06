@@ -280,18 +280,6 @@
                              decoding="async"
                              @click="lightboxOpen = true"
                              class="w-full h-full object-contain cursor-pointer">
-                        
-                        <!-- Rozetler -->
-                        <div class="absolute top-4 left-4 z-10 flex flex-col gap-2 pointer-events-none">
-                            @if($product->custom_badge)
-                                <span class="bg-rose-600 text-white text-xs font-black px-3 py-1.5 rounded-full shadow-md uppercase tracking-wider">
-                                    {{ $product->custom_badge }}
-                                </span>
-                            @endif
-                            <span class="bg-emerald-600 text-white text-xs font-black px-3 py-1.5 rounded-full shadow-md flex items-center gap-1.5">
-                                <i class="fas fa-camera"></i> Fotoğraflı Onay
-                            </span>
-                        </div>
 
                         <!-- Fotoğraf Değiştirme Butonları (Önceki & Sonraki) -->
                         <template x-if="allImages.length > 1">
@@ -385,6 +373,21 @@
                         <h1 class="text-2xl sm:text-3xl font-black text-slate-900 mt-1 leading-snug">
                             {{ $product->name }}
                         </h1>
+
+                        <!-- Ürün Rozet & Etiketleri (Görsel Üzerinde Değil, Ürün İçerisinde Gösterilir) -->
+                        <div class="flex flex-wrap items-center gap-2 mt-2.5">
+                            @if($product->custom_badge)
+                                <span class="bg-rose-600 text-white text-[11px] font-black px-3 py-1 rounded-full uppercase tracking-wider shadow-2xs">
+                                    {{ $product->custom_badge }}
+                                </span>
+                            @endif
+                            <span x-show="activeDiscountPercent" x-cloak
+                                  class="bg-emerald-700 text-white text-[11px] font-black px-3 py-1 rounded-full shadow-2xs"
+                                  x-text="'-%' + activeDiscountPercent + ' İndirim'"></span>
+                            <span class="bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-black px-3 py-1 rounded-full flex items-center gap-1.5">
+                                <i class="fas fa-camera text-emerald-600"></i> Fotoğraflı Onay
+                            </span>
+                        </div>
                         <div class="flex items-center gap-3 mt-2 text-xs text-slate-500 flex-wrap">
                             <a href="#degerlendirmeler" class="flex items-center hover:underline">
                                 @if($reviewCount > 0)

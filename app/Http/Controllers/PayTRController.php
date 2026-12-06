@@ -65,6 +65,12 @@ class PayTRController extends Controller
 
         // 4. Ödeme Sonucunu İşle
         if ($status === 'success') {
+            $alreadyPaid = in_array(
+                $order->status,
+                \App\Http\Controllers\Admin\WorkshopController::STATUS_GROUPS['pending'],
+                true
+            );
+
             $installment = $request->input('installment_count', 1);
             $paymentType = $request->input('payment_type', 'Kredi Kartı');
             $currency = $request->input('currency', 'TL');
@@ -84,6 +90,13 @@ class PayTRController extends Controller
                 'details' => "Sipariş #{$order->order_number} için PayTR üzerinden {$order->total_amount} TL tahsil edildi.",
                 'ip_address' => $request->ip(),
             ]);
+
+            if (! $alreadyPaid) {
+                try {
+                    app(\App\Services\NetgsmWhatsappService::class)->notifyOrderCreated($order);
+                } catch (\Throwable) {
+                }
+            }
 
             Log::info("PayTR Sipariş Ödemesi Başarıyla Alındı: #{$order->order_number}");
         } else {

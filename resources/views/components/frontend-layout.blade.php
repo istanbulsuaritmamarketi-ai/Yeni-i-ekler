@@ -314,7 +314,6 @@
                                     <a :href="item.url" class="w-36 shrink-0 border border-slate-200 hover:border-rose-400 rounded-sm p-2 bg-white transition flex flex-col justify-between">
                                         <div class="aspect-square bg-white rounded-sm overflow-hidden mb-1.5 relative">
                                             <img :src="item.image_url" alt="Aranan çiçek ürünü" :alt="item.name" width="64" height="64" loading="lazy" decoding="async" class="w-full h-full object-contain">
-                                            <span x-show="item.discount_percent" class="absolute top-1 left-1 text-[9px] font-black bg-rose-600 text-white px-1.5 py-0.5 rounded-sm" x-text="'-%' + item.discount_percent"></span>
                                         </div>
                                         <div>
                                             <div class="text-[11px] font-bold text-slate-800 line-clamp-2 leading-snug" x-text="item.name"></div>
@@ -432,39 +431,68 @@
             </div>
         </div>
 
-        <!-- ÇİÇEK KATEGORİ GEZİNTİ ŞERİDİ (Küçük Görselli Mega Açılır Menülerle) -->
+        <!-- ÇİÇEK KATEGORİ GEZİNTİ ŞERİDİ (Admin Kategorileri + Akıllı Arama Menüsü) -->
         @php
+            $activeNavCats = ($navCategories ?? null) instanceof \Illuminate\Support\Collection
+                ? $navCategories
+                : \App\Models\Category::query()
+                    ->where('is_active', true)
+                    ->withCount(['products' => fn ($q) => $q->where('is_active', true)])
+                    ->orderBy('sort_order')
+                    ->orderBy('id')
+                    ->get();
+
+            $navBySlug = $activeNavCats->keyBy('slug');
+            $headerCategories = $activeNavCats->where('show_in_header', true)->values();
+
+            $resolveCatUrl = fn (string $slug, array $fallbackParams = []) => $navBySlug->has($slug)
+                ? route('category.show', $slug)
+                : route('products.index', $fallbackParams);
+
+            $resolveCatImg = fn (string $slug, string $fallbackPath) => $navBySlug->has($slug)
+                ? $navBySlug->get($slug)->image_url
+                : asset($fallbackPath);
+
             $allMenuLinks = [
-                ['label' => 'Yeni Yıl & Kokina', 'search' => 'Kokina', 'img' => 'images/studio-products/s106.webp'],
-                ['label' => 'Geçmiş Olsun', 'search' => 'Geçmiş Olsun', 'img' => 'images/studio-products/s103.webp'],
-                ['label' => 'Yeni İş / Terfi', 'search' => 'Yeni İş', 'img' => 'images/studio-products/s018.webp'],
-                ['label' => 'Doğum / Yeni Bebek', 'search' => 'Doğum Günü', 'img' => 'images/studio-products/s107.webp'],
-                ['label' => 'Yıldönümü', 'search' => 'Yıldönümü', 'img' => 'images/studio-products/s042.webp'],
-                ['label' => 'Tasarım Çiçekler', 'search' => 'Tasarım', 'img' => 'images/studio-products/s114.webp'],
-                ['label' => 'Çiçek Buketleri', 'search' => 'Buket', 'img' => 'images/studio-products/s049.webp'],
-                ['label' => 'Nikah / Düğün', 'search' => 'Düğün', 'img' => 'images/studio-products/s109.webp'],
-                ['label' => 'Açılış / Kutlama', 'search' => 'Açılış', 'img' => 'images/studio-products/s110.webp'],
-                ['label' => 'Cenaze Çelenkleri', 'search' => 'Çelenk', 'img' => 'images/studio-products/s109.webp'],
+                ['label' => 'Sevgi & Aşk', 'url' => route('products.index', ['occasions' => ['ask']]), 'img' => asset('images/studio-products/s105.webp')],
+                ['label' => 'Doğum Günü & Bebek', 'url' => route('products.index', ['occasions' => ['dogum-gunu']]), 'img' => asset('images/studio-products/s107.webp')],
+                ['label' => 'Geçmiş Olsun', 'url' => route('products.index', ['occasions' => ['gecmis-olsun']]), 'img' => asset('images/studio-products/s103.webp')],
+                ['label' => 'Yeni İş & Terfi', 'url' => route('products.index', ['occasions' => ['yeni-is']]), 'img' => asset('images/studio-products/s018.webp')],
+                ['label' => 'Yıldönümü', 'url' => route('products.index', ['occasions' => ['yildonumu']]), 'img' => asset('images/studio-products/s042.webp')],
+                ['label' => 'Tebrik & Kutlama', 'url' => route('products.index', ['occasions' => ['tebrik']]), 'img' => asset('images/studio-products/s110.webp')],
+                ['label' => 'Yeni Yıl & Kokina', 'url' => route('products.index', ['occasions' => ['yeni-yil']]), 'img' => $resolveCatImg('yeni-yil', 'images/studio-products/s106.webp')],
+                ['label' => 'Tasarım Aranjmanlar', 'url' => route('products.index', ['design_types' => ['aranjman']]), 'img' => asset('images/studio-products/s114.webp')],
+                ['label' => 'VIP Premium Seri', 'url' => route('products.index', ['search' => 'VIP']), 'img' => asset('images/studio-products/s111.webp')],
+                ['label' => 'Aynı Gün Teslimat', 'url' => route('products.index', ['same_day' => 1]), 'img' => asset('images/studio-products/s043.webp')],
             ];
+
             $typeMenuLinks = [
-                ['label' => 'Orkide', 'search' => 'Orkide', 'img' => 'images/studio-products/s018.webp'],
-                ['label' => 'Gül', 'search' => 'Gül', 'img' => 'images/studio-products/s104.webp'],
-                ['label' => 'Kokina (Yeni Yıl)', 'search' => 'Kokina', 'img' => 'images/studio-products/s124.webp'],
-                ['label' => 'Papatya / Gerbera', 'search' => 'Papatya', 'img' => 'images/studio-products/s049.webp'],
-                ['label' => 'Saksı Çiçekleri', 'search' => 'Saksı', 'img' => 'images/studio-products/s117.webp'],
-                ['label' => 'Lilyum', 'search' => 'Lilyum', 'img' => 'images/studio-products/s103.webp'],
-                ['label' => 'Renkli Buketler', 'search' => 'Renkli', 'img' => 'images/studio-products/s107.webp'],
-                ['label' => 'Çelenk', 'search' => 'Çelenk', 'img' => 'images/studio-products/s110.webp'],
+                ['label' => 'Gül Buketleri', 'url' => $resolveCatUrl('gul-buketleri', ['search' => 'Gül']), 'img' => $resolveCatImg('gul-buketleri', 'images/studio-products/s104.webp')],
+                ['label' => 'Orkideler', 'url' => $resolveCatUrl('orkideler', ['search' => 'Orkide']), 'img' => $resolveCatImg('orkideler', 'images/studio-products/s018.webp')],
+                ['label' => 'Papatya & Mevsim', 'url' => $resolveCatUrl('papatya-ve-mevsim-buketleri', ['search' => 'Papatya']), 'img' => $resolveCatImg('papatya-ve-mevsim-buketleri', 'images/studio-products/s049.webp')],
+                ['label' => 'Vazoda & Kutuda', 'url' => $resolveCatUrl('vazoda-ve-kutuda-cicekler', ['design_types' => ['vazo']]), 'img' => $resolveCatImg('vazoda-ve-kutuda-cicekler', 'images/studio-products/s112.webp')],
+                ['label' => 'Yeni Yıl & Kokina', 'url' => $resolveCatUrl('yeni-yil', ['occasions' => ['yeni-yil']]), 'img' => $resolveCatImg('yeni-yil', 'images/studio-products/s124.webp')],
+                ['label' => 'Açılış & Çelenk', 'url' => $resolveCatUrl('acilis-ve-merasim-celenkleri', ['search' => 'Çelenk']), 'img' => $resolveCatImg('acilis-ve-merasim-celenkleri', 'images/studio-products/s110.webp')],
+                ['label' => 'Saksı Çiçekleri', 'url' => route('products.index', ['design_types' => ['saksi']]), 'img' => asset('images/studio-products/s117.webp')],
+                ['label' => 'Renkli Buketler', 'url' => route('products.index', ['search' => 'Renkli']), 'img' => asset('images/studio-products/s107.webp')],
+            ];
+
+            $smartNavStrip = [
+                ['label' => 'Sevgi & Aşk', 'url' => route('products.index', ['occasions' => ['ask']]), 'active' => in_array('ask', (array) request('occasions', []), true)],
+                ['label' => 'Doğum Günü', 'url' => route('products.index', ['occasions' => ['dogum-gunu']]), 'active' => in_array('dogum-gunu', (array) request('occasions', []), true)],
+                ['label' => 'Geçmiş Olsun', 'url' => route('products.index', ['occasions' => ['gecmis-olsun']]), 'active' => in_array('gecmis-olsun', (array) request('occasions', []), true)],
+                ['label' => 'Yeni İş & Terfi', 'url' => route('products.index', ['occasions' => ['yeni-is']]), 'active' => in_array('yeni-is', (array) request('occasions', []), true)],
+                ['label' => 'VIP Premium', 'url' => route('products.index', ['search' => 'VIP']), 'active' => request('search') === 'VIP'],
             ];
         @endphp
 
         <div class="bg-white border-t border-rose-50 shadow-2xs w-full relative z-30">
             <div class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 w-full">
-                <nav class="flex items-center flex-wrap gap-1.5 py-2 sm:py-2.5 text-xs font-bold text-slate-700"
+                <nav class="flex items-center lg:flex-wrap gap-1.5 py-2 sm:py-2.5 text-xs font-bold text-slate-700"
                      x-data="{ activeMenu: null, isHoverable() { return window.matchMedia('(hover: hover) and (pointer: fine)').matches } }"
                      @click.away="activeMenu = null">
 
-                    {{-- 1. TÜMÜ (Görselli 2 Sütunlu Açılır Menü) --}}
+                    {{-- 1. TÜMÜ (Admin Resimli Kategoriler + Akıllı Arama Menüsü) --}}
                     <div class="relative shrink-0"
                          @mouseenter="if (isHoverable()) activeMenu = 'all'"
                          @mouseleave="if (isHoverable()) activeMenu = null">
@@ -475,18 +503,48 @@
                             <i class="fas fa-chevron-down text-[10px] transition-transform" :class="activeMenu === 'all' ? 'rotate-180' : ''"></i>
                         </button>
                         <div x-show="activeMenu === 'all'" x-transition x-cloak
-                             class="absolute left-0 top-full pt-1 w-[340px] sm:w-[490px] z-50">
-                            <div class="bg-white border border-slate-200 shadow-2xl rounded-md p-2.5">
-                                <a href="{{ route('products.index') }}" class="flex items-center justify-between px-3 py-2 mb-2 text-xs font-black text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-sm">
-                                    <span>Tüm Çiçekleri Gör</span>
-                                    <i class="fas fa-arrow-right text-[10px]"></i>
-                                </a>
+                             class="absolute left-0 top-full pt-1 w-[340px] sm:w-[540px] z-50">
+                            <div class="bg-white border border-slate-200 shadow-2xl rounded-md p-3 max-h-[80vh] overflow-y-auto">
+                                <div class="grid grid-cols-2 gap-2 mb-3">
+                                    <a href="{{ route('products.index') }}" class="flex items-center justify-between px-3 py-2 text-xs font-black text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-sm">
+                                        <span>Tüm Çiçekleri Gör</span>
+                                        <i class="fas fa-arrow-right text-[10px]"></i>
+                                    </a>
+                                    <a href="{{ route('categories.index') }}" class="flex items-center justify-between px-3 py-2 text-xs font-black text-emerald-800 bg-emerald-50 hover:bg-emerald-100 rounded-sm">
+                                        <span>Tüm Kategoriler ({{ $activeNavCats->count() }})</span>
+                                        <i class="fas fa-layer-group text-[10px]"></i>
+                                    </a>
+                                </div>
+
+                                @if($headerCategories->isNotEmpty())
+                                    <div class="text-[10px] font-black uppercase tracking-wider text-slate-400 px-1 mb-1.5">
+                                        Resimli Kategoriler
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-1.5 mb-3 pb-3 border-b border-slate-100">
+                                        @foreach($headerCategories as $cat)
+                                            <a href="{{ route('category.show', $cat->slug) }}"
+                                               class="flex items-center justify-between gap-2 px-2 py-1.5 text-xs font-bold text-slate-700 hover:bg-rose-50 hover:text-rose-700 rounded-sm transition">
+                                                <span class="flex items-center gap-2 min-w-0">
+                                                    <img src="{{ $cat->image_url }}" alt="{{ $cat->name }}" width="24" height="24" loading="lazy" decoding="async" class="w-6 h-6 rounded-sm object-contain bg-white border border-slate-100 shrink-0">
+                                                    <span class="truncate">{{ $cat->name }}</span>
+                                                </span>
+                                                @if(($cat->products_count ?? 0) > 0)
+                                                    <span class="text-[10px] font-extrabold text-slate-400 shrink-0">{{ $cat->products_count }}</span>
+                                                @endif
+                                            </a>
+                                        @endforeach
+                                    </div>
+                                @endif
+
+                                <div class="text-[10px] font-black uppercase tracking-wider text-slate-400 px-1 mb-1.5">
+                                    Gönderim Amacı (Otomatik Arama)
+                                </div>
                                 <div class="grid grid-cols-2 gap-1.5">
                                     @foreach($allMenuLinks as $item)
-                                        <a href="{{ route('products.index', ['search' => $item['search']]) }}"
+                                        <a href="{{ $item['url'] }}"
                                            class="flex items-center gap-2.5 px-2.5 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-700 rounded-sm transition whitespace-nowrap">
-                                            <img src="{{ asset($item['img']) }}" alt="{{ $item['label'] }}" width="24" height="24" loading="lazy" decoding="async" class="w-6 h-6 rounded-sm object-contain bg-white border border-slate-100 shrink-0">
-                                            <span>{{ $item['label'] }}</span>
+                                            <img src="{{ $item['img'] }}" alt="{{ $item['label'] }}" width="24" height="24" loading="lazy" decoding="async" class="w-6 h-6 rounded-sm object-contain bg-white border border-slate-100 shrink-0">
+                                            <span class="truncate">{{ $item['label'] }}</span>
                                         </a>
                                     @endforeach
                                 </div>
@@ -494,7 +552,7 @@
                         </div>
                     </div>
 
-                    {{-- 2. ÜRÜNE GÖRE (Görselli 2 Sütunlu Açılır Menü) --}}
+                    {{-- 2. ÜRÜNE GÖRE (Görselli 2 Sütunlu Açılır Menü - Kategori Bağlantılı) --}}
                     <div class="relative shrink-0"
                          @mouseenter="if (isHoverable()) activeMenu = 'type'"
                          @mouseleave="if (isHoverable()) activeMenu = null">
@@ -509,10 +567,10 @@
                             <div class="bg-white border border-slate-200 shadow-2xl rounded-md p-2.5">
                                 <div class="grid grid-cols-2 gap-1.5">
                                     @foreach($typeMenuLinks as $item)
-                                        <a href="{{ route('products.index', ['search' => $item['search']]) }}"
+                                        <a href="{{ $item['url'] }}"
                                            class="flex items-center gap-2.5 px-2.5 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-700 rounded-sm transition whitespace-nowrap">
-                                            <img src="{{ asset($item['img']) }}" alt="{{ $item['label'] }}" width="24" height="24" loading="lazy" decoding="async" class="w-6 h-6 rounded-sm object-contain bg-white border border-slate-100 shrink-0">
-                                            <span>{{ $item['label'] }}</span>
+                                            <img src="{{ $item['img'] }}" alt="{{ $item['label'] }}" width="24" height="24" loading="lazy" decoding="async" class="w-6 h-6 rounded-sm object-contain bg-white border border-slate-100 shrink-0">
+                                            <span class="truncate">{{ $item['label'] }}</span>
                                         </a>
                                     @endforeach
                                 </div>
@@ -520,35 +578,30 @@
                         </div>
                     </div>
 
-                    {{-- 3. SIRALI ÜRÜN GRUPLARI --}}
-                    <div class="flex items-center gap-0.5 xl:gap-1 overflow-x-auto no-scrollbar whitespace-nowrap min-w-0">
-                        <a href="{{ route('category.show', 'yeni-yil') }}" class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200/80 transition font-extrabold {{ request()->is('kategori/yeni-yil') ? 'bg-emerald-700 text-white border-emerald-700' : '' }}">
-                            Yeni Yıl
-                        </a>
-                        <a href="{{ route('products.index', ['search' => 'Aşk']) }}" class="px-2 xl:px-2.5 py-1.5 rounded-md hover:bg-rose-50 hover:text-rose-600 transition {{ request('search') === 'Aşk' ? 'bg-rose-50 text-rose-600 font-extrabold' : '' }}">
-                            Sevgi - Aşk
-                        </a>
-                        <a href="{{ route('products.index', ['search' => 'Doğum Günü']) }}" class="px-2 xl:px-2.5 py-1.5 rounded-md hover:bg-rose-50 hover:text-rose-600 transition {{ request('search') === 'Doğum Günü' ? 'bg-rose-50 text-rose-600 font-extrabold' : '' }}">
-                            Doğum Günü
-                        </a>
-                        <a href="{{ route('products.index', ['search' => 'Buket']) }}" class="px-2 xl:px-2.5 py-1.5 rounded-md hover:bg-rose-50 hover:text-rose-600 transition {{ request('search') === 'Buket' ? 'bg-rose-50 text-rose-600 font-extrabold' : '' }}">
-                            Buketler
-                        </a>
-                        <a href="{{ route('products.index', ['search' => 'Geçmiş Olsun']) }}" class="px-2 xl:px-2.5 py-1.5 rounded-md hover:bg-rose-50 hover:text-rose-600 transition {{ request('search') === 'Geçmiş Olsun' ? 'bg-rose-50 text-rose-600 font-extrabold' : '' }}">
-                            Geçmiş Olsun
-                        </a>
-                        <a href="{{ route('products.index', ['search' => 'Yeni İş']) }}" class="px-2 xl:px-2.5 py-1.5 rounded-md hover:bg-rose-50 hover:text-rose-600 transition {{ request('search') === 'Yeni İş' ? 'bg-rose-50 text-rose-600 font-extrabold' : '' }}">
-                            Yeni İş - Terfi
-                        </a>
-                        <a href="{{ route('products.index', ['search' => 'Açılış']) }}" class="px-2 xl:px-2.5 py-1.5 rounded-md hover:bg-rose-50 hover:text-rose-600 transition {{ request('search') === 'Açılış' ? 'bg-rose-50 text-rose-600 font-extrabold' : '' }}">
-                            Açılış - Kutlama
-                        </a>
-                        <a href="{{ route('products.index', ['search' => 'Çelenk']) }}" class="px-2 xl:px-2.5 py-1.5 rounded-md hover:bg-rose-50 hover:text-rose-600 transition {{ request('search') === 'Çelenk' ? 'bg-rose-50 text-rose-600 font-extrabold' : '' }}">
-                            Cenaze - Merasim
-                        </a>
-                        <a href="{{ route('products.index', ['search' => 'VIP']) }}" class="px-2 xl:px-2.5 py-1.5 rounded-md hover:bg-rose-50 hover:text-rose-600 transition {{ request('search') === 'VIP' ? 'bg-rose-50 text-rose-600 font-extrabold' : '' }}">
-                            Premium Çiçekler
-                        </a>
+                    {{-- 3. RESİMLİ ADMİN KATEGORİLERİ + AKILLI OTOMATİK ARAMA ŞERİDİ --}}
+                    <div class="flex items-center gap-1 overflow-x-auto no-scrollbar whitespace-nowrap min-w-0 flex-1 py-0.5 lg:contents">
+                        @foreach($headerCategories as $cat)
+                            @php
+                                $isCatActive = request()->is('kategori/' . $cat->slug);
+                            @endphp
+                            <a href="{{ route('category.show', $cat->slug) }}"
+                               class="inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full border transition shrink-0 {{ $isCatActive ? 'bg-rose-600 text-white border-rose-600 font-extrabold shadow-xs' : 'bg-rose-50/40 text-slate-800 border-slate-200/80 hover:bg-rose-50 hover:border-rose-300 hover:text-rose-700 font-bold' }}">
+                                <img src="{{ $cat->image_url }}" alt="{{ $cat->name }}" width="22" height="22" loading="lazy" decoding="async"
+                                     class="w-5.5 h-5.5 rounded-full object-contain bg-white border border-slate-100 shrink-0">
+                                <span>{{ $cat->name }}</span>
+                            </a>
+                        @endforeach
+
+                        @if($headerCategories->isNotEmpty())
+                            <span class="h-4 w-px bg-slate-200 mx-0.5 shrink-0" aria-hidden="true"></span>
+                        @endif
+
+                        @foreach($smartNavStrip as $smart)
+                            <a href="{{ $smart['url'] }}"
+                               class="px-2 xl:px-2.5 py-1.5 rounded-md transition shrink-0 {{ $smart['active'] ? 'bg-rose-50 text-rose-600 font-extrabold' : 'hover:bg-rose-50 hover:text-rose-600 text-slate-700' }}">
+                                {{ $smart['label'] }}
+                            </a>
+                        @endforeach
                     </div>
                 </nav>
             </div>
@@ -822,7 +875,6 @@
                         <a :href="item.url" class="border border-slate-200 rounded-sm p-2 bg-white flex flex-col justify-between">
                             <div class="aspect-square bg-white rounded-sm overflow-hidden mb-1.5 relative">
                                 <img :src="item.image_url" alt="Aranan çiçek ürünü" :alt="item.name" width="64" height="64" loading="lazy" decoding="async" class="w-full h-full object-contain">
-                                <span x-show="item.discount_percent" class="absolute top-1 left-1 text-[9px] font-black bg-rose-600 text-white px-1.5 py-0.5 rounded-sm" x-text="'-%' + item.discount_percent"></span>
                             </div>
                             <div class="text-[11px] font-bold text-slate-800 line-clamp-2" x-text="item.name"></div>
                             <div class="mt-1 text-xs font-black text-rose-600" x-text="'₺' + formatPrice(item.effective_price)"></div>
@@ -855,13 +907,13 @@
                 </div>
 
                 <div x-show="drawerLevel === 'root'" class="p-4 space-y-2">
-                    <a href="{{ route('products.index', ['badge' => 'AYNI GÜN']) }}"
+                    <a href="{{ route('products.index', ['same_day' => 1]) }}"
                        class="flex items-center justify-between p-3 rounded-sm bg-rose-50 text-rose-700 font-black text-xs border border-rose-100">
                         <span>⚡ Aynı Gün Hızlı Teslimat</span>
                         <i class="fas fa-chevron-right text-[10px]"></i>
                     </a>
 
-                    <a href="{{ route('category.show', 'yeni-yil') }}"
+                    <a href="{{ $resolveCatUrl('yeni-yil', ['occasions' => ['yeni-yil']]) }}"
                        class="flex items-center justify-between p-3 rounded-sm bg-emerald-50 text-emerald-800 font-black text-xs border border-emerald-200">
                         <span>🎄 Yeni Yıl &amp; Kokina Buketleri</span>
                         <i class="fas fa-chevron-right text-[10px]"></i>
@@ -901,13 +953,40 @@
                 </div>
 
                 <div x-show="drawerLevel === 'all'" x-cloak class="p-4 space-y-1">
-                    <a href="{{ route('products.index') }}" class="block px-3 py-2.5 rounded-sm bg-rose-50 text-rose-700 text-xs font-black mb-2">
-                        Tüm Çiçekleri Gör &rarr;
-                    </a>
+                    <div class="grid grid-cols-2 gap-1.5 mb-3">
+                        <a href="{{ route('products.index') }}" class="block px-3 py-2.5 rounded-sm bg-rose-50 text-rose-700 text-xs font-black text-center">
+                            Tüm Çiçekler &rarr;
+                        </a>
+                        <a href="{{ route('categories.index') }}" class="block px-3 py-2.5 rounded-sm bg-emerald-50 text-emerald-800 text-xs font-black text-center">
+                            Kategoriler &rarr;
+                        </a>
+                    </div>
+
+                    @if($headerCategories->isNotEmpty())
+                        <div class="text-[10px] font-black uppercase tracking-wider text-slate-400 px-1 pt-1 pb-1">
+                            Resimli Kategoriler
+                        </div>
+                        @foreach($headerCategories as $cat)
+                            <a href="{{ route('category.show', $cat->slug) }}"
+                               class="flex items-center justify-between gap-3 px-3 py-2.5 border-b border-slate-100 text-xs font-bold text-slate-800 hover:text-rose-600">
+                                <span class="flex items-center gap-3 min-w-0">
+                                    <img src="{{ $cat->image_url }}" alt="{{ $cat->name }}" width="28" height="28" loading="lazy" decoding="async" class="w-7 h-7 object-contain rounded-sm border border-slate-100 shrink-0">
+                                    <span class="truncate">{{ $cat->name }}</span>
+                                </span>
+                                @if(($cat->products_count ?? 0) > 0)
+                                    <span class="text-[10px] font-extrabold text-slate-400 shrink-0">{{ $cat->products_count }}</span>
+                                @endif
+                            </a>
+                        @endforeach
+                    @endif
+
+                    <div class="text-[10px] font-black uppercase tracking-wider text-slate-400 px-1 pt-3 pb-1">
+                        Gönderim Amacı (Otomatik Arama)
+                    </div>
                     @foreach($allMenuLinks as $item)
-                        <a href="{{ route('products.index', ['search' => $item['search']]) }}"
+                        <a href="{{ $item['url'] }}"
                            class="flex items-center gap-3 px-3 py-2.5 border-b border-slate-100 text-xs font-bold text-slate-700 hover:text-rose-600">
-                            <img src="{{ asset($item['img']) }}" alt="{{ $item['label'] }}" width="28" height="28" loading="lazy" decoding="async" class="w-7 h-7 object-contain rounded-sm border border-slate-100">
+                            <img src="{{ $item['img'] }}" alt="{{ $item['label'] }}" width="28" height="28" loading="lazy" decoding="async" class="w-7 h-7 object-contain rounded-sm border border-slate-100 shrink-0">
                             <span>{{ $item['label'] }}</span>
                         </a>
                     @endforeach
@@ -918,9 +997,9 @@
                         Tüm Çiçek Çeşitleri &rarr;
                     </a>
                     @foreach($typeMenuLinks as $item)
-                        <a href="{{ route('products.index', ['search' => $item['search']]) }}"
+                        <a href="{{ $item['url'] }}"
                            class="flex items-center gap-3 px-3 py-2.5 border-b border-slate-100 text-xs font-bold text-slate-700 hover:text-rose-600">
-                            <img src="{{ asset($item['img']) }}" alt="{{ $item['label'] }}" width="28" height="28" loading="lazy" decoding="async" class="w-7 h-7 object-contain rounded-sm border border-slate-100">
+                            <img src="{{ $item['img'] }}" alt="{{ $item['label'] }}" width="28" height="28" loading="lazy" decoding="async" class="w-7 h-7 object-contain rounded-sm border border-slate-100 shrink-0">
                             <span>{{ $item['label'] }}</span>
                         </a>
                     @endforeach

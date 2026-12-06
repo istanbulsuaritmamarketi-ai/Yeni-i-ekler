@@ -20,6 +20,7 @@ use App\Models\User;
 use App\Support\MediaUrl;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -983,5 +984,222 @@ class StorefrontEnhancementsTest extends TestCase
         $firstH2Pos = stripos($html, '<h2');
         $this->assertNotFalse($firstH2Pos);
         $this->assertLessThan($firstH2Pos, $h1Matches[0][0][1]);
+    }
+
+    public function test_netgsm_whatsapp_settings_test_endpoint_and_order_notifications(): void
+    {
+        Http::fake([
+            'whatsappapi.netgsm.com.tr/*' => Http::response(['status' => 'ok', 'id' => 'wamid.test1'], 200),
+        ]);
+
+        $admin = User::factory()->create(['is_admin' => true]);
+
+        // Ayarlar sayfası Netgsm WhatsApp kartını içermeli
+        $this->actingAs($admin)
+            ->get(route('admin.settings.index'))
+            ->assertStatus(200)
+            ->assertSee('Netgsm WhatsApp API & Otomatik Bildirimler')
+            ->assertSee('netgsm_wp_token')
+            ->assertSee('netgsm_wp_admin_phone');
+
+        // 1. Önce Netgsm ayarlarını kaydet (Basic Auth + Admin Bildirim + Tetikleyiciler)
+        $this->actingAs($admin)
+            ->post(route('admin.settings.store'), [
+                'netgsm_wp_enabled' => '1',
+                'netgsm_wp_auth_type' => 'basic',
+                'netgsm_wp_username' => '8503001234',
+                'netgsm_wp_password' => 'gizlisifre',
+                'netgsm_wp_token' => 'bearer-ornek-token',
+                'netgsm_wp_from' => '908503001234',
+                'netgsm_wp_admin_phone' => '0501 379 82 36',
+                'netgsm_wp_base_url' => 'https://whatsappapi.netgsm.com.tr/v1/netgsm/whatsapp',
+                'netgsm_wp_notify_admin_order' => '1',
+                'netgsm_wp_notify_customer_order' => '1',
+                'netgsm_wp_notify_customer_photo' => '1',
+                'netgsm_wp_notify_customer_status' => '1',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame('1', Setting::get('netgsm_wp_enabled'));
+        $this->assertSame('8503001234', Setting::get('netgsm_wp_username'));
+        $this->assertSame('bearer-ornek-token', Setting::get('netgsm_wp_token'));
+
+        // 2. Canlı test mesajı uç noktası telefon numarasını 905... biçimine çevirip Basic Auth ile atmalı
+        $this->actingAs($admin)
+            ->postJson(route('admin.settings.netgsmTest'), [
+                'phone' => '0532 111 22 33',
+            ])
+            ->assertStatus(200)
+            ->assertJson(['ok' => true]);
+
+        Http::assertSent(function ($req) {
+            return str_contains($req->url(), '/messages/text')
+                && $req['to'] === '905321112233'
+                && $req['from'] === '908503001234'
+                && $req->hasHeader('Authorization', 'Basic ' . base64_encode('8503001234:gizlisifre'));
+        });
+
+        // 3. Sipariş oluşturma -> Yönetici + Müşteri WhatsApp bildirimi gitmeli
+        Http::fake([
+            'whatsappapi.netgsm.com.tr/*' => Http::response(['status' => 'ok'], 200),
+        ]);
+
+        FeatureFlag::updateOrCreate(['key' => 'online_sales'], ['name' => 'Online Satış', 'is_enabled' => true]);
+        $product = Product::where('is_active', true)->where('in_stock', true)->firstOrFail();
+        $region = Region::where('is_active', true)->firstOrFail();
+
+        $this->postJson(route('cart.add', $product->id), ['region_id' => $region->id])->assertStatus(200);
+        $this->post(route('checkout.guest'))->assertRedirect(route('checkout'));
+        $this->post(route('checkout.process'), [
+            'customer_name' => 'Deneme Müşteri',
+            'customer_phone' => '0544 222 33 44',
+            'address' => 'Test Cad. No:5',
+            'region_id' => $region->id,
+            'payment_method' => 'havale',
+        ])->assertRedirect();
+
+        $order = Order::latest('id')->firstOrFail();
+
+        Http::assertSent(fn ($req) => str_contains($req->url(), '/messages/text') && ($req['to'] ?? null) === '905013798236');
+        Http::assertSent(fn ($req) => str_contains($req->url(), '/messages/text') && ($req['to'] ?? null) === '905442223344');
+
+        // 4. Atölyeden hazırlık fotoğrafı + Kurye durumu güncellemesi müşteriye bildirim göndermeli
+        Storage::fake('public');
+        $pngBytes = file_get_contents(public_path('favicon-32x32.png'));
+        $photo = UploadedFile::fake()->createWithContent('buket-hazir.png', $pngBytes);
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.workshop.uploadPhoto', $order), [
+                'preparation_photo' => $photo,
+                'status' => 'Fotoğraf Onayında',
+            ])
+            ->assertStatus(200)
+            ->assertJson(['success' => true]);
+
+        Http::assertSent(fn ($req) => str_contains($req->url(), '/messages/image'));
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.workshop.updateStatus', $order), [
+                'status' => 'Kuryede / Dağıtımda',
+            ])
+            ->assertStatus(200)
+            ->assertJson(['success' => true]);
+
+        Http::assertSent(fn ($req) => str_contains($req->url(), '/messages/text') && str_contains((string) ($req['text'] ?? ''), 'kuryemize'));
+
+        // 5. Bearer Token + Şablon modu da desteklenmeli
+        Setting::set('netgsm_wp_auth_type', 'bearer');
+        $this->actingAs($admin)
+            ->postJson(route('admin.settings.netgsmTest'), [
+                'phone' => '0532 999 88 77',
+                'template' => 'siparis_alindi_tr',
+            ])
+            ->assertStatus(200)
+            ->assertJson(['ok' => true]);
+
+        Http::assertSent(function ($req) {
+            return str_contains($req->url(), '/messages/template')
+                && ($req['template'] ?? null) === 'siparis_alindi_tr'
+                && ($req['to'] ?? null) === '905329998877'
+                && $req->hasHeader('Authorization', 'Bearer bearer-ornek-token');
+        });
+    }
+
+    public function test_product_badges_are_hidden_on_listing_cards_and_shown_inside_product_page(): void
+    {
+        $product = Product::where('is_active', true)->firstOrFail();
+        $product->update([
+            'custom_badge' => 'ÖZEL ATÖLYE ROZETİ',
+            'price' => 2000,
+            'campaign_price' => 1600,
+        ]);
+
+        // Vitrin / kategori kartında rozet ve -% indirim etiketi görsel üstünde gözükmemeli
+        $renderedCard = view('components.product-card', ['product' => $product])->render();
+        $this->assertStringNotContainsString('ÖZEL ATÖLYE ROZETİ', $renderedCard);
+        $this->assertStringNotContainsString('-%20 İndirim', $renderedCard);
+
+        // Ürün detay sayfasına girildiğinde rozetler bilgi sütununda görünür olmalı (görsel kutusunun üstünde değil)
+        $detailHtml = $this->get(route('product.show', $product->slug))
+            ->assertStatus(200)
+            ->assertSee('ÖZEL ATÖLYE ROZETİ')
+            ->assertSee('Fotoğraflı Onay')
+            ->getContent();
+
+        $this->assertStringNotContainsString('absolute top-4 left-4 z-10', $detailHtml);
+    }
+
+    public function test_admin_categories_sync_with_header_quick_circles_and_auto_keywords(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+
+        $otherCategory = Category::where('is_active', true)->firstOrFail();
+        $targetProduct = Product::where('is_active', true)
+            ->where('category_id', $otherCategory->id)
+            ->firstOrFail();
+
+        $originalName = $targetProduct->name;
+        $uniqueKeyword = 'Özel Buket Koleksiyon Kodu 987';
+        $targetProduct->update(['name' => $originalName . ' ' . $uniqueKeyword]);
+
+        $this->actingAs($admin)
+            ->post(route('admin.categories.store'), [
+                'name' => 'Özel Gül Seçkisi',
+                'slug' => 'ozel-gul-seckisi',
+                'description' => 'Otomatik anahtar kelime ile dinamik kategori eşleştirme testi.',
+                'auto_keywords' => $uniqueKeyword,
+                'sort_order' => 1,
+                'is_active' => 1,
+                'show_in_header' => 1,
+                'show_in_quick_bar' => 1,
+            ])
+            ->assertRedirect(route('admin.categories.index'));
+
+        $category = Category::where('slug', 'ozel-gul-seckisi')->firstOrFail();
+        $this->assertTrue($category->show_in_header);
+        $this->assertTrue($category->show_in_quick_bar);
+
+        // Admin Kategoriler listesi eşleşen ürün sayısını ve admin.products filtre linkini göstermeli
+        $this->actingAs($admin)
+            ->get(route('admin.categories.index'))
+            ->assertStatus(200)
+            ->assertSee('Özel Gül Seçkisi')
+            ->assertSee($uniqueKeyword)
+            ->assertSee(route('admin.products.index', ['category_id' => $category->id]), false);
+
+        // Ana sayfada hem üst kategori menüsünde hem resimli dairelerde görünmeli, ayrıca akıllı occasion linki doğru olmalı
+        $homeHtml = $this->actingAs($admin)
+            ->get(route('home'))
+            ->assertStatus(200)
+            ->assertSee(route('category.show', 'ozel-gul-seckisi'), false)
+            ->assertSee('Özel Gül Seçkisi')
+            ->assertSee('Resimli Kategoriler')
+            ->assertSee(e(route('products.index', ['occasions' => ['ask']])), false)
+            ->getContent();
+
+        $this->assertMatchesRegularExpression(
+            '/<a[^>]*href="' . preg_quote(route('category.show', 'ozel-gul-seckisi'), '/') . '"[^>]*>.*?<img[^>]*alt="Özel Gül Seçkisi"/s',
+            $homeHtml
+        );
+
+        // Kategori sayfası auto_keywords üzerinden başka kategorideki eşleşen ürünü de getirmeli
+        $this->get(route('category.show', 'ozel-gul-seckisi'))
+            ->assertStatus(200)
+            ->assertSee($originalName);
+
+        // Admin tek tıkla show_in_header kapatınca üst gezinti şeridinden kalkmalı
+        $this->actingAs($admin)
+            ->patch(route('admin.categories.toggleField', [$category, 'show_in_header']))
+            ->assertRedirect();
+
+        $this->assertFalse($category->fresh()->show_in_header);
+
+        $updatedHomeHtml = $this->get(route('home'))
+            ->assertStatus(200)
+            ->getContent();
+
+        preg_match('/<nav\b[^>]*>.*?<\/nav>/s', $updatedHomeHtml, $navMatch);
+        $this->assertNotEmpty($navMatch[0] ?? '');
+        $this->assertStringNotContainsString(route('category.show', 'ozel-gul-seckisi'), $navMatch[0]);
     }
 }

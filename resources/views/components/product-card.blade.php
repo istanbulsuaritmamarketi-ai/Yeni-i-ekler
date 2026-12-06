@@ -11,20 +11,6 @@
 
 <div class="bg-white rounded-2xl overflow-hidden border border-slate-200/75 hover:border-rose-300/80 surface-soft surface-soft-hover flex flex-col group relative h-full">
 
-    <!-- Sol Üst Rozetler -->
-    <div class="absolute top-2.5 left-2.5 z-10 flex flex-col gap-1 items-start pointer-events-none">
-        @if($product->custom_badge)
-            <span class="bg-rose-600 text-white text-[9px] sm:text-[10px] font-black px-2.5 py-0.5 rounded-full shadow-xs uppercase tracking-wide">
-                {{ $product->custom_badge }}
-            </span>
-        @endif
-        @if($product->discount_percent)
-            <span class="bg-emerald-700 text-white text-[9px] sm:text-[10px] font-black px-2.5 py-0.5 rounded-full shadow-xs">
-                -%{{ $product->discount_percent }} İndirim
-            </span>
-        @endif
-    </div>
-
     <!-- Sağ Üst Favori (Kalp) Butonu -->
     <button type="button"
             @click.prevent="$store.favorites.toggle({{ $product->id }})"
