@@ -1,4 +1,4 @@
-<x-frontend-layout title="Hesabım & Kuponlarım - İstanbul Su Arıtma Marketi">
+<x-frontend-layout title="Hesabım & Kuponlarım — TazeBuketler.com">
     <div class="bg-gray-50/60 min-h-screen py-10">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
 
@@ -168,8 +168,8 @@
                                     <i class="fas fa-shopping-basket"></i>
                                 </div>
                                 <p class="text-xs font-bold text-gray-600">Henüz kayıtlı bir siparişiniz bulunmuyor.</p>
-                                <a href="{{ route('products.index') }}" class="inline-block text-xs text-blue-600 font-bold hover:underline">
-                                    Su arıtma cihazlarını inceleyin &rarr;
+                                <a href="{{ route('products.index') }}" class="inline-block text-xs text-rose-600 font-bold hover:underline">
+                                    Taze çiçek ve buket tasarımlarını inceleyin &rarr;
                                 </a>
                             </div>
                         @else
@@ -269,10 +269,10 @@
                         <div class="flex items-center gap-2 text-blue-950 font-black text-xs">
                             <i class="fas fa-headset text-blue-600 text-sm"></i> Yardıma mı İhtiyacınız Var?
                         </div>
-                        <p class="text-[11px] text-blue-800 leading-relaxed">
-                            Cihaz montajı, filtre değişimi veya kupon kullanımıyla ilgili sorularınız için müşteri hizmetlerimize 7/24 WhatsApp üzerinden ulaşabilirsiniz.
+                        <p class="text-[11px] text-slate-600 leading-relaxed">
+                            Sipariş durumunuz, teslimat fotoğrafı onayı veya indirim kuponu kullanımıyla ilgili sorularınız için müşteri hizmetlerimize WhatsApp üzerinden ulaşabilirsiniz.
                         </p>
-                        <a href="https://wa.me/905442502758?text=Merhaba,%20İstanbul%20Su%20Arıtma%20Marketi%20hesabımla%20ilgili%20destek%20almak%20istiyorum." 
+                        <a href="https://wa.me/{{ preg_replace('/\D+/', '', $siteSettings['whatsapp'] ?? '905013798236') }}?text={{ urlencode('Merhaba, TazeBuketler.com hesabım ve siparişimle ilgili destek almak istiyorum.') }}" 
                            target="_blank" 
                            class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black px-4 py-2 rounded-xl shadow-xs transition-colors">
                             <i class="fab fa-whatsapp"></i> WhatsApp Destek Hattı

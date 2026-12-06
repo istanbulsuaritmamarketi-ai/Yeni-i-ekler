@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Coupon;
-use App\Models\Product;
 use App\Models\Setting;
 use App\Services\ImageOptimizerService;
 use Illuminate\Http\Request;
@@ -15,11 +14,10 @@ class SettingController extends Controller
     public function index()
     {
         $settings = Setting::all()->pluck('value', 'key')->toArray();
-        $products = Product::where('is_active', true)->orderBy('name')->get();
         $categories = Category::where('is_active', true)->orderBy('name')->get();
         $coupons = Coupon::orderBy('code')->get();
 
-        return view('admin.settings.index', compact('settings', 'products', 'categories', 'coupons'));
+        return view('admin.settings.index', compact('settings', 'categories', 'coupons'));
     }
 
     public function store(Request $request)

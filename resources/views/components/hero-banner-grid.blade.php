@@ -27,7 +27,11 @@
                class="lg:col-span-7 relative rounded-2xl overflow-hidden min-h-[250px] sm:min-h-[360px] lg:h-[420px] group block border border-slate-200/70 surface-soft">
                 <img src="{{ $heroMainImg }}"
                      alt="{{ $b7->title ?? 'Haftanın Özel Çiçek Fırsatları' }}"
-                     class="w-full h-full object-cover object-right sm:object-center group-hover:scale-[1.03] transition-transform duration-500">
+                     width="900"
+                     height="420"
+                     fetchpriority="high"
+                     decoding="async"
+                     class="w-full h-full object-cover object-right sm:object-center">
 
                 <div class="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-950/50 to-transparent"></div>
 
@@ -38,9 +42,9 @@
                             {{ $b7->badge ?? 'FIRSAT KAMPANYASI' }}
                         </span>
 
-                        <h2 class="text-xl sm:text-3xl lg:text-4xl font-black text-white leading-tight tracking-tight mt-3">
+                        <h1 class="text-xl sm:text-3xl lg:text-4xl font-black text-white leading-tight tracking-tight mt-3">
                             {{ $b7->title ?? 'HAFTANIN ÖZEL ÇİÇEK FIRSATLARI' }}
-                        </h2>
+                        </h1>
 
                         <p class="text-xs sm:text-sm text-rose-100/95 font-medium mt-2 leading-relaxed line-clamp-2">
                             {{ $b7->subtitle ?? 'Seçili Stüdyo Buketlerde İndirim & Aynı Gün Ücretsiz Kurye' }}
@@ -64,7 +68,10 @@
                    class="relative rounded-2xl overflow-hidden h-[175px] sm:h-[195px] lg:h-[202px] group block border border-slate-200/70 surface-soft">
                     <img src="{{ $heroSide1Img }}"
                          alt="{{ $b1->title ?? 'VIP Gül Buketleri' }}"
-                         class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500">
+                         width="540"
+                         height="202"
+                         decoding="async"
+                         class="w-full h-full object-cover object-center">
 
                     <div class="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-950/45 to-transparent"></div>
 
@@ -73,9 +80,9 @@
                             <span class="inline-block px-2.5 py-0.5 bg-amber-400 text-slate-950 text-[10px] font-black uppercase rounded-full">
                                 {{ $b1->badge ?? 'AYNI GÜN TESLİM' }}
                             </span>
-                            <h3 class="text-base sm:text-xl font-black text-white leading-tight mt-2">
+                            <h2 class="text-base sm:text-xl font-black text-white leading-tight mt-2">
                                 {{ $b1->title ?? 'VIP Gül Buketleri' }}
-                            </h3>
+                            </h2>
                             <p class="text-[11px] sm:text-xs text-slate-200 mt-1 line-clamp-2">
                                 {{ $b1->subtitle ?? "35'li Siyah Gold & İthal Güller" }}
                             </p>
@@ -93,7 +100,10 @@
                    class="relative rounded-2xl overflow-hidden h-[175px] sm:h-[195px] lg:h-[202px] group block border border-slate-200/70 surface-soft">
                     <img src="{{ $heroSide2Img }}"
                          alt="{{ $b2->title ?? 'Kalp Vazoda Güller' }}"
-                         class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500">
+                         width="540"
+                         height="202"
+                         decoding="async"
+                         class="w-full h-full object-cover object-center">
 
                     <div class="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-950/45 to-transparent"></div>
 
@@ -102,9 +112,9 @@
                             <span class="inline-block px-2.5 py-0.5 bg-emerald-600 text-white text-[10px] font-black uppercase rounded-full">
                                 {{ $b2->badge ?? 'KALP VAZO' }}
                             </span>
-                            <h3 class="text-base sm:text-xl font-black text-white leading-tight mt-2">
+                            <h2 class="text-base sm:text-xl font-black text-white leading-tight mt-2">
                                 {{ $b2->title ?? 'Kalp Vazoda Güller' }}
-                            </h3>
+                            </h2>
                             <p class="text-[11px] sm:text-xs text-slate-200 mt-1 line-clamp-2">
                                 {{ $b2->subtitle ?? "11'li Pembe & Beyaz Gül Serisi" }}
                             </p>
@@ -127,12 +137,13 @@
             <a href="{{ $b3->link_url ?? route('category.show', 'orkideler') }}"
                class="relative rounded-2xl overflow-hidden h-[135px] sm:h-[160px] group block border border-slate-200/70 surface-soft surface-soft-hover">
                 <img src="{{ $col1Img }}" alt="{{ $b3->title ?? 'Asil Orkideler' }}"
-                     class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500">
+                     width="440" height="160" loading="lazy" decoding="async"
+                     class="w-full h-full object-cover object-center">
                 <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/35 to-transparent"></div>
                 <div class="absolute inset-x-0 bottom-0 p-4 flex items-end justify-between gap-2">
                     <div>
                         <span class="text-[10px] font-black uppercase text-emerald-300 tracking-wider block">{{ $b3->badge ?? 'ÇOK SATAN' }}</span>
-                        <h3 class="text-base sm:text-lg font-black text-white leading-tight">{{ $b3->title ?? 'Asil Orkideler' }}</h3>
+                        <h2 class="text-base sm:text-lg font-black text-white leading-tight">{{ $b3->title ?? 'Asil Orkideler' }}</h2>
                     </div>
                     <span class="w-8 h-8 rounded-full bg-white/90 text-slate-900 group-hover:bg-rose-600 group-hover:text-white flex items-center justify-center text-xs transition shrink-0">
                         <i class="fas fa-arrow-right"></i>
@@ -144,12 +155,13 @@
             <a href="{{ $b4->link_url ?? route('category.show', 'papatya-ve-mevsim-buketleri') }}"
                class="relative rounded-2xl overflow-hidden h-[135px] sm:h-[160px] group block border border-slate-200/70 surface-soft surface-soft-hover">
                 <img src="{{ $col2Img }}" alt="{{ $b4->title ?? 'Kır & Mevsim Buketleri' }}"
-                     class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500">
+                     width="440" height="160" loading="lazy" decoding="async"
+                     class="w-full h-full object-cover object-center">
                 <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/35 to-transparent"></div>
                 <div class="absolute inset-x-0 bottom-0 p-4 flex items-end justify-between gap-2">
                     <div>
                         <span class="text-[10px] font-black uppercase text-amber-300 tracking-wider block">{{ $b4->badge ?? 'TAPTAZE' }}</span>
-                        <h3 class="text-base sm:text-lg font-black text-white leading-tight">{{ $b4->title ?? 'Kır & Krizantem' }}</h3>
+                        <h2 class="text-base sm:text-lg font-black text-white leading-tight">{{ $b4->title ?? 'Kır & Krizantem' }}</h2>
                     </div>
                     <span class="w-8 h-8 rounded-full bg-white/90 text-slate-900 group-hover:bg-rose-600 group-hover:text-white flex items-center justify-center text-xs transition shrink-0">
                         <i class="fas fa-arrow-right"></i>
@@ -161,12 +173,13 @@
             <a href="{{ $b5->link_url ?? route('category.show', 'vazoda-ve-kutuda-cicekler') }}"
                class="relative rounded-2xl overflow-hidden h-[135px] sm:h-[160px] group block border border-slate-200/70 surface-soft surface-soft-hover">
                 <img src="{{ $col3Img }}" alt="{{ $b5->title ?? 'Vazoda Tasarımlar' }}"
-                     class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500">
+                     width="440" height="160" loading="lazy" decoding="async"
+                     class="w-full h-full object-cover object-center">
                 <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/35 to-transparent"></div>
                 <div class="absolute inset-x-0 bottom-0 p-4 flex items-end justify-between gap-2">
                     <div>
                         <span class="text-[10px] font-black uppercase text-rose-300 tracking-wider block">{{ $b5->badge ?? 'ÖZEL SERİ' }}</span>
-                        <h3 class="text-base sm:text-lg font-black text-white leading-tight">{{ $b5->title ?? 'Vazoda & Kutuda' }}</h3>
+                        <h2 class="text-base sm:text-lg font-black text-white leading-tight">{{ $b5->title ?? 'Vazoda & Kutuda' }}</h2>
                     </div>
                     <span class="w-8 h-8 rounded-full bg-white/90 text-slate-900 group-hover:bg-rose-600 group-hover:text-white flex items-center justify-center text-xs transition shrink-0">
                         <i class="fas fa-arrow-right"></i>

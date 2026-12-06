@@ -84,19 +84,32 @@
             aiImageLoading: false,
             coverLoading: false,
             galleryLoadingId: null,
-            coverSrc: '{{ $product->image_path ? asset('storage/' . $product->image_path) : '' }}',
+            coverSrc: '{{ $product->image_path ? addcslashes((string) $product->image_url, "\\'") : '' }}',
             galleryCount: {{ $product->images->count() }},
             manualCoverPreview: '',
             manualCoverName: '',
             manualCoverSize: '',
             manualGalleryFiles: [],
+            coverOptimizing: false,
+            galleryOptimizing: false,
             hasGift: {{ old('has_gift', $product->has_gift ?? true) ? 'true' : 'false' }},
-            handleManualCover(event) {
-                const file = event.target.files[0];
-                if (file) {
-                    this.manualCoverPreview = URL.createObjectURL(file);
-                    this.manualCoverName = file.name;
-                    this.manualCoverSize = (file.size / (1024 * 1024)).toFixed(2) + ' MB';
+            async handleManualCover(event) {
+                const input = event.target;
+                const file = input.files && input.files[0];
+                if (!file) return;
+                this.manualCoverPreview = URL.createObjectURL(file);
+                this.manualCoverName = file.name;
+                this.manualCoverSize = (file.size / (1024 * 1024)).toFixed(2) + ' MB (Hazırlanıyor...)';
+                this.coverOptimizing = true;
+                try {
+                    const entries = await window.preparePhoneImagesForUpload(input);
+                    if (entries.length > 0) {
+                        this.manualCoverPreview = entries[0].url;
+                        this.manualCoverName = entries[0].name;
+                        this.manualCoverSize = entries[0].size;
+                    }
+                } finally {
+                    this.coverOptimizing = false;
                 }
             },
             clearManualCover() {
@@ -106,17 +119,16 @@
                 const input = document.getElementById('image');
                 if (input) input.value = '';
             },
-            handleManualGallery(event) {
-                const files = event.target.files;
+            async handleManualGallery(event) {
+                const input = event.target;
+                const files = input.files;
                 this.manualGalleryFiles = [];
-                if (files && files.length > 0) {
-                    Array.from(files).forEach(file => {
-                        this.manualGalleryFiles.push({
-                            name: file.name,
-                            size: (file.size / (1024 * 1024)).toFixed(2) + ' MB',
-                            url: URL.createObjectURL(file)
-                        });
-                    });
+                if (!files || files.length === 0) return;
+                this.galleryOptimizing = true;
+                try {
+                    this.manualGalleryFiles = await window.preparePhoneImagesForUpload(input);
+                } finally {
+                    this.galleryOptimizing = false;
                 }
             },
             clearManualGallery() {
@@ -179,11 +191,11 @@
                 .then(data => {
                     if (data.success) {
                         if (data.new_cover_url) {
-                            this.coverSrc = data.new_cover_url + '?v=' + Date.now();
+                            this.coverSrc = data.new_cover_url + (data.new_cover_url.includes('?') ? '&t=' : '?v=') + Date.now();
                         }
                         if (data.swapped_gallery_url) {
                             const imgEl = document.getElementById('gallery-img-' + imageId);
-                            if (imgEl) imgEl.src = data.swapped_gallery_url + '?v=' + Date.now();
+                            if (imgEl) imgEl.src = data.swapped_gallery_url + (data.swapped_gallery_url.includes('?') ? '&t=' : '?v=') + Date.now();
                         } else {
                             const card = document.getElementById('gallery-card-' + imageId);
                             if (card) card.remove();
@@ -561,40 +573,6 @@
                         </div>
                     </div>
 
-                    <!--  UYUMLU MARKALAR & ALT MODELLER (ÇOKLU SEÇİM) -->
-                    <div class="border border-gray-200 rounded-2xl p-4 bg-gray-50/60">
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-2.5">
-                            <label class="block text-gray-800 text-xs font-black flex items-center gap-1.5">
-                                <i class="fas fa-tags text-purple-600"></i> Uyumlu Markalar &amp; Alt Modeller (Çoklu Seçim Yapabilirsiniz)
-                            </label>
-                            <span class="text-[10px] text-gray-500">Bu ürün hangi markalarla/modellerle uyumluysa işaretleyin (Örn: İhlas, Aura Cebilon, LG...)</span>
-                        </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 max-h-56 overflow-y-auto p-2 bg-white rounded-xl border border-gray-200">
-                            @foreach($brands as $parentBrand)
-                                <div class="p-2.5 rounded-xl border border-gray-100 bg-gray-50/70 hover:bg-purple-50/30 transition-colors">
-                                    <label class="inline-flex items-center gap-2 cursor-pointer font-black text-xs text-gray-900">
-                                        <input type="checkbox" name="brand_ids[]" value="{{ $parentBrand->id }}" 
-                                               {{ in_array($parentBrand->id, old('brand_ids', $selectedBrandIds ?? [])) ? 'checked' : '' }}
-                                               class="rounded border-gray-300 text-purple-600 focus:ring-purple-500">
-                                        <span>{{ $parentBrand->name }}</span>
-                                    </label>
-                                    @if($parentBrand->children->count() > 0)
-                                        <div class="pl-5 pt-1.5 space-y-1 border-l-2 border-purple-200 ml-2 mt-1">
-                                            @foreach($parentBrand->children as $childBrand)
-                                                <label class="flex items-center gap-1.5 cursor-pointer text-[11px] font-bold text-gray-700 hover:text-purple-700">
-                                                    <input type="checkbox" name="brand_ids[]" value="{{ $childBrand->id }}" 
-                                                           {{ in_array($childBrand->id, old('brand_ids', $selectedBrandIds ?? [])) ? 'checked' : '' }}
-                                                           class="rounded border-gray-300 text-purple-600 focus:ring-purple-500 w-3.5 h-3.5">
-                                                    <span>↳ {{ $childBrand->name }}</span>
-                                                </label>
-                                            @endforeach
-                                        </div>
-                                    @endif
-                                </div>
-                            @endforeach
-                        </div>
-                    </div>
-
                     <!-- Fiyat ve İndirim Alanları (3'lü Grid) -->
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                         <div>
@@ -645,7 +623,7 @@
                             </div>
                             <div class="flex flex-col sm:flex-row items-center gap-2">
                                 <input type="text" x-model="aiImagePrompt" 
-                                       placeholder="Örn: {{ $product->name }} modern mutfak tezgahında paslanmaz musluklu, stüdyo ışığı..."
+                                       placeholder="Örn: {{ $product->name }} saf beyaz stüdyo fonunda doğal gün ışığıyla çekilmiş buket fotoğrafı..."
                                        class="w-full text-xs py-2 px-3 border border-purple-200 rounded-xl bg-white focus:ring-purple-500 focus:border-purple-500">
                                 <button type="button" @click="generateAndAttachAiImage()" :disabled="aiImageLoading"
                                         class="w-full sm:w-auto px-4 py-2 bg-purple-600 hover:bg-purple-700 disabled:bg-purple-400 text-white text-xs font-black rounded-xl shadow-xs transition-all flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer">
@@ -752,7 +730,7 @@
                                     @foreach($product->images as $img)
                                         <div id="gallery-card-{{ $img->id }}" class="relative group bg-white border border-gray-200 hover:border-blue-400 rounded-2xl p-2 shadow-2xs flex flex-col items-center justify-between transition-all">
                                             <div class="w-full h-24 flex items-center justify-center overflow-hidden">
-                                                <img id="gallery-img-{{ $img->id }}" src="{{ asset('storage/' . $img->image_path) }}" class="max-h-full max-w-full object-contain">
+                                                <img id="gallery-img-{{ $img->id }}" src="{{ $img->image_url ?? '' }}" class="max-h-full max-w-full object-contain">
                                             </div>
                                             <div class="w-full flex flex-col gap-1 mt-2 pt-2 border-t border-gray-100">
                                                 <!-- AI ile Düzenle Butonu -->
@@ -994,8 +972,10 @@
                     <!-- Kaydet Butonları -->
                     <div class="flex items-center justify-end gap-3 border-t border-gray-100 pt-6">
                         <a class="px-5 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-2xl transition-colors" href="{{ route('admin.products.index') }}">İptal</a>
-                        <button class="bg-blue-600 hover:bg-blue-700 text-white font-black py-3 px-8 rounded-2xl shadow-lg transition-all transform active:scale-95 text-xs flex items-center gap-2" type="submit">
-                            <i class="fas fa-save"></i> Değişiklikleri Güncelle
+                        <button :disabled="coverOptimizing || galleryOptimizing" class="bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-black py-3 px-8 rounded-2xl shadow-lg transition-all transform active:scale-95 text-xs flex items-center gap-2" type="submit">
+                            <i class="fas fa-spinner fa-spin" x-show="coverOptimizing || galleryOptimizing" x-cloak></i>
+                            <i class="fas fa-save" x-show="!coverOptimizing && !galleryOptimizing"></i>
+                            <span x-text="(coverOptimizing || galleryOptimizing) ? 'Görsel Optimize Ediliyor...' : 'Değişiklikleri Güncelle'"></span>
                         </button>
                     </div>
                 </form>
@@ -1201,6 +1181,8 @@
             </div>
         </div>
     </div>
+
+    @include('admin.products._phone-image-helper')
 
     <!-- Quill.js Başlatma Scripti -->
     <script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>

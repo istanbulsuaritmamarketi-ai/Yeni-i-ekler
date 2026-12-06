@@ -1,4 +1,4 @@
-<x-frontend-layout title="Alışveriş Sepeti — Tazecicekler.com">
+<x-frontend-layout title="Alışveriş Sepeti — TazeBuketler.com">
     <div class="bg-slate-50 py-10 min-h-screen">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             
@@ -72,7 +72,7 @@
                         <div class="bg-white rounded-3xl shadow-xs border border-rose-100 overflow-hidden divide-y divide-slate-100">
                             @foreach($cart as $id => $item)
                                 @php
-                                    $itemImg = !empty($item['image']) ? (file_exists(public_path('images/' . $item['image'])) ? asset('images/' . $item['image']) : asset('storage/' . $item['image'])) : asset('images/products/6.png');
+                                    $itemImg = \App\Support\MediaUrl::resolve($item['image'] ?? null, 'images/placeholder-flower.svg?v=2');
                                 @endphp
                                 <div class="p-4 sm:p-6 flex flex-col sm:flex-row items-center gap-4 sm:gap-6 justify-between">
                                     <div class="flex items-center gap-4 w-full sm:w-auto">

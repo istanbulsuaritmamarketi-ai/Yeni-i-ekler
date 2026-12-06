@@ -95,9 +95,9 @@
                             <label class="block text-xs font-bold text-gray-700 mb-1.5">
                                 Hediye Fotoğrafı (Opsiyonel)
                             </label>
-                            @if($gift->image_path)
+                            @if($gift->image_url)
                                 <div class="mb-2 p-2 bg-purple-50/50 rounded-2xl border border-purple-100 inline-flex items-center gap-3">
-                                    <img src="{{ asset('storage/' . $gift->image_path) }}" alt="{{ $gift->name }}" class="w-12 h-12 object-contain rounded-xl bg-white border">
+                                    <img src="{{ $gift->image_url }}" alt="{{ $gift->name }}" class="w-12 h-12 object-contain rounded-xl bg-white border">
                                     <div>
                                         <div class="text-[11px] font-bold text-purple-900">Mevcut Görsel</div>
                                         <div class="text-[10px] text-gray-500">Değiştirmek için yeni dosya seçin</div>

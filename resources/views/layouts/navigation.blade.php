@@ -1,14 +1,19 @@
 <!-- Sidebar -->
-<aside :class="{'translate-x-0': open, '-translate-x-full': !open}" class="bg-[#0a2217] text-white w-64 space-y-4 py-5 px-3 absolute inset-y-0 left-0 transform lg:relative lg:translate-x-0 transition duration-200 ease-in-out z-20 flex flex-col border-r border-[#16422f]">
-    <!-- Logo -->
+<aside :class="{'translate-x-0 pointer-events-auto': open, '-translate-x-full pointer-events-none lg:pointer-events-auto': !open}" class="bg-[#0a2217] text-white w-72 sm:w-64 space-y-4 py-5 px-3 fixed inset-y-0 left-0 transform lg:relative lg:translate-x-0 transition duration-200 ease-in-out z-50 flex flex-col border-r border-[#16422f] shadow-2xl lg:shadow-none">
+    <!-- Logo & Mobile Close -->
     <div class="px-2 mb-1">
-        <a href="{{ route('dashboard') }}" class="text-white flex flex-col items-start gap-1.5 group">
-            <img src="/images/logo-light.png?v={{ @filemtime(public_path('images/logo-light.png')) ?: 5 }}" alt="TazeBuketler.com Logo" class="h-8 w-auto object-contain group-hover:scale-[1.02] transition-transform">
-            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider bg-emerald-950/90 text-emerald-300 border border-emerald-800/80">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                Atölye Komuta Paneli
-            </span>
-        </a>
+        <div class="flex items-start justify-between gap-2">
+            <a href="{{ route('dashboard') }}" class="text-white flex flex-col items-start gap-1.5 group">
+                <img src="/images/logo-light.png?v={{ @filemtime(public_path('images/logo-light.png')) ?: 5 }}" alt="TazeBuketler.com Logo" class="h-8 w-auto object-contain group-hover:scale-[1.02] transition-transform">
+                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider bg-emerald-950/90 text-emerald-300 border border-emerald-800/80">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                    Atölye Komuta Paneli
+                </span>
+            </a>
+            <button type="button" @click="open = false" aria-label="Menüyü Kapat" class="lg:hidden w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center shrink-0 cursor-pointer transition">
+                <i class="fas fa-times text-sm"></i>
+            </button>
+        </div>
 
         <!-- Canlı Mağazayı Aç Butonu (Deste Çiçekçilik Tarzı) -->
         <a href="{{ route('home') }}" target="_blank" class="mt-3 w-full h-8 px-3 rounded-lg bg-white/10 hover:bg-white/15 text-[11px] font-semibold text-white/90 hover:text-white flex items-center justify-between transition border border-white/10">
@@ -83,6 +88,10 @@
         <div class="px-3 py-1.5 mt-3 text-[10px] font-bold text-emerald-300/60 uppercase tracking-wider">
             Pazarlama &amp; Sosyal Kanıt
         </div>
+
+        <x-sidebar-link :href="route('admin.marketing.flashDeal')" :active="request()->routeIs('admin.marketing.flashDeal')" icon="fas fa-bolt">
+            Taze İndirim Kutusu
+        </x-sidebar-link>
 
         <x-sidebar-link :href="route('admin.reviews.index')" :active="request()->routeIs('admin.reviews.*')" icon="fas fa-comments">
             Müşteri &amp; Google Yorumları

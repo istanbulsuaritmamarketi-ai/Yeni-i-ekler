@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\MediaUrl;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -14,6 +15,11 @@ class ProductImage extends Model
         'image_path',
         'sort_order',
     ];
+
+    public function getImageUrlAttribute(): ?string
+    {
+        return MediaUrl::resolve($this->image_path);
+    }
 
     public function product()
     {

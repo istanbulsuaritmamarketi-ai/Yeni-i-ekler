@@ -272,5 +272,7 @@ class TazeBuketlerStudioSeeder extends Seeder
                 'order' => $idx + 1,
             ]);
         }
+
+        $this->call(UncleCatalogExpansionSeeder::class);
     }
 }

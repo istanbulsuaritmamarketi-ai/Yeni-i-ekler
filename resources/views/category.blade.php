@@ -1,6 +1,13 @@
+@php
+    $catTitle = (mb_strlen($category->name) > 22 ? $category->name . ' Fiyatları' : $category->name . ' Modelleri') . ' — TazeBuketler.com';
+    $rawCatDesc = trim(preg_replace('/\s+/', ' ', strip_tags((string) $category->description)));
+    $catDesc = mb_strlen($rawCatDesc) >= 120
+        ? Str::limit($rawCatDesc, 158, '')
+        : Str::limit($category->name . ' kategorisindeki en taze butik buketler, gül aranjmanları ve özel tasarım çiçekler. Aynı gün teslimat ve fotoğraflı onayla sipariş verin.', 158, '');
+@endphp
 <x-frontend-layout
-    :title="$category->name . ' Modelleri &amp; Fiyatları — TazeBuketler.com'"
-    :description="$category->description ?: ($category->name . ' kategorisindeki en taze çiçek aranjmanları, butik buketler ve hediye setleri. Aynı gün hızlı teslimat ve fotoğraflı onay garantisiyle.')">
+    :title="$catTitle"
+    :description="$catDesc">
 
     <div class="bg-slate-50 min-h-screen py-6 sm:py-10">
         <div class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 space-y-6">
@@ -41,7 +48,7 @@
                         @foreach($otherCategories as $oc)
                             <a href="{{ route('category.show', $oc->slug) }}"
                                class="flex items-center gap-3 p-3 border border-slate-200 hover:border-rose-400 rounded-sm transition group bg-slate-50/50 hover:bg-white">
-                                <img src="{{ $oc->image_url }}" alt="{{ $oc->name }}" class="w-11 h-11 object-contain bg-white rounded-sm border border-slate-100 shrink-0">
+                                <img src="{{ $oc->image_url }}" alt="{{ $oc->name }}" width="44" height="44" loading="lazy" decoding="async" class="w-11 h-11 object-contain bg-white rounded-sm border border-slate-100 shrink-0">
                                 <span class="text-xs font-extrabold text-slate-800 group-hover:text-rose-600 line-clamp-2">{{ $oc->name }}</span>
                             </a>
                         @endforeach

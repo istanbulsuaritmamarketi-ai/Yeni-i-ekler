@@ -388,18 +388,52 @@ class BouquetItemController extends Controller
     }
 
     // ==========================================
-    // ⚙️ 5. GENEL ATÖLYE AYARLARI
+    // ⚡ 5. HIZLI FİYAT GÜNCELLEME & GENEL AYARLAR
     // ==========================================
+
+    public function updateQuickPrice(Request $request, string $type, int $id)
+    {
+        $modelMap = [
+            'stems' => BouquetStem::class,
+            'sizes' => BouquetSize::class,
+            'packages' => BouquetPackage::class,
+            'ribbons' => BouquetRibbon::class,
+        ];
+
+        abort_unless(isset($modelMap[$type]), 404);
+
+        $validated = $request->validate([
+            'price' => 'required|numeric|min:0',
+        ]);
+
+        $item = $modelMap[$type]::findOrFail($id);
+        $item->update(['price' => $validated['price']]);
+
+        return redirect()->route('admin.bouquet-items.index', ['tab' => $type])
+            ->with('success', "'{$item->name}' fiyatı ₺" . number_format((float) $item->price, 2, ',', '.') . ' olarak güncellendi.');
+    }
 
     public function saveSettings(Request $request)
     {
-        $minStems = max(1, (int) $request->input('custom_bouquet_min_stems', 7));
-        $enabled = $request->boolean('custom_bouquet_enabled') ? '1' : '0';
+        $validated = $request->validate([
+            'custom_bouquet_min_stems' => 'required|integer|min:1|max:101',
+        ]);
 
-        Setting::updateOrCreate(['key' => 'custom_bouquet_min_stems'], ['value' => $minStems]);
-        Setting::updateOrCreate(['key' => 'custom_bouquet_enabled'], ['value' => $enabled]);
+        Setting::updateOrCreate(
+            ['key' => 'custom_bouquet_min_stems'],
+            ['value' => (string) $validated['custom_bouquet_min_stems']]
+        );
 
-        return redirect()->route('admin.bouquet-items.index', ['tab' => 'settings'])
-            ->with('success', '⚙️ Buket atölyesi kuralları güncellendi.');
+        if ($request->has('custom_bouquet_enabled')) {
+            $enabled = $request->boolean('custom_bouquet_enabled') ? '1' : '0';
+            Setting::updateOrCreate(['key' => 'custom_bouquet_enabled'], ['value' => $enabled]);
+        }
+
+        $redirectTab = in_array($request->input('redirect_tab'), ['stems', 'sizes', 'packages', 'ribbons'], true)
+            ? $request->input('redirect_tab')
+            : 'stems';
+
+        return redirect()->route('admin.bouquet-items.index', ['tab' => $redirectTab])
+            ->with('success', "Buket tasarımı kuralları güncellendi (Min. {$validated['custom_bouquet_min_stems']} dal).");
     }
 }

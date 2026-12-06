@@ -99,7 +99,7 @@
                                             <img src="{{ asset('favicon.svg') }}" alt="Favicon" class="w-full h-full object-contain">
                                         @endif
                                     </div>
-                                    <span class="text-xs font-bold text-slate-700 truncate max-w-[200px]">İstanbul Su Arıtma Marketi</span>
+                                    <span class="text-xs font-bold text-slate-700 truncate max-w-[200px]">{{ $settings['site_title'] ?? ($settings['site_name'] ?? config('app.name', 'TazeBuketler.com')) }}</span>
                                     <span class="text-[10px] text-slate-400 font-medium ml-1">×</span>
                                 </div>
 
@@ -211,7 +211,7 @@
                                     </option>
                                 @endforeach
                             </select>
-                            <p class="text-[10px] text-gray-400 mt-1">Örn: Su Arıtma Cihazları</p>
+                            <p class="text-[10px] text-gray-400 mt-1">Örn: Gül Buketleri</p>
                         </div>
 
                         <!-- 2. Kategori -->
@@ -227,7 +227,7 @@
                                     </option>
                                 @endforeach
                             </select>
-                            <p class="text-[10px] text-gray-400 mt-1">Örn: Orijinal Filtreler</p>
+                            <p class="text-[10px] text-gray-400 mt-1">Örn: Orkideler</p>
                         </div>
 
                         <!-- 3. Kutu (Sabit Yönlendirme) -->
@@ -246,126 +246,6 @@
                     </div>
                 </div>
 
-                <!-- 4. ANA SAYFA 4 FIRSAT ÜRÜNÜ VİTRİNİ -->
-                <div class="bg-white p-6 sm:p-8 rounded-3xl border border-gray-200/80 shadow-sm space-y-4 mt-6">
-                    <div class="border-b border-gray-100 pb-3 flex items-center justify-between">
-                        <div>
-                            <h3 class="text-base font-black text-gray-900 flex items-center gap-2">
-                                <i class="fas fa-fire text-blue-600"></i> Ana Sayfa 4 Fırsat Ürünü Vitrini
-                            </h3>
-                            <p class="text-xs text-gray-400 mt-0.5">Ana sayfanın en tepesinde, büyük buton-kartlar şeklinde öne çıkarılacak 4 temel fiyat/performans ürününü seçin.</p>
-                        </div>
-                        <span class="bg-blue-50 text-blue-600 text-[11px] font-black px-3 py-1 rounded-full border border-blue-100">En Üst Bölüm
-                        </span>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-                        <!-- 1. Fırsat Ürünü -->
-                        <div class="p-4 bg-slate-50/80 rounded-2xl border border-slate-200/70">
-                            <label class="block text-xs font-black text-gray-800 mb-1 flex items-center gap-1.5">
-                                <span class="w-5 h-5 bg-blue-600 text-white rounded-full flex items-center justify-center text-[10px] font-black">1</span>1. Fırsat Ürünü
-                            </label>
-                            <select name="top_deal_1" class="shadow-sm border border-gray-300 rounded-xl w-full py-2 px-3 text-gray-900 text-xs font-semibold focus:ring-blue-500 focus:border-blue-500">
-                                <option value="">-- Varsayılan (Otomatik Seç) --</option>
-                                @foreach($products as $p)
-                                    <option value="{{ $p->id }}" {{ ($settings['top_deal_1'] ?? '') == $p->id ? 'selected' : '' }}>
-                                        {{ $p->name }} ({{ number_format($p->campaign_price ?: $p->price, 0, ',', '.') }} ₺)
-                                    </option>
-                                @endforeach
-                            </select>
-                        </div>
-
-                        <!-- 2. Fırsat Ürünü -->
-                        <div class="p-4 bg-slate-50/80 rounded-2xl border border-slate-200/70">
-                            <label class="block text-xs font-black text-gray-800 mb-1 flex items-center gap-1.5">
-                                <span class="w-5 h-5 bg-blue-600 text-white rounded-full flex items-center justify-center text-[10px] font-black">2</span>2. Fırsat Ürünü
-                            </label>
-                            <select name="top_deal_2" class="shadow-sm border border-gray-300 rounded-xl w-full py-2 px-3 text-gray-900 text-xs font-semibold focus:ring-blue-500 focus:border-blue-500">
-                                <option value="">-- Varsayılan (Otomatik Seç) --</option>
-                                @foreach($products as $p)
-                                    <option value="{{ $p->id }}" {{ ($settings['top_deal_2'] ?? '') == $p->id ? 'selected' : '' }}>
-                                        {{ $p->name }} ({{ number_format($p->campaign_price ?: $p->price, 0, ',', '.') }} ₺)
-                                    </option>
-                                @endforeach
-                            </select>
-                        </div>
-
-                        <!-- 3. Fırsat Ürünü -->
-                        <div class="p-4 bg-slate-50/80 rounded-2xl border border-slate-200/70">
-                            <label class="block text-xs font-black text-gray-800 mb-1 flex items-center gap-1.5">
-                                <span class="w-5 h-5 bg-blue-600 text-white rounded-full flex items-center justify-center text-[10px] font-black">3</span>3. Fırsat Ürünü
-                            </label>
-                            <select name="top_deal_3" class="shadow-sm border border-gray-300 rounded-xl w-full py-2 px-3 text-gray-900 text-xs font-semibold focus:ring-blue-500 focus:border-blue-500">
-                                <option value="">-- Varsayılan (Otomatik Seç) --</option>
-                                @foreach($products as $p)
-                                    <option value="{{ $p->id }}" {{ ($settings['top_deal_3'] ?? '') == $p->id ? 'selected' : '' }}>
-                                        {{ $p->name }} ({{ number_format($p->campaign_price ?: $p->price, 0, ',', '.') }} ₺)
-                                    </option>
-                                @endforeach
-                            </select>
-                        </div>
-
-                        <!-- 4. Fırsat Ürünü -->
-                        <div class="p-4 bg-slate-50/80 rounded-2xl border border-slate-200/70">
-                            <label class="block text-xs font-black text-gray-800 mb-1 flex items-center gap-1.5">
-                                <span class="w-5 h-5 bg-blue-600 text-white rounded-full flex items-center justify-center text-[10px] font-black">4</span>4. Fırsat Ürünü
-                            </label>
-                            <select name="top_deal_4" class="shadow-sm border border-gray-300 rounded-xl w-full py-2 px-3 text-gray-900 text-xs font-semibold focus:ring-blue-500 focus:border-blue-500">
-                                <option value="">-- Varsayılan (Otomatik Seç) --</option>
-                                @foreach($products as $p)
-                                    <option value="{{ $p->id }}" {{ ($settings['top_deal_4'] ?? '') == $p->id ? 'selected' : '' }}>
-                                        {{ $p->name }} ({{ number_format($p->campaign_price ?: $p->price, 0, ',', '.') }} ₺)
-                                    </option>
-                                @endforeach
-                            </select>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 5. HIZLI YÖNLENDİRME TUŞLARI (HESAPLAYICI, SİHİRBAZ, FİLTRE BULUCU, SERVİS) -->
-                <div class="bg-white p-6 sm:p-8 rounded-3xl border border-gray-200/80 shadow-sm space-y-4 mt-6">
-                    <div class="border-b border-gray-100 pb-3">
-                        <h3 class="text-base font-black text-gray-900 flex items-center gap-2">
-                            <i class="fas fa-magic text-blue-600"></i> Hızlı Yönlendirme Tuşları (Arama Altı Butonları)
-                        </h3>
-                        <p class="text-xs text-gray-400 mt-0.5">Arama çubuğunun altında ve vitrinde yer alan 4 eylem tuşunun başlıklarını buradan güncelleyebilirsiniz.</p>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">1. Tuş Başlığı</label>
-                            <input class="shadow-sm border border-gray-300 rounded-xl w-full py-2.5 px-3.5 text-gray-900 text-xs font-bold focus:ring-blue-500 focus:border-blue-500" 
-                                   name="quick_btn_calc_title" type="text" 
-                                   value="{{ $settings['quick_btn_calc_title'] ?? 'Siparişimi Takip Et' }}" 
-                                   placeholder="Siparişimi Takip Et">
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">2. Tuş Başlığı</label>
-                            <input class="shadow-sm border border-gray-300 rounded-xl w-full py-2.5 px-3.5 text-gray-900 text-xs font-bold focus:ring-blue-500 focus:border-blue-500" 
-                                   name="quick_btn_wizard_title" type="text" 
-                                   value="{{ $settings['quick_btn_wizard_title'] ?? 'Özel Gün Çiçekleri' }}" 
-                                   placeholder="Özel Gün Çiçekleri">
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">3. Tuş Başlığı</label>
-                            <input class="shadow-sm border border-gray-300 rounded-xl w-full py-2.5 px-3.5 text-gray-900 text-xs font-bold focus:ring-blue-500 focus:border-blue-500" 
-                                   name="quick_btn_brand_title" type="text" 
-                                   value="{{ $settings['quick_btn_brand_title'] ?? 'İlçe & Bölge Seçin' }}" 
-                                   placeholder="İlçe & Bölge Seçin">
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">4. Tuş Başlığı</label>
-                            <input class="shadow-sm border border-gray-300 rounded-xl w-full py-2.5 px-3.5 text-gray-900 text-xs font-bold focus:ring-blue-500 focus:border-blue-500" 
-                                   name="quick_btn_service_title" type="text" 
-                                   value="{{ $settings['quick_btn_service_title'] ?? 'Aynı Gün Teslimat Saatleri' }}" 
-                                   placeholder="Aynı Gün Teslimat Saatleri">
-                        </div>
-                    </div>
-                </div>
-
                 <!-- 6. YAPAY ZEKA (AI) VE AKILLI ÜRÜN ÖZELLEŞTİRME AYARLARI -->
                 <div class="bg-gradient-to-br from-purple-50/70 via-indigo-50/50 to-white p-6 sm:p-8 rounded-3xl border border-purple-200/80 shadow-sm space-y-5 mt-6">
                     <div class="border-b border-purple-200/60 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -375,7 +255,7 @@
                                     <i class="fas fa-robot"></i>
                                 </span>Yapay Zeka (AI) ve Otomatik Ürün Özelleştirme
                             </h3>
-                            <p class="text-xs text-purple-800/80 mt-1">Çektiğiniz veya eklediğiniz ürünlerin başlıklarını, açıklamalarını ve SEO metinlerini tek tıkla <strong>İstanbul Su Arıtma Marketi</strong> kurumsal diline ve satış hedeflerinize göre uyarlar.
+                            <p class="text-xs text-purple-800/80 mt-1">Çektiğiniz veya eklediğiniz ürünlerin başlıklarını, açıklamalarını ve SEO metinlerini tek tıkla <strong>{{ $settings['site_name'] ?? config('app.name', 'TazeBuketler.com') }}</strong> kurumsal diline ve satış hedeflerinize göre uyarlar.
                             </p>
                         </div>
                         <a href="https://aistudio.google.com/app/apikey" target="_blank" class="inline-flex items-center gap-1.5 text-xs font-black bg-white hover:bg-purple-100 text-purple-700 px-3.5 py-2 rounded-xl border border-purple-200 shadow-2xs transition-colors whitespace-nowrap">
@@ -442,7 +322,7 @@
                         </label>
                         <textarea name="ai_system_prompt" rows="3" 
                                   class="shadow-sm border border-gray-300 rounded-2xl w-full p-3 text-xs text-gray-800 focus:ring-purple-500 focus:border-purple-500"
-                                  placeholder="Yapay zekanın ürünleri nasıl yazmasını istediğinizi buraya yazın...">{{ $settings['ai_system_prompt'] ?? "Sen İstanbul Su Arıtma Marketi firmasının uzman e-ticaret metin yazarısın. Çekilen ham ürün verisini inceleyerek rakip marka isimlerini temizle; firmamızın orijinal ürün garantisi, ücretsiz kargo ve montaj teknik servis desteğini vurgulayarak satış odaklı, ferah paragraflı ve zengin HTML olarak yeniden yaz." }}</textarea>
+                                  placeholder="Yapay zekanın ürünleri nasıl yazmasını istediğinizi buraya yazın...">{{ $settings['ai_system_prompt'] ?? "Sen TazeBuketler.com firmasının uzman çiçekçilik ve e-ticaret metin yazarısın. Çekilen veya girilen ürün verisini inceleyerek rakip firma isimlerini temizle; firmamızın taze mezat çiçeği garantisi, fotoğraflı buket onayı ve aynı gün hızlı kurye teslimat güvencesini vurgulayarak sıcak, samimi ve zengin HTML olarak yeniden yaz." }}</textarea>
                         <p class="text-[10px] text-gray-500 mt-1">Yapay zeka tüm ürünleri bu talimat doğrultusunda firmanıza özel hale getirir.</p>
                     </div>
                 </div>
@@ -509,88 +389,121 @@
                     </div>
                 </div>
 
-                <!-- 8.  KENDİ BUKETİNİ OLUŞTUR & ÇİÇEK ATÖLYESİ AYARLARI -->
+                <!-- 8. KENDİ BUKETİNİ OLUŞTUR & ÇİÇEK ATÖLYESİ AYARLARI (DESTE MİMARİSİ) -->
+                @php
+                    $bouquetStems = \App\Models\BouquetStem::query()->orderBy('sort_order')->orderBy('id')->get();
+                    $activeStemsCount = $bouquetStems->where('is_active', true)->count();
+                    $bouquetSizesCount = \App\Models\BouquetSize::query()->where('is_active', true)->count();
+                    $bouquetPackagesCount = \App\Models\BouquetPackage::query()->where('is_active', true)->count();
+                    $bouquetRibbonsCount = \App\Models\BouquetRibbon::query()->where('is_active', true)->count();
+                @endphp
+
                 <div class="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-sm space-y-6 mt-6">
-                    <div class="border-b border-slate-200/60 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="border-b border-slate-200/60 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
                             <h3 class="text-base font-black text-slate-900 flex items-center gap-2">
-                                <span class="w-7 h-7 rounded-xl bg-blue-600 text-white flex items-center justify-center text-xs shadow-xs">
-                                    <i class="fas fa-magic"></i>
-                                </span>Kendi Buketini Oluştur &amp; Tekli Dal Fiyatları
+                                <span class="w-8 h-8 rounded-xl bg-emerald-700 text-white flex items-center justify-center text-xs shadow-xs">
+                                    <i class="fas fa-seedling"></i>
+                                </span>Kendi Buketini Tasarla &amp; Atölye Kuralları
                             </h3>
-                            <p class="text-xs text-slate-500 mt-1">Müşterilerin tekli çiçek seçerek özel buket hazırladığı sihirbazın dal fiyatlarını, stok durumunu ve kurallarını belirleyin.
+                            <p class="text-xs text-slate-500 mt-1">
+                                Müşterilerin dal seçerek özel buket tasarladığı atölyenin çalışma durumunu ve minimum dal şartını belirleyin.
                             </p>
                         </div>
-                        <div class="flex items-center gap-2">
+                        <div class="flex items-center gap-2 shrink-0">
                             <label class="relative inline-flex items-center cursor-pointer">
                                 <input type="hidden" name="custom_bouquet_enabled" value="0">
-                                <input type="checkbox" name="custom_bouquet_enabled" value="1" 
-                                       {{ ($settings['custom_bouquet_enabled'] ?? '1') == '1' ? 'checked' : '' }} 
+                                <input type="checkbox" name="custom_bouquet_enabled" value="1"
+                                       {{ ($settings['custom_bouquet_enabled'] ?? '1') == '1' ? 'checked' : '' }}
                                        class="sr-only peer">
-                                <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                                <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-700"></div>
                                 <span class="ml-2 text-xs font-black text-slate-900">Buket Sihirbazı Aktif</span>
                             </label>
                         </div>
                     </div>
 
-                    <!-- Minimum Dal Kuralı -->
-                    <div class="max-w-xs">
-                        <label class="block text-xs font-black text-slate-800 mb-1">Minimum Çiçek Dalı Zorunluluğu
-                        </label>
-                        <div class="flex items-center gap-2">
-                            <input class="shadow-sm border border-gray-300 rounded-xl w-32 py-2 px-3 text-gray-900 text-xs font-black focus:ring-blue-500 focus:border-blue-500 text-center" 
-                                   name="custom_bouquet_min_stems" type="number" min="1" max="50" step="1" 
-                                   value="{{ $settings['custom_bouquet_min_stems'] ?? 7 }}">
-                            <span class="text-xs font-bold text-slate-500">Dal (Önerilen: 7)</span>
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+                        <!-- Minimum Dal Şartı -->
+                        <div class="lg:col-span-5 bg-slate-50/80 rounded-2xl p-4 sm:p-5 border border-slate-200/80 flex flex-col justify-between space-y-3">
+                            <div>
+                                <label class="block text-xs font-black text-slate-900 mb-1.5">
+                                    Minimum Çiçek Dalı Zorunluluğu
+                                </label>
+                                <div class="flex items-center gap-2.5">
+                                    <input class="shadow-2xs border border-slate-300 rounded-xl w-28 py-2 px-3 text-slate-900 text-xs font-black focus:ring-emerald-600 focus:border-emerald-600 text-center bg-white"
+                                           name="custom_bouquet_min_stems" type="number" min="1" max="101" step="1"
+                                           value="{{ $settings['custom_bouquet_min_stems'] ?? 7 }}">
+                                    <span class="text-xs font-bold text-slate-600">Dal (Önerilen: 7)</span>
+                                </div>
+                                <p class="text-[11px] text-slate-500 mt-2 leading-relaxed">
+                                    Müşteri buket oluştururken sepette en az bu kadar çiçek dalı bulundurmalıdır.
+                                </p>
+                            </div>
+
+                            <div class="pt-3 border-t border-slate-200/70 flex flex-wrap gap-1.5 text-[11px] font-bold">
+                                <span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700">
+                                    🌸 {{ $activeStemsCount }}/{{ $bouquetStems->count() }} Dal Çiçek
+                                </span>
+                                <span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700">
+                                    💐 {{ $bouquetSizesCount }} Boyut
+                                </span>
+                                <span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700">
+                                    🎁 {{ $bouquetPackagesCount }} Ambalaj
+                                </span>
+                                <span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700">
+                                    🎀 {{ $bouquetRibbonsCount }} Kurdele
+                                </span>
+                            </div>
                         </div>
-                        <p class="text-[10px] text-gray-500 mt-1">Buket hacminin estetik durması için gereken en az çiçek sayısı.</p>
-                    </div>
 
-                    <!-- Tekli Dal Fiyatları Izgarası -->
-                    <div>
-                        <h4 class="text-xs font-black text-slate-900 uppercase tracking-wider mb-3">Tekli Çiçek Çeşitleri, Dal Fiyatları ve Hal Stok Durumu
-                        </h4>
-
-                        @php
-                            $stemList = [
-                                ['id' => 'red_rose', 'name' => 'Ekvador Kırmızı Gül', 'icon' => '', 'default' => 55],
-                                ['id' => 'white_rose', 'name' => 'Krem Beyaz Gül', 'icon' => '', 'default' => 50],
-                                ['id' => 'pink_rose', 'name' => 'Pudra Pembe Gül', 'icon' => '', 'default' => 50],
-                                ['id' => 'yellow_rose', 'name' => 'Sarı Gül', 'icon' => '', 'default' => 45],
-                                ['id' => 'daisy', 'name' => 'Kır Papatyası', 'icon' => '', 'default' => 35],
-                                ['id' => 'tulip', 'name' => 'İthal Pembe/Mor Lale', 'icon' => '', 'default' => 45],
-                                ['id' => 'lily', 'name' => 'Kokulu Lilyum (Zambak)', 'icon' => '', 'default' => 75],
-                                ['id' => 'peony', 'name' => 'İthal Şakayık (Peony)', 'icon' => '', 'default' => 85],
-                                ['id' => 'hydrangea', 'name' => 'İthal Mavi Ortanca', 'icon' => '', 'default' => 110],
-                                ['id' => 'gypsophila', 'name' => 'Beyaz Cipsofilya', 'icon' => '', 'default' => 30],
-                                ['id' => 'eucalyptus', 'name' => 'Gümüşi Okaliptüs', 'icon' => '', 'default' => 30],
-                            ];
-                        @endphp
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-                            @foreach($stemList as $st)
-                                <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs space-y-2">
-                                    <div class="flex items-center justify-between">
-                                        <div class="flex items-center gap-1.5 font-black text-xs text-slate-900">
-                                            <span>{{ $st['icon'] }}</span>
-                                            <span class="truncate">{{ $st['name'] }}</span>
-                                        </div>
-                                        <label class="inline-flex items-center cursor-pointer" title="Çiçek Hal Stok Durumu">
-                                            <input type="hidden" name="custom_bouquet_active_{{ $st['id'] }}" value="0">
-                                            <input type="checkbox" name="custom_bouquet_active_{{ $st['id'] }}" value="1"
-                                                   {{ ($settings['custom_bouquet_active_' . $st['id']] ?? '1') == '1' ? 'checked' : '' }}
-                                                   class="rounded text-blue-600 focus:ring-blue-500 w-4 h-4">
-                                        </label>
-                                    </div>
+                        <!-- Deste Stili Malzeme & Mezat Yönetimi Yönlendirme Kartı -->
+                        <div class="lg:col-span-7 bg-emerald-50/60 border border-emerald-200/80 rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4">
+                            <div class="space-y-2">
+                                <div class="flex items-start justify-between gap-2">
                                     <div>
-                                        <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Dal Fiyatı (₺):</label>
-                                        <input type="number" step="0.50" min="0" 
-                                               name="custom_bouquet_stem_{{ $st['id'] }}" 
-                                               value="{{ $settings['custom_bouquet_stem_' . $st['id']] ?? $st['default'] }}"
-                                               class="w-full text-xs font-black text-slate-900 border border-slate-200 rounded-xl py-1.5 px-2.5 focus:ring-blue-500 focus:border-blue-500 bg-slate-50/50">
+                                        <span class="text-[10px] font-black uppercase tracking-wider text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-full">
+                                            Tek Merkezden Yönetim
+                                        </span>
+                                        <h4 class="text-sm font-black text-slate-900 mt-1.5">
+                                            Buket Malzemeleri, Görseller &amp; Günlük Mezat Dal Fiyatları
+                                        </h4>
                                     </div>
                                 </div>
-                            @endforeach
+                                <p class="text-xs text-slate-600 leading-relaxed">
+                                    Tekli çiçek dalları, satır içi hızlı dal fiyatı güncellemesi, fotoğraf yükleme, buket boyutu, ambalaj kağıtları ve kurdele seçenekleri ayrı atölye modülünden yönetilir.
+                                </p>
+
+                                @if($bouquetStems->isNotEmpty())
+                                    <div class="flex flex-wrap gap-1.5 pt-1">
+                                        @foreach($bouquetStems->take(6) as $stemPreview)
+                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/90 border border-emerald-200/70 text-[11px] font-bold text-slate-700">
+                                                <span class="w-2 h-2 rounded-full {{ $stemPreview->is_active ? 'bg-emerald-500' : 'bg-slate-300' }}"></span>
+                                                <span class="truncate max-w-[130px]">{{ $stemPreview->name }}</span>
+                                                <span class="font-mono text-emerald-800">₺{{ number_format((float) $stemPreview->price, 0, ',', '.') }}</span>
+                                            </span>
+                                        @endforeach
+                                        @if($bouquetStems->count() > 6)
+                                            <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-100/80 text-[11px] font-black text-emerald-900">
+                                                +{{ $bouquetStems->count() - 6 }} çeşit daha
+                                            </span>
+                                        @endif
+                                    </div>
+                                @endif
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-2.5 pt-2 border-t border-emerald-200/60">
+                                <a href="{{ route('admin.bouquet-items.index') }}"
+                                   class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-black shadow-xs transition">
+                                    <i class="fas fa-sliders-h"></i>
+                                    <span>Buket Malzemeleri &amp; Fiyat Yönetimine Git</span>
+                                    <i class="fas fa-arrow-right text-[10px]"></i>
+                                </a>
+                                <a href="{{ route('custom-bouquet.index') }}" target="_blank"
+                                   class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold transition">
+                                    <i class="fas fa-external-link-alt text-[10px]"></i>
+                                    <span>Canlı Sihirbazı Gör</span>
+                                </a>
+                            </div>
                         </div>
                     </div>
                 </div>

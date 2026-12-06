@@ -1,606 +1,365 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-                <h2 class="font-black text-2xl text-slate-800 leading-tight flex items-center gap-2.5">
-                    <span class="w-10 h-10 rounded-2xl bg-forest-700 text-white flex items-center justify-center text-lg shadow-sm">
-                        <i class="fas fa-magic"></i>
-                    </span>
-                    <span>Buket Malzemeleri &amp; Sihirbaz Yönetimi</span>
-                </h2>
-                <p class="text-xs text-slate-500 mt-1">
-                    "Kendi Buketini Oluştur" sihirbazında müşteriye sunulan canlı mezat dal çiçeklerini, ambalaj kağıtlarını ve kurdeleleri yönetin.
-                </p>
-            </div>
-            
-            <a href="{{ route('custom-bouquet.index') }}" target="_blank"
-               class="inline-flex items-center gap-2 px-4 py-2.5 bg-forest-50 hover:bg-forest-100 text-forest-700 rounded-2xl text-xs font-black border border-forest-200 transition shadow-xs">
-                <i class="fas fa-external-link-alt"></i>
-                <span>Canlı Buket Sihirbazını Aç</span>
-            </a>
+        <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-8 h-8 rounded-xl bg-emerald-700 text-white flex items-center justify-center text-xs shadow-xs shrink-0">
+                <i class="fas fa-seedling"></i>
+            </span>
+            <h2 class="font-black text-base sm:text-lg text-slate-900 leading-tight truncate">
+                Buket Malzemeleri &amp; Mezat
+            </h2>
         </div>
     </x-slot>
 
     @php
-        $activeTab = request('tab', 'stems');
+        $initialTab = in_array(request('tab'), ['stems', 'sizes', 'packages', 'ribbons'], true) ? request('tab') : 'stems';
+
+        $sections = [
+            'stems' => [
+                'tabLabel' => 'Çiçekler & Dal Fiyatı',
+                'title' => 'Tekli Dal Çiçekler (Müşteri Bunları Seçer)',
+                'emptyText' => 'Kayıtlı çiçek çeşidi bulunamadı.',
+                'priceSuffix' => '₺/dal',
+                'togglePrefix' => 'stem',
+                'toggleUrlBase' => url('admin/buket-malzemeleri/cicekler'),
+                'destroyRoute' => 'admin.bouquet-items.stems.destroy',
+                'items' => $stems,
+                'modalFn' => 'openStemModal',
+            ],
+            'sizes' => [
+                'tabLabel' => 'Buket Boyutları',
+                'title' => 'Buket Boyut & Dolgunluk Seçenekleri',
+                'emptyText' => 'Kayıtlı buket boyutu bulunamadı.',
+                'priceSuffix' => '₺',
+                'togglePrefix' => 'size',
+                'toggleUrlBase' => url('admin/buket-malzemeleri/boyutlar'),
+                'destroyRoute' => 'admin.bouquet-items.sizes.destroy',
+                'items' => $sizes,
+                'modalFn' => 'openSizeModal',
+            ],
+            'packages' => [
+                'tabLabel' => 'Ambalaj Kağıtları',
+                'title' => 'Ambalaj / Kağıt Seçenekleri',
+                'emptyText' => 'Kayıtlı ambalaj kağıdı bulunamadı.',
+                'priceSuffix' => '₺',
+                'togglePrefix' => 'pkg',
+                'toggleUrlBase' => url('admin/buket-malzemeleri/ambalajlar'),
+                'destroyRoute' => 'admin.bouquet-items.packages.destroy',
+                'items' => $packages,
+                'modalFn' => 'openPackageModal',
+            ],
+            'ribbons' => [
+                'tabLabel' => 'Kurdeleler',
+                'title' => 'Süsleme Kurdeleleri',
+                'emptyText' => 'Kayıtlı kurdele bulunamadı.',
+                'priceSuffix' => '₺',
+                'togglePrefix' => 'rib',
+                'toggleUrlBase' => url('admin/buket-malzemeleri/kurdeleler'),
+                'destroyRoute' => 'admin.bouquet-items.ribbons.destroy',
+                'items' => $ribbons,
+                'modalFn' => 'openRibbonModal',
+            ],
+        ];
     @endphp
 
-    <div class="py-6" x-data="{ 
-        tab: '{{ $activeTab }}',
-        stemModal: false,
-        editingStem: null,
-        sizeModal: false,
-        editingSize: null,
-        packageModal: false,
-        editingPackage: null,
-        ribbonModal: false,
-        editingRibbon: null,
+    <div class="space-y-5"
+         x-data="bouquetAdminManager(@js($initialTab))"
+         @bouquet-open-create.window="openCreateForActiveTab()">
+        <div class="max-w-7xl mx-auto space-y-5">
 
-        openStemModal(stem = null) {
-            this.editingStem = stem;
-            this.stemModal = true;
-        },
-        openSizeModal(sz = null) {
-            this.editingSize = sz;
-            this.sizeModal = true;
-        },
-        openPackageModal(pkg = null) {
-            this.editingPackage = pkg;
-            this.packageModal = true;
-        },
-        openRibbonModal(rib = null) {
-            this.editingRibbon = rib;
-            this.ribbonModal = true;
-        }
-    }">
-        <div class="max-w-[1536px] mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-
-            @if(session('success'))
-                <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-5 py-4 rounded-2xl text-xs font-bold flex items-center gap-3 shadow-2xs">
-                    <i class="fas fa-check-circle text-emerald-600 text-lg"></i>
-                    <span>{{ session('success') }}</span>
+            @if($errors->any())
+                <div class="bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-2xl text-xs font-bold space-y-1">
+                    @foreach($errors->all() as $error)
+                        <div>• {{ $error }}</div>
+                    @endforeach
                 </div>
             @endif
 
-            <!--  GÖRSEL VE PİKSEL ÖNERİSİ BİLGİLENDİRME BANDI -->
-            <div class="bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 rounded-3xl p-5 border border-blue-200/80 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <div class="flex items-start sm:items-center gap-3.5">
-                    <div class="w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center text-xl shrink-0 shadow-xs">
-                        <i class="fas fa-camera"></i>
-                    </div>
-                    <div>
-                        <h4 class="font-black text-sm text-slate-900 flex items-center gap-2">
-                            <span>Önerilen Görsel Boyutu: <strong>800 × 800 Piksel (1:1 Kare)</strong></span>
-                            <span class="text-[10px] font-black bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full uppercase">Önemli İpucu</span>
-                        </h4>
-                        <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">Çiçek veya kurdelelerinizin fotoğraflarını kare (800x800 px) olarak yüklerseniz, buket sihirbazında ve cep telefonlarında pürüzsüz ve profesyonel görünür. Sistem yüklediğiniz görselleri otomatik olarak optimize eder.
-                        </p>
-                    </div>
+            <!-- DESTE TARZI SAYFA ÜST ŞERİDİ -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <p class="text-xs text-slate-600">
+                    Müşterilerin "Kendi Buketini Oluştur" sayfasında seçebileceği dal çiçekler, boyutlar, ambalaj kağıtları ve kurdele fiyatlarını buradan yönetebilirsiniz.
+                </p>
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <a href="{{ route('admin.settings.index') }}"
+                       class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5 transition">
+                        <i class="fas fa-arrow-left text-[10px]"></i>
+                        <span>Ayarlara Dön</span>
+                    </a>
+                    <a href="{{ route('custom-bouquet.index') }}" target="_blank"
+                       class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5 transition">
+                        <i class="fas fa-external-link-alt text-[10px]"></i>
+                        <span>Canlı Atölyeyi Gör</span>
+                    </a>
+                    <button type="button"
+                            @click="openCreateForActiveTab()"
+                            class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black shadow-xs inline-flex items-center gap-2 transition cursor-pointer">
+                        <i class="fas fa-plus"></i>
+                        <span>Yeni Malzeme Ekle</span>
+                    </button>
                 </div>
             </div>
 
-            <!-- TAB GEZİNME BARİ -->
-            <div class="bg-white rounded-3xl p-2 border border-slate-200 shadow-xs">
-                <nav class="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                    <button type="button" @click="tab = 'stems'"
-                            class="py-3 px-4 rounded-2xl font-black text-xs transition flex items-center justify-center gap-2"
-                            :class="tab === 'stems' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'">
-                        <i class="fas fa-seedling"></i>
-                        <span>1. Tekli Dal Çiçekler</span>
-                        <span class="px-2 py-0.5 rounded-full text-[10px]"
-                              :class="tab === 'stems' ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-700'">
-                            {{ $stems->count() }}
-                        </span>
-                    </button>
-
-                    <button type="button" @click="tab = 'sizes'"
-                            class="py-3 px-4 rounded-2xl font-black text-xs transition flex items-center justify-center gap-2"
-                            :class="tab === 'sizes' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'">
-                        <i class="fas fa-layer-group"></i>
-                        <span>2. Buket Boyutları</span>
-                        <span class="px-2 py-0.5 rounded-full text-[10px]"
-                              :class="tab === 'sizes' ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-700'">
-                            {{ $sizes->count() }}
-                        </span>
-                    </button>
-
-                    <button type="button" @click="tab = 'packages'"
-                            class="py-3 px-4 rounded-2xl font-black text-xs transition flex items-center justify-center gap-2"
-                            :class="tab === 'packages' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'">
-                        <i class="fas fa-gift"></i>
-                        <span>3. Ambalaj Kağıtları</span>
-                        <span class="px-2 py-0.5 rounded-full text-[10px]"
-                              :class="tab === 'packages' ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-700'">
-                            {{ $packages->count() }}
-                        </span>
-                    </button>
-
-                    <button type="button" @click="tab = 'ribbons'"
-                            class="py-3 px-4 rounded-2xl font-black text-xs transition flex items-center justify-center gap-2"
-                            :class="tab === 'ribbons' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'">
-                        <i class="fas fa-ribbon"></i>
-                        <span>4. Süsleme Kurdeleleri</span>
-                        <span class="px-2 py-0.5 rounded-full text-[10px]"
-                              :class="tab === 'ribbons' ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-700'">
-                            {{ $ribbons->count() }}
-                        </span>
-                    </button>
-
-                    <button type="button" @click="tab = 'settings'"
-                            class="py-3 px-4 rounded-2xl font-black text-xs transition flex items-center justify-center gap-2"
-                            :class="tab === 'settings' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'">
+            <!-- DESTE TARZI ÜST BAR: MİNİMUM DAL ŞARTI & SİHİRBAZ DURUMU -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-2xs">
+                <div class="flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 border border-emerald-100">
                         <i class="fas fa-sliders-h"></i>
-                        <span>5. Genel Kurallar</span>
-                    </button>
-                </nav>
-            </div>
-
-            <!-- ============================================================== -->
-            <!-- TAB 1:  TEKLİ DAL ÇİÇEKLER (STEMS) -->
-            <!-- ============================================================== -->
-            <div x-show="tab === 'stems'" class="space-y-4">
-                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    </div>
                     <div>
-                        <h3 class="font-black text-base text-slate-900">Tekli Dal Çiçek Listesi</h3>
-                        <p class="text-xs text-slate-500">Müşterinin adedini seçebildiği çiçek türleri ve dal fiyatları</p>
+                        <h3 class="text-sm font-black text-slate-900">Buket Tasarımı Minimum Dal Şartı &amp; Sihirbaz Durumu</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">Müşteri kendi buketini oluştururken sepette en az bu kadar çiçek dalı bulundurmalıdır.</p>
                     </div>
-
-                    <button type="button" @click="openStemModal()"
-                            class="py-3 px-5 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl font-black text-xs flex items-center justify-center gap-2 shadow-sm transition active:scale-98">
-                        <i class="fas fa-plus"></i>
-                        <span>Yeni Tekli Çiçek Ekle</span>
-                    </button>
                 </div>
 
-                @if($stems->isEmpty())
-                    <div class="bg-white rounded-3xl p-12 text-center border border-dashed border-slate-300 space-y-4">
-                        <div class="w-20 h-20 rounded-3xl bg-blue-50 text-blue-600 flex items-center justify-center text-2xl mx-auto shadow-inner">
-                            <i class="fas fa-spa"></i>
-                        </div>
-                        <div>
-                            <h4 class="font-black text-base text-slate-900">Henüz Çiçek Eklenmedi</h4>
-                            <p class="text-xs text-slate-500 mt-1 max-w-md mx-auto">Çiçek listeniz şu an sıfır. Yukarıdaki "Yeni Tekli Çiçek Ekle" butonuna basarak ilk dal çiçeğinizi, fotoğrafını ve dal fiyatını ekleyin.
-                            </p>
-                        </div>
-                        <button type="button" @click="openStemModal()"
-                                class="py-2.5 px-6 bg-slate-900 hover:bg-black text-white rounded-2xl font-black text-xs inline-flex items-center gap-2 shadow-xs transition">
-                            <i class="fas fa-plus"></i>
-                            <span>İlk Çiçeği Ekle</span>
-                        </button>
-                    </div>
-                @else
-                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                        @foreach($stems as $stem)
-                            <div class="bg-white rounded-3xl p-4 border border-slate-200 shadow-2xs hover:shadow-sm transition flex flex-col justify-between space-y-3 relative">
-                                <div>
-                                    <!-- Çiçek Görseli & İkonu -->
-                                    <div class="w-full h-40 rounded-2xl bg-slate-100 overflow-hidden relative border border-slate-100">
-                                        <img src="{{ $stem->image_url }}" alt="{{ $stem->name }}" class="w-full h-full object-cover">
-                                        <span class="absolute top-2 left-2 text-base bg-white/90 backdrop-blur-xs rounded-xl px-2 py-0.5 shadow-2xs">
-                                            {{ $stem->icon }}
-                                        </span>
-                                        <span class="absolute bottom-2 right-2 text-xs font-black bg-slate-950/80 text-white px-2.5 py-1 rounded-xl backdrop-blur-xs">
-                                            ₺{{ number_format($stem->price, 2, ',', '.') }} / Dal
-                                        </span>
-                                    </div>
-
-                                    <div class="mt-3">
-                                        <h4 class="font-black text-sm text-slate-900 leading-snug">{{ $stem->name }}</h4>
-                                        <p class="text-[11px] text-slate-500 italic mt-0.5 line-clamp-1">{{ $stem->meaning ?: 'Taze Dal Çiçek' }}</p>
-                                    </div>
-                                </div>
-
-                                <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                                    <!-- Aktif/Pasif Toggle -->
-                                    <button type="button" 
-                                            onclick="toggleStem({{ $stem->id }})"
-                                            id="stem-btn-{{ $stem->id }}"
-                                            class="px-2.5 py-1 rounded-xl font-black text-[11px] transition flex items-center gap-1 {{ $stem->is_active ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-slate-100 text-slate-500 border border-slate-200' }}">
-                                        <i class="fas {{ $stem->is_active ? 'fa-check-circle text-emerald-600' : 'fa-times-circle text-slate-400' }}"></i>
-                                        <span id="stem-text-{{ $stem->id }}">{{ $stem->is_active ? 'Aktif' : 'Pasif' }}</span>
-                                    </button>
-
-                                    <!-- Düzenle & Sil -->
-                                    <div class="flex items-center gap-1.5">
-                                        <button type="button" @click="openStemModal({{ json_encode($stem) }})"
-                                                class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition">
-                                            <i class="fas fa-edit text-xs"></i>
-                                        </button>
-
-                                        <form action="{{ route('admin.bouquet-items.stems.destroy', $stem) }}" method="POST" onsubmit="return confirm('Bu çiçeği silmek istediğinize emin misiniz?');">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="w-8 h-8 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 flex items-center justify-center transition">
-                                                <i class="fas fa-trash-alt text-xs"></i>
-                                            </button>
-                                        </form>
-                                    </div>
-                                </div>
-                            </div>
-                        @endforeach
-                    </div>
-                @endif
-            </div>
-
-            <!-- ============================================================== -->
-            <!-- TAB 2:  BUKET BOYUTLARI (SIZES)                               -->
-            <!-- ============================================================== -->
-            <div x-show="tab === 'sizes'" x-cloak class="space-y-4">
-                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                    <div>
-                        <h3 class="font-black text-base text-slate-900">Buket Boyut Seçenekleri</h3>
-                        <p class="text-xs text-slate-500">Müşterinin seçebileceği buket sarım boyutları ve ek fiyatlandırmalar (Standart, Büyük, Mega vb.)</p>
-                    </div>
-
-                    <button type="button" @click="openSizeModal()"
-                            class="py-3 px-5 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl font-black text-xs flex items-center justify-center gap-2 shadow-sm transition active:scale-98">
-                        <i class="fas fa-plus"></i>
-                        <span>Yeni Buket Boyutu Ekle</span>
-                    </button>
-                </div>
-
-                @if($sizes->isEmpty())
-                    <div class="bg-white rounded-3xl p-12 text-center border border-slate-200">
-                        <div class="text-3xl mb-3 text-blue-600"><i class="fas fa-layer-group"></i></div>
-                        <h4 class="font-black text-slate-800 text-sm">Henüz buket boyutu eklenmemiş</h4>
-                        <p class="text-xs text-slate-500 mt-1">Müşterilerinize Standart, Büyük veya Mega buket formu sunmak için boyut ekleyin.</p>
-                        <button type="button" @click="openSizeModal()" class="mt-4 px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold">İlk Boyutu Ekle
-                        </button>
-                    </div>
-                @else
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                        @foreach($sizes as $size)
-                            <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-2xs hover:shadow-sm transition flex flex-col justify-between">
-                                <div>
-                                    <div class="flex items-center justify-between mb-3">
-                                        <span class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center text-xl font-black shadow-inner">
-                                            @if(str_contains($size->icon ?? '', 'fa-'))
-                                                <i class="{{ $size->icon }}"></i>
-                                            @elseif(!empty($size->icon) && !preg_match('/[\x{1F300}-\x{1FAD6}\x{2600}-\x{27BF}]/u', $size->icon))
-                                                {{ $size->icon }}
-                                            @elseif($size->id == 1)
-                                                <i class="fas fa-spa"></i>
-                                            @elseif($size->id == 2)
-                                                <i class="fas fa-layer-group"></i>
-                                            @elseif($size->id == 3)
-                                                <i class="fas fa-crown"></i>
-                                            @else
-                                                <i class="fas fa-seedling"></i>
-                                            @endif
-                                        </span>
-                                        <div class="flex items-center gap-2">
-                                            <button type="button" onclick="toggleSize({{ $size->id }})" id="size-btn-{{ $size->id }}"
-                                                    class="px-2.5 py-1 rounded-xl font-black text-[11px] transition flex items-center gap-1 {{ $size->is_active ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-slate-100 text-slate-500 border border-slate-200' }}">
-                                                <i class="fas {{ $size->is_active ? 'fa-check-circle text-emerald-600' : 'fa-times-circle text-slate-400' }}"></i>
-                                                <span id="size-text-{{ $size->id }}">{{ $size->is_active ? 'Aktif' : 'Pasif' }}</span>
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    <div class="flex items-center gap-2">
-                                        <h4 class="font-black text-sm text-slate-900">{{ $size->name }}</h4>
-                                        @if($size->badge)
-                                            <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-blue-100 text-blue-800">
-                                                {{ $size->badge }}
-                                            </span>
-                                        @endif
-                                    </div>
-                                    <p class="text-xs text-slate-500 mt-1 line-clamp-2">{{ $size->description ?: 'Buket boyutu ve sarım formu' }}</p>
-                                </div>
-
-                                <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-                                    <div class="font-black text-sm text-slate-900">
-                                        @if($size->price > 0)
-                                            <span class="text-blue-600">+₺{{ number_format($size->price, 2, ',', '.') }}</span>
-                                        @else
-                                            <span class="text-emerald-600">Standart (+₺0)</span>
-                                        @endif
-                                    </div>
-
-                                    <div class="flex items-center gap-1.5">
-                                        <button type="button" @click="openSizeModal({{ $size->toJson() }})" 
-                                                class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-blue-50 text-slate-600 hover:text-blue-600 flex items-center justify-center transition">
-                                            <i class="fas fa-edit text-xs"></i>
-                                        </button>
-
-                                        <form action="{{ route('admin.bouquet-items.sizes.destroy', $size) }}" method="POST" 
-                                              onsubmit="return confirm('Bu buket boyutunu silmek istediğinize emin misiniz?');">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="w-8 h-8 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 flex items-center justify-center transition">
-                                                <i class="fas fa-trash-alt text-xs"></i>
-                                            </button>
-                                        </form>
-                                    </div>
-                                </div>
-                            </div>
-                        @endforeach
-                    </div>
-                @endif
-            </div>
-
-            <!-- ============================================================== -->
-            <!-- TAB 3:  AMBALAJ & PAKET KAĞITLARI (PACKAGES) -->
-            <!-- ============================================================== -->
-            <div x-show="tab === 'packages'" x-cloak class="space-y-4">
-                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                    <div>
-                        <h3 class="font-black text-base text-slate-900">Buket Ambalaj Kağıtları</h3>
-                        <p class="text-xs text-slate-500">Müşterinin seçebileceği lüks kraft, tül ve ithal ambalaj kağıtları</p>
-                    </div>
-
-                    <button type="button" @click="openPackageModal()"
-                            class="py-3 px-5 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl font-black text-xs flex items-center justify-center gap-2 shadow-sm transition active:scale-98">
-                        <i class="fas fa-plus"></i>
-                        <span>Yeni Ambalaj Kağıdı Ekle</span>
-                    </button>
-                </div>
-
-                @if($packages->isEmpty())
-                    <div class="bg-white rounded-3xl p-12 text-center border border-dashed border-slate-300 space-y-4">
-                        <div class="w-20 h-20 rounded-3xl bg-blue-50 text-blue-600 flex items-center justify-center text-2xl mx-auto shadow-inner">
-                            <i class="fas fa-box-open"></i>
-                        </div>
-                        <div>
-                            <h4 class="font-black text-base text-slate-900">Henüz Ambalaj Eklenmedi</h4>
-                            <p class="text-xs text-slate-500 mt-1 max-w-md mx-auto">Buket ambalaj kağıdı seçeneklerini ekleyerek müşterilerinizin buket paketini kişiselleştirmesini sağlayın.
-                            </p>
-                        </div>
-                        <button type="button" @click="openPackageModal()"
-                                class="py-2.5 px-6 bg-slate-900 hover:bg-black text-white rounded-2xl font-black text-xs inline-flex items-center gap-2 shadow-xs transition">
-                            <i class="fas fa-plus"></i>
-                            <span>İlk Ambalajı Ekle</span>
-                        </button>
-                    </div>
-                @else
-                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                        @foreach($packages as $pkg)
-                            <div class="bg-white rounded-3xl p-4 border border-slate-200 shadow-2xs hover:shadow-sm transition flex flex-col justify-between space-y-3">
-                                <div>
-                                    <div class="w-full h-28 rounded-2xl overflow-hidden relative border border-slate-200 flex items-center justify-center"
-                                         style="background-color: {{ $pkg->color_hex ?: '#fbcfe8' }};">
-                                        @if($pkg->image_path)
-                                            <img src="{{ $pkg->image_url }}" alt="{{ $pkg->name }}" class="w-full h-full object-cover">
-                                        @else
-                                            <i class="fas fa-box-open text-white/90 text-2xl drop-shadow-sm"></i>
-                                        @endif
-                                        @if($pkg->price > 0)
-                                            <span class="absolute bottom-2 right-2 text-[10px] font-black bg-slate-900/80 text-white px-2 py-0.5 rounded-lg">
-                                                +₺{{ number_format($pkg->price, 0, ',', '.') }}
-                                            </span>
-                                        @else
-                                            <span class="absolute bottom-2 right-2 text-[10px] font-black bg-emerald-700/85 text-white px-2 py-0.5 rounded-lg">Ücretsiz
-                                            </span>
-                                        @endif
-                                    </div>
-
-                                    <div class="mt-3">
-                                        <h4 class="font-black text-sm text-slate-900 leading-snug">{{ $pkg->name }}</h4>
-                                        <p class="text-[11px] text-slate-500 mt-0.5 line-clamp-1">{{ $pkg->description ?: 'Lüks buket ambalaj kağıdı' }}</p>
-                                    </div>
-                                </div>
-
-                                <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                                    <button type="button" 
-                                            onclick="togglePackage({{ $pkg->id }})"
-                                            id="pkg-btn-{{ $pkg->id }}"
-                                            class="px-2.5 py-1 rounded-xl font-black text-[11px] transition flex items-center gap-1 {{ $pkg->is_active ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-slate-100 text-slate-500 border border-slate-200' }}">
-                                        <i class="fas {{ $pkg->is_active ? 'fa-check-circle text-emerald-600' : 'fa-times-circle text-slate-400' }}"></i>
-                                        <span id="pkg-text-{{ $pkg->id }}">{{ $pkg->is_active ? 'Aktif' : 'Pasif' }}</span>
-                                    </button>
-
-                                    <div class="flex items-center gap-1.5">
-                                        <button type="button" @click="openPackageModal({{ json_encode($pkg) }})"
-                                                class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition">
-                                            <i class="fas fa-edit text-xs"></i>
-                                        </button>
-
-                                        <form action="{{ route('admin.bouquet-items.packages.destroy', $pkg) }}" method="POST" onsubmit="return confirm('Bu ambalajı silmek istediğinize emin misiniz?');">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="w-8 h-8 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 flex items-center justify-center transition">
-                                                <i class="fas fa-trash-alt text-xs"></i>
-                                            </button>
-                                        </form>
-                                    </div>
-                                </div>
-                            </div>
-                        @endforeach
-                    </div>
-                @endif
-            </div>
-
-            <!-- ============================================================== -->
-            <!-- TAB 3:  SÜSLEME KURDELELERİ (RIBBONS) -->
-            <!-- ============================================================== -->
-            <div x-show="tab === 'ribbons'" x-cloak class="space-y-4">
-                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                    <div>
-                        <h3 class="font-black text-base text-slate-900">Süsleme Kurdeleleri</h3>
-                        <p class="text-xs text-slate-500">Buket bağlama saten, ipek, jüt ve şifon kurdele çeşitleri</p>
-                    </div>
-
-                    <button type="button" @click="openRibbonModal()"
-                            class="py-3 px-5 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl font-black text-xs flex items-center justify-center gap-2 shadow-sm transition active:scale-98">
-                        <i class="fas fa-plus"></i>
-                        <span>Yeni Kurdele Ekle</span>
-                    </button>
-                </div>
-
-                @if($ribbons->isEmpty())
-                    <div class="bg-white rounded-3xl p-12 text-center border border-dashed border-slate-300 space-y-4">
-                        <div class="w-20 h-20 rounded-3xl bg-blue-50 text-blue-600 flex items-center justify-center text-2xl mx-auto shadow-inner">
-                            <i class="fas fa-ribbon"></i>
-                        </div>
-                        <div>
-                            <h4 class="font-black text-base text-slate-900">Henüz Kurdele Eklenmedi</h4>
-                            <p class="text-xs text-slate-500 mt-1 max-w-md mx-auto">Buket süsleme kurdelesi ekleyerek müşterilerin zevkine uygun kurdeleyi seçmesini sağlayın.
-                            </p>
-                        </div>
-                        <button type="button" @click="openRibbonModal()"
-                                class="py-2.5 px-6 bg-slate-900 hover:bg-black text-white rounded-2xl font-black text-xs inline-flex items-center gap-2 shadow-xs transition">
-                            <i class="fas fa-plus"></i>
-                            <span>İlk Kurdeleyi Ekle</span>
-                        </button>
-                    </div>
-                @else
-                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                        @foreach($ribbons as $rib)
-                            <div class="bg-white rounded-3xl p-4 border border-slate-200 shadow-2xs hover:shadow-sm transition flex flex-col justify-between space-y-3">
-                                <div>
-                                    <div class="w-full h-24 rounded-2xl overflow-hidden relative border border-slate-200 flex items-center justify-center"
-                                         style="background-color: {{ $rib->color_hex ?: '#e11d48' }};">
-                                        @if($rib->image_path)
-                                            <img src="{{ $rib->image_url }}" alt="{{ $rib->name }}" class="w-full h-full object-cover">
-                                        @else
-                                            <i class="fas fa-ribbon text-white/90 text-xl drop-shadow-sm"></i>
-                                        @endif
-                                    </div>
-
-                                    <div class="mt-3">
-                                        <h4 class="font-black text-sm text-slate-900 leading-snug">{{ $rib->name }}</h4>
-                                        @if($rib->price > 0)
-                                            <span class="text-[11px] font-bold text-slate-500">+₺{{ number_format($rib->price, 2, ',', '.') }}</span>
-                                        @else
-                                            <span class="text-[11px] font-bold text-emerald-600">Ücretsiz Seçenek</span>
-                                        @endif
-                                    </div>
-                                </div>
-
-                                <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                                    <button type="button" 
-                                            onclick="toggleRibbon({{ $rib->id }})"
-                                            id="rib-btn-{{ $rib->id }}"
-                                            class="px-2.5 py-1 rounded-xl font-black text-[11px] transition flex items-center gap-1 {{ $rib->is_active ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-slate-100 text-slate-500 border border-slate-200' }}">
-                                        <i class="fas {{ $rib->is_active ? 'fa-check-circle text-emerald-600' : 'fa-times-circle text-slate-400' }}"></i>
-                                        <span id="rib-text-{{ $rib->id }}">{{ $rib->is_active ? 'Aktif' : 'Pasif' }}</span>
-                                    </button>
-
-                                    <div class="flex items-center gap-1.5">
-                                        <button type="button" @click="openRibbonModal({{ json_encode($rib) }})"
-                                                class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition">
-                                            <i class="fas fa-edit text-xs"></i>
-                                        </button>
-
-                                        <form action="{{ route('admin.bouquet-items.ribbons.destroy', $rib) }}" method="POST" onsubmit="return confirm('Bu kurdeleyi silmek istediğinize emin misiniz?');">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="w-8 h-8 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 flex items-center justify-center transition">
-                                                <i class="fas fa-trash-alt text-xs"></i>
-                                            </button>
-                                        </form>
-                                    </div>
-                                </div>
-                            </div>
-                        @endforeach
-                    </div>
-                @endif
-            </div>
-
-            <!-- ============================================================== -->
-            <!-- TAB 4:  GENEL ATÖLYE KURALLARI (SETTINGS) -->
-            <!-- ============================================================== -->
-            <div x-show="tab === 'settings'" x-cloak class="max-w-2xl bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs space-y-6">
-                <div>
-                    <h3 class="font-black text-base text-slate-900">Buket Atölyesi Kuralları</h3>
-                    <p class="text-xs text-slate-500 mt-0.5">Sitedeki sihirbazın genel çalışma kurallarını belirleyin</p>
-                </div>
-
-                <form action="{{ route('admin.bouquet-items.settings.save') }}" method="POST" class="space-y-6">
+                <form method="POST" action="{{ route('admin.bouquet-items.settings.save') }}" class="flex flex-wrap items-center gap-3">
                     @csrf
+                    <input type="hidden" name="redirect_tab" :value="tab">
 
-                    <!-- Buket Sihirbazı Aktif/Pasif -->
-                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
-                        <div>
-                            <span class="font-black text-xs text-slate-900 block">Kendi Buketini Oluştur Sihirbazı</span>
-                            <span class="text-[11px] text-slate-500">Müşterilerin buket tasarlama sayfasına erişimini açıp kapatır.</span>
-                        </div>
-                        <label class="relative inline-flex items-center cursor-pointer">
-                            <input type="checkbox" name="custom_bouquet_enabled" value="1" {{ $isEnabled ? 'checked' : '' }} class="sr-only peer">
-                            <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
-                        </label>
+                    <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+                        <input type="hidden" name="custom_bouquet_enabled" value="0">
+                        <input type="checkbox" name="custom_bouquet_enabled" value="1" {{ $isEnabled ? 'checked' : '' }}
+                               class="rounded text-emerald-700 focus:ring-emerald-600 w-4 h-4">
+                        <span class="text-xs font-bold text-slate-800">Sihirbaz Aktif</span>
+                    </label>
+
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-xs font-bold text-slate-500">Min. Dal:</span>
+                        <input type="number"
+                               name="custom_bouquet_min_stems"
+                               value="{{ $minStems }}"
+                               min="1"
+                               max="101"
+                               required
+                               class="w-20 h-9 px-2.5 rounded-xl border border-slate-300 text-xs font-black text-center text-slate-900 focus:ring-emerald-600 focus:border-emerald-600">
                     </div>
 
-                    <!-- Minimum Dal Sayısı -->
-                    <div class="space-y-1.5">
-                        <label class="block text-xs font-black text-slate-800">Minimum Çiçek Dalı Zorunluluğu</label>
-                        <div class="flex items-center gap-3">
-                            <input type="number" min="1" max="50" name="custom_bouquet_min_stems" value="{{ $minStems }}"
-                                   class="w-32 py-2.5 px-3.5 rounded-2xl border border-slate-300 text-xs font-black text-center focus:ring-blue-500 focus:border-blue-500">
-                            <span class="text-xs font-bold text-slate-500">Dal (Çiçekçilik standardı: En az 7 dal)</span>
-                        </div>
-                        <p class="text-[11px] text-slate-400">Müşteri bu sayının altında çiçek seçtiğinde sepete ekleyemez.</p>
-                    </div>
-
-                    <button type="submit" class="py-3 px-6 bg-slate-900 hover:bg-black text-white rounded-2xl font-black text-xs flex items-center gap-2 shadow-xs transition">
-                        <i class="fas fa-save"></i>
-                        <span>Kuralları Kaydet</span>
+                    <button type="submit"
+                            class="h-9 px-4 rounded-xl bg-slate-900 hover:bg-emerald-800 text-white text-xs font-black transition cursor-pointer shadow-2xs">
+                        Kaydet
                     </button>
                 </form>
             </div>
 
+            <!-- DESTE TARZI SEKMELER -->
+            <div class="inline-flex flex-wrap gap-1 bg-slate-100 p-1 rounded-2xl border border-slate-200">
+                @foreach($sections as $key => $section)
+                    <button type="button"
+                            @click="tab = '{{ $key }}'"
+                            :class="tab === '{{ $key }}' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'"
+                            class="px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap">
+                        <span>{{ $section['tabLabel'] }}</span>
+                        <span class="px-1.5 py-0.5 rounded-md text-[10px] font-black"
+                              :class="tab === '{{ $key }}' ? 'bg-emerald-50 text-emerald-800' : 'bg-white/80 text-slate-600'">
+                            {{ $section['items']->count() }}
+                        </span>
+                    </button>
+                @endforeach
+            </div>
+
+            <!-- DESTE TARZI SATIR BAZLI LİSTE KONTEYNERLERİ -->
+            @foreach($sections as $key => $section)
+                <div x-show="tab === '{{ $key }}'" x-cloak class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs">
+                    <div class="px-5 py-3.5 bg-slate-50/70 border-b border-slate-200 flex items-center justify-between gap-3">
+                        <span class="text-xs font-black text-slate-700 uppercase tracking-wider">{{ $section['title'] }}</span>
+                        <button type="button"
+                                @click="{{ $section['modalFn'] }}()"
+                                class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black inline-flex items-center gap-1.5 transition cursor-pointer">
+                            <i class="fas fa-plus text-[10px]"></i>
+                            <span>Bu Sekmeye Ekle</span>
+                        </button>
+                    </div>
+
+                    <div class="divide-y divide-slate-100">
+                        @forelse($section['items'] as $item)
+                            @php
+                                $subtitle = $key === 'stems' ? ($item->meaning ?: 'Taze Dal Çiçek') : ($item->description ?: '');
+                                $hasSwatch = in_array($key, ['stems', 'packages', 'ribbons'], true) && !empty($item->color_hex);
+                            @endphp
+                            <div class="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-slate-50/60 transition">
+                                <div class="flex items-center gap-3.5 min-w-0 flex-1">
+                                    <!-- 56x56 Önizleme -->
+                                    @if($key === 'stems')
+                                        <div class="w-14 h-14 rounded-xl bg-white overflow-hidden border border-slate-200 shrink-0 flex items-center justify-center p-1">
+                                            <img src="{{ $item->image_url }}" alt="{{ $item->name }}" class="w-full h-full object-contain">
+                                        </div>
+                                    @elseif($key === 'sizes')
+                                        <div class="w-14 h-14 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-100 shrink-0 flex items-center justify-center text-lg">
+                                            @if(str_contains($item->icon ?? '', 'fa-'))
+                                                <i class="{{ $item->icon }}"></i>
+                                            @else
+                                                <span>{{ $item->icon ?: '💐' }}</span>
+                                            @endif
+                                        </div>
+                                    @else
+                                        <div class="w-14 h-14 rounded-xl overflow-hidden border border-slate-200 shrink-0 flex items-center justify-center"
+                                             style="background-color: {{ $item->color_hex ?: '#f8fafc' }};">
+                                            @if($item->image_path && $item->image_url)
+                                                <img src="{{ $item->image_url }}" alt="{{ $item->name }}" class="w-full h-full object-cover">
+                                            @else
+                                                <i class="fas {{ $key === 'packages' ? 'fa-box-open' : 'fa-ribbon' }} {{ in_array(strtolower((string)$item->color_hex), ['#ffffff', '#fff', '#f8fafc']) ? 'text-slate-400' : 'text-white/90' }} text-base"></i>
+                                            @endif
+                                        </div>
+                                    @endif
+
+                                    @if($hasSwatch)
+                                        <span class="w-5 h-5 rounded-full border border-slate-300 shrink-0 shadow-2xs"
+                                              style="background-color: {{ $item->color_hex }};"
+                                              title="{{ $item->color_hex }}"></span>
+                                    @endif
+
+                                    <div class="min-w-0">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <h4 class="text-sm font-black text-slate-900 leading-snug">{{ $item->name }}</h4>
+                                            @if($key === 'sizes' && !empty($item->badge))
+                                                <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-50 text-emerald-800 border border-emerald-200">
+                                                    {{ $item->badge }}
+                                                </span>
+                                            @endif
+                                            <span id="{{ $section['togglePrefix'] }}-badge-{{ $item->id }}"
+                                                  class="px-2 py-0.5 rounded-full text-[10px] font-black {{ $item->is_active ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200' }}">
+                                                {{ $item->is_active ? 'Aktif' : 'Pasif (Stok Dışı)' }}
+                                            </span>
+                                        </div>
+                                        @if($subtitle)
+                                            <p class="text-xs text-slate-500 mt-0.5 line-clamp-1">{{ $subtitle }}</p>
+                                        @endif
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center gap-1.5 shrink-0 flex-wrap sm:flex-nowrap">
+                                    <!-- Satır İçi Hızlı Fiyat Güncelleme -->
+                                    <form method="POST" action="{{ route('admin.bouquet-items.quick-price', ['type' => $key, 'id' => $item->id]) }}"
+                                          class="flex items-center gap-1.5">
+                                        @csrf
+                                        @method('PATCH')
+                                        <div class="relative w-24">
+                                            <input type="number"
+                                                   step="0.50"
+                                                   min="0"
+                                                   name="price"
+                                                   value="{{ (float) $item->price }}"
+                                                   required
+                                                   class="w-full h-9 pl-2 pr-10 rounded-xl border border-slate-300 text-xs font-black font-mono text-slate-900 text-right focus:border-emerald-600 focus:ring-emerald-600">
+                                            <span class="absolute right-2 top-2.5 text-[10px] font-bold text-slate-400 pointer-events-none">{{ $section['priceSuffix'] }}</span>
+                                        </div>
+                                        <button type="submit"
+                                                class="h-9 px-2.5 rounded-xl bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-200 text-xs font-black text-emerald-800 transition cursor-pointer">
+                                            Kaydet
+                                        </button>
+                                    </form>
+
+                                    <!-- Düzenle Modalı -->
+                                    <button type="button"
+                                            @click="{{ $section['modalFn'] }}(@js($item))"
+                                            class="h-9 px-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 transition inline-flex items-center gap-1 cursor-pointer">
+                                        <i class="fas fa-pen text-[10px] text-slate-400"></i>
+                                        <span>Düzenle</span>
+                                    </button>
+
+                                    <!-- Aktif / Pasif Toggle -->
+                                    <button type="button"
+                                            id="{{ $section['togglePrefix'] }}-btn-{{ $item->id }}"
+                                            onclick="toggleBouquetItem('{{ $section['togglePrefix'] }}', '{{ $section['toggleUrlBase'] }}', {{ $item->id }})"
+                                            class="h-9 px-2.5 rounded-xl text-xs font-black transition cursor-pointer {{ $item->is_active ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200' }}">
+                                        <span id="{{ $section['togglePrefix'] }}-text-{{ $item->id }}">{{ $item->is_active ? 'Pasif Yap' : 'Aktif Yap' }}</span>
+                                    </button>
+
+                                    <!-- Sil -->
+                                    <form method="POST" action="{{ route($section['destroyRoute'], $item) }}"
+                                          onsubmit="return confirm('Bu malzemeyi silmek istediğinize emin misiniz?');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit"
+                                                title="Sil"
+                                                class="w-9 h-9 rounded-xl bg-white hover:bg-red-50 text-red-600 border border-slate-200 hover:border-red-200 transition flex items-center justify-center cursor-pointer">
+                                            <i class="fas fa-trash-alt text-xs"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        @empty
+                            <div class="p-10 text-center space-y-3">
+                                <p class="text-xs font-bold text-slate-500">{{ $section['emptyText'] }}</p>
+                                <button type="button" @click="{{ $section['modalFn'] }}()"
+                                        class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black inline-flex items-center gap-1.5">
+                                    <i class="fas fa-plus text-[10px]"></i>
+                                    <span>İlk Kaydı Ekle</span>
+                                </button>
+                            </div>
+                        @endforelse
+                    </div>
+                </div>
+            @endforeach
+
         </div>
 
         <!-- ============================================================== -->
-        <!-- MODAL:  TEKLİ ÇİÇEK EKLE / DÜZENLE -->
+        <!-- MODAL 1: TEKLİ ÇİÇEK EKLE / DÜZENLE -->
         <!-- ============================================================== -->
         <div x-show="stemModal" x-cloak class="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-            <div @click.outside="stemModal = false" class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl space-y-5">
+            <div @click.outside="stemModal = false" class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-5">
                 <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                     <h3 class="font-black text-base text-slate-900 flex items-center gap-2">
-                        <i class="fas fa-spa text-blue-600"></i>
+                        <i class="fas fa-spa text-emerald-700"></i>
                         <span x-text="editingStem ? 'Çiçeği Düzenle' : 'Yeni Tekli Çiçek Ekle'"></span>
                     </h3>
-                    <button type="button" @click="stemModal = false" class="w-8 h-8 rounded-xl bg-slate-100 text-slate-400 hover:text-slate-700 flex items-center justify-center transition">
+                    <button type="button" @click="stemModal = false" class="w-8 h-8 rounded-xl bg-slate-100 text-slate-500 hover:text-slate-800 flex items-center justify-center cursor-pointer">
                         <i class="fas fa-times"></i>
                     </button>
                 </div>
 
-                <form :action="editingStem ? '{{ url('admin/buket-malzemeleri/cicekler') }}/' + editingStem.id : '{{ route('admin.bouquet-items.stems.store') }}'" 
+                <form :action="editingStem ? '{{ url('admin/buket-malzemeleri/cicekler') }}/' + editingStem.id : '{{ route('admin.bouquet-items.stems.store') }}'"
                       method="POST" enctype="multipart/form-data" class="space-y-4">
                     @csrf
-                    <template x-if="editingStem">
-                        <input type="hidden" name="_method" value="PUT">
-                    </template>
+                    <template x-if="editingStem"><input type="hidden" name="_method" value="PUT"></template>
 
                     <div class="grid grid-cols-2 gap-3">
                         <div class="col-span-2">
                             <label class="block text-xs font-black text-slate-700 mb-1">Çiçek Adı *</label>
-                            <input type="text" name="name" :value="editingStem ? editingStem.name : ''" required placeholder="Örn: Ekvador Kırmızı Gül"
-                                   class="w-full py-2.5 px-3.5 rounded-2xl border border-slate-300 text-xs font-bold focus:ring-blue-500 focus:border-blue-500">
+                            <input type="text" name="name" x-model="stemForm.name" required placeholder="Örn: Ekvador Kırmızı Gül"
+                                   class="w-full py-2.5 px-3.5 rounded-xl border border-slate-300 text-xs font-bold focus:ring-emerald-600 focus:border-emerald-600">
                         </div>
 
                         <div>
                             <label class="block text-xs font-black text-slate-700 mb-1">Dal Birim Fiyatı (₺) *</label>
-                            <input type="number" step="0.50" min="0" name="price" :value="editingStem ? editingStem.price : ''" required placeholder="55.00"
-                                   class="w-full py-2.5 px-3.5 rounded-2xl border border-slate-300 text-xs font-black focus:ring-blue-500 focus:border-blue-500">
+                            <input type="number" step="0.50" min="0" name="price" x-model="stemForm.price" required placeholder="55"
+                                   class="w-full py-2.5 px-3.5 rounded-xl border border-slate-300 text-xs font-black focus:ring-emerald-600 focus:border-emerald-600">
                         </div>
 
                         <div>
-                            <label class="block text-xs font-black text-slate-700 mb-1">İkon (FontAwesome)</label>
-                            <input type="text" name="icon" :value="editingStem ? editingStem.icon : 'fas fa-spa'" placeholder="fas fa-spa"
-                                   class="w-full py-2.5 px-3.5 rounded-2xl border border-slate-300 text-xs font-bold text-center focus:ring-blue-500 focus:border-blue-500">
+                            <label class="block text-xs font-black text-slate-700 mb-1">Renk Kodu (Hex)</label>
+                            <input type="text" name="color_hex" x-model="stemForm.color_hex" placeholder="#e11d48"
+                                   class="w-full py-2.5 px-3.5 rounded-xl border border-slate-300 text-xs font-mono font-bold focus:ring-emerald-600 focus:border-emerald-600">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-black text-slate-700 mb-1">Simge / Emoji</label>
+                            <input type="text" name="icon" x-model="stemForm.icon" placeholder="🌹"
+                                   class="w-full py-2.5 px-3.5 rounded-xl border border-slate-300 text-xs font-bold text-center focus:ring-emerald-600 focus:border-emerald-600">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-black text-slate-700 mb-1">Sıralama</label>
+                            <input type="number" name="sort_order" x-model="stemForm.sort_order"
+                                   class="w-full py-2.5 px-3.5 rounded-xl border border-slate-300 text-xs font-bold text-center focus:ring-emerald-600 focus:border-emerald-600">
                         </div>
 
                         <div class="col-span-2">
                             <label class="block text-xs font-black text-slate-700 mb-1">Anlamı / Kısa Açıklaması</label>
-                            <input type="text" name="meaning" :value="editingStem ? editingStem.meaning : ''" placeholder="Örn: Aşk, Tutku ve Asalet"
-                                   class="w-full py-2.5 px-3.5 rounded-2xl border border-slate-300 text-xs font-medium focus:ring-blue-500 focus:border-blue-500">
+                            <input type="text" name="meaning" x-model="stemForm.meaning" placeholder="Örn: Tutkulu aşk, asalet ve zarafet"
+                                   class="w-full py-2.5 px-3.5 rounded-xl border border-slate-300 text-xs font-medium focus:ring-emerald-600 focus:border-emerald-600">
                         </div>
 
                         <div class="col-span-2">
-                            <label class="block text-xs font-black text-slate-700 mb-1">Çiçek Fotoğrafı (Önerilen: 800 × 800 px Kare)
-                            </label>
+                            <label class="block text-xs font-black text-slate-700 mb-1">Çiçek Görseli (800 × 800 px Kare Önerilir)</label>
                             <input type="file" name="image" accept="image/*"
-                                   class="block w-full text-xs text-slate-600 border border-slate-300 rounded-2xl p-2 file:mr-3 file:py-1 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
-                            <p class="text-[10px] text-slate-400 mt-1">Telefonunuzdan çektiğiniz taze çiçek fotoğrafını yükleyebilirsiniz.</p>
+                                   class="block w-full text-xs text-slate-600 border border-slate-300 rounded-xl p-2 file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-black file:bg-emerald-50 file:text-emerald-800">
                         </div>
                     </div>
 
                     <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
-                        <button type="button" @click="stemModal = false" class="py-2.5 px-4 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">Vazgeç
-                        </button>
-                        <button type="submit" class="py-2.5 px-5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs shadow-xs transition">
+                        <button type="button" @click="stemModal = false" class="py-2.5 px-4 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer">Vazgeç</button>
+                        <button type="submit" class="py-2.5 px-5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs shadow-xs cursor-pointer">
                             <span x-text="editingStem ? 'Güncelle' : 'Çiçeği Kaydet'"></span>
                         </button>
                     </div>
@@ -609,70 +368,66 @@
         </div>
 
         <!-- ============================================================== -->
-        <!-- MODAL:  BUKET BOYUTU EKLE / DÜZENLE                          -->
+        <!-- MODAL 2: BUKET BOYUTU EKLE / DÜZENLE -->
         <!-- ============================================================== -->
         <div x-show="sizeModal" x-cloak class="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-            <div @click.outside="sizeModal = false" class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl space-y-5">
+            <div @click.outside="sizeModal = false" class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-5">
                 <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                     <h3 class="font-black text-base text-slate-900 flex items-center gap-2">
-                        <i class="fas fa-layer-group text-blue-600"></i>
+                        <i class="fas fa-layer-group text-emerald-700"></i>
                         <span x-text="editingSize ? 'Buket Boyutunu Düzenle' : 'Yeni Buket Boyutu Ekle'"></span>
                     </h3>
-                    <button type="button" @click="sizeModal = false" class="w-8 h-8 rounded-xl bg-slate-100 text-slate-400 hover:text-slate-700 flex items-center justify-center transition">
+                    <button type="button" @click="sizeModal = false" class="w-8 h-8 rounded-xl bg-slate-100 text-slate-500 hover:text-slate-800 flex items-center justify-center cursor-pointer">
                         <i class="fas fa-times"></i>
                     </button>
                 </div>
 
-                <form :action="editingSize ? '{{ url('admin/buket-malzemeleri/boyutlar') }}/' + editingSize.id : '{{ route('admin.bouquet-items.sizes.store') }}'" 
+                <form :action="editingSize ? '{{ url('admin/buket-malzemeleri/boyutlar') }}/' + editingSize.id : '{{ route('admin.bouquet-items.sizes.store') }}'"
                       method="POST" enctype="multipart/form-data" class="space-y-4">
                     @csrf
-                    <template x-if="editingSize">
-                        <input type="hidden" name="_method" value="PUT">
-                    </template>
+                    <template x-if="editingSize"><input type="hidden" name="_method" value="PUT"></template>
 
                     <div class="grid grid-cols-2 gap-3">
                         <div class="col-span-2">
                             <label class="block text-xs font-black text-slate-700 mb-1">Boyut Adı *</label>
-                            <input type="text" name="name" :value="editingSize ? editingSize.name : ''" required placeholder="Örn: Büyük Boy (Deluxe)"
-                                   class="w-full py-2.5 px-3.5 rounded-2xl border border-slate-300 text-xs font-bold focus:ring-blue-500 focus:border-blue-500">
+                            <input type="text" name="name" x-model="sizeForm.name" required placeholder="Örn: Dolgun Boy (Deluxe)"
+                                   class="w-full py-2.5 px-3.5 rounded-xl border border-slate-300 text-xs font-bold focus:ring-emerald-600 focus:border-emerald-600">
                         </div>
 
                         <div>
                             <label class="block text-xs font-black text-slate-700 mb-1">Ek Ücret (₺) *</label>
-                            <input type="number" step="1" min="0" name="price" :value="editingSize ? editingSize.price : '0'" required placeholder="0"
-                                   class="w-full py-2.5 px-3.5 rounded-2xl border border-slate-300 text-xs font-black focus:ring-blue-500 focus:border-blue-500">
-                            <p class="text-[10px] text-slate-400 mt-1">Standart boyut için 0 girebilirsiniz.</p>
+                            <input type="number" step="0.50" min="0" name="price" x-model="sizeForm.price" required
+                                   class="w-full py-2.5 px-3.5 rounded-xl border border-slate-300 text-xs font-black focus:ring-emerald-600 focus:border-emerald-600">
                         </div>
 
                         <div>
                             <label class="block text-xs font-black text-slate-700 mb-1">Rozet / Etiket</label>
-                            <input type="text" name="badge" :value="editingSize ? editingSize.badge : ''" placeholder="Örn: En Popüler"
-                                   class="w-full py-2.5 px-3.5 rounded-2xl border border-slate-300 text-xs font-bold focus:ring-blue-500 focus:border-blue-500">
+                            <input type="text" name="badge" x-model="sizeForm.badge" placeholder="En Popüler"
+                                   class="w-full py-2.5 px-3.5 rounded-xl border border-slate-300 text-xs font-bold focus:ring-emerald-600 focus:border-emerald-600">
                         </div>
 
                         <div>
-                            <label class="block text-xs font-black text-slate-700 mb-1">İkon (FontAwesome)</label>
-                            <input type="text" name="icon" :value="editingSize ? editingSize.icon : 'fas fa-layer-group'" placeholder="fas fa-layer-group"
-                                   class="w-full py-2.5 px-3.5 rounded-2xl border border-slate-300 text-xs font-bold text-center focus:ring-blue-500 focus:border-blue-500">
+                            <label class="block text-xs font-black text-slate-700 mb-1">İkon</label>
+                            <input type="text" name="icon" x-model="sizeForm.icon" placeholder="fas fa-layer-group"
+                                   class="w-full py-2.5 px-3.5 rounded-xl border border-slate-300 text-xs font-bold text-center focus:ring-emerald-600 focus:border-emerald-600">
                         </div>
 
                         <div>
                             <label class="block text-xs font-black text-slate-700 mb-1">Sıralama</label>
-                            <input type="number" name="sort_order" :value="editingSize ? editingSize.sort_order : '0'"
-                                   class="w-full py-2.5 px-3.5 rounded-2xl border border-slate-300 text-xs font-bold text-center focus:ring-blue-500 focus:border-blue-500">
+                            <input type="number" name="sort_order" x-model="sizeForm.sort_order"
+                                   class="w-full py-2.5 px-3.5 rounded-xl border border-slate-300 text-xs font-bold text-center focus:ring-emerald-600 focus:border-emerald-600">
                         </div>
 
                         <div class="col-span-2">
                             <label class="block text-xs font-black text-slate-700 mb-1">Açıklama</label>
-                            <input type="text" name="description" :value="editingSize ? editingSize.description : ''" placeholder="Örn: Ekstra dolgun yeşillik ve geniş buket sarımı"
-                                   class="w-full py-2.5 px-3.5 rounded-2xl border border-slate-300 text-xs font-medium focus:ring-blue-500 focus:border-blue-500">
+                            <input type="text" name="description" x-model="sizeForm.description" placeholder="Örn: Ekstra dolgun yeşillik ve geniş katmanlı sarım"
+                                   class="w-full py-2.5 px-3.5 rounded-xl border border-slate-300 text-xs font-medium focus:ring-emerald-600 focus:border-emerald-600">
                         </div>
                     </div>
 
                     <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
-                        <button type="button" @click="sizeModal = false" class="py-2.5 px-4 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">Vazgeç
-                        </button>
-                        <button type="submit" class="py-2.5 px-5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs shadow-xs transition">
+                        <button type="button" @click="sizeModal = false" class="py-2.5 px-4 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer">Vazgeç</button>
+                        <button type="submit" class="py-2.5 px-5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs shadow-xs cursor-pointer">
                             <span x-text="editingSize ? 'Güncelle' : 'Boyutu Kaydet'"></span>
                         </button>
                     </div>
@@ -681,64 +436,60 @@
         </div>
 
         <!-- ============================================================== -->
-        <!-- MODAL:  AMBALAJ KAĞIDI EKLE / DÜZENLE -->
+        <!-- MODAL 3: AMBALAJ KAĞIDI EKLE / DÜZENLE -->
         <!-- ============================================================== -->
         <div x-show="packageModal" x-cloak class="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-            <div @click.outside="packageModal = false" class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl space-y-5">
+            <div @click.outside="packageModal = false" class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-5">
                 <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                     <h3 class="font-black text-base text-slate-900 flex items-center gap-2">
-                        <i class="fas fa-box-open text-blue-600"></i>
+                        <i class="fas fa-box-open text-emerald-700"></i>
                         <span x-text="editingPackage ? 'Ambalajı Düzenle' : 'Yeni Ambalaj Kağıdı Ekle'"></span>
                     </h3>
-                    <button type="button" @click="packageModal = false" class="w-8 h-8 rounded-xl bg-slate-100 text-slate-400 hover:text-slate-700 flex items-center justify-center transition">
+                    <button type="button" @click="packageModal = false" class="w-8 h-8 rounded-xl bg-slate-100 text-slate-500 hover:text-slate-800 flex items-center justify-center cursor-pointer">
                         <i class="fas fa-times"></i>
                     </button>
                 </div>
 
-                <form :action="editingPackage ? '{{ url('admin/buket-malzemeleri/ambalajlar') }}/' + editingPackage.id : '{{ route('admin.bouquet-items.packages.store') }}'" 
+                <form :action="editingPackage ? '{{ url('admin/buket-malzemeleri/ambalajlar') }}/' + editingPackage.id : '{{ route('admin.bouquet-items.packages.store') }}'"
                       method="POST" enctype="multipart/form-data" class="space-y-4">
                     @csrf
-                    <template x-if="editingPackage">
-                        <input type="hidden" name="_method" value="PUT">
-                    </template>
+                    <template x-if="editingPackage"><input type="hidden" name="_method" value="PUT"></template>
 
                     <div class="grid grid-cols-2 gap-3">
                         <div class="col-span-2">
                             <label class="block text-xs font-black text-slate-700 mb-1">Ambalaj Adı *</label>
-                            <input type="text" name="name" :value="editingPackage ? editingPackage.name : ''" required placeholder="Örn: Pastel Pembe Kraft Kağıt"
-                                   class="w-full py-2.5 px-3.5 rounded-2xl border border-slate-300 text-xs font-bold focus:ring-blue-500 focus:border-blue-500">
+                            <input type="text" name="name" x-model="packageForm.name" required placeholder="Örn: Mat Lüks Siyah Kağıt"
+                                   class="w-full py-2.5 px-3.5 rounded-xl border border-slate-300 text-xs font-bold focus:ring-emerald-600 focus:border-emerald-600">
                         </div>
 
                         <div>
-                            <label class="block text-xs font-black text-slate-700 mb-1">Ek Fiyat (₺, opsiyonel)</label>
-                            <input type="number" step="0.50" min="0" name="price" :value="editingPackage ? editingPackage.price : '0'" placeholder="0"
-                                   class="w-full py-2.5 px-3.5 rounded-2xl border border-slate-300 text-xs font-black focus:ring-blue-500 focus:border-blue-500">
+                            <label class="block text-xs font-black text-slate-700 mb-1">Ek Fiyat (₺)</label>
+                            <input type="number" step="0.50" min="0" name="price" x-model="packageForm.price"
+                                   class="w-full py-2.5 px-3.5 rounded-xl border border-slate-300 text-xs font-black focus:ring-emerald-600 focus:border-emerald-600">
                         </div>
 
                         <div>
                             <label class="block text-xs font-black text-slate-700 mb-1">Renk Kodu (Hex)</label>
-                            <input type="text" name="color_hex" :value="editingPackage ? editingPackage.color_hex : '#fbcfe8'" placeholder="#fbcfe8"
-                                   class="w-full py-2.5 px-3.5 rounded-2xl border border-slate-300 text-xs font-mono font-bold focus:ring-blue-500 focus:border-blue-500">
+                            <input type="text" name="color_hex" x-model="packageForm.color_hex" placeholder="#fbcfe8"
+                                   class="w-full py-2.5 px-3.5 rounded-xl border border-slate-300 text-xs font-mono font-bold focus:ring-emerald-600 focus:border-emerald-600">
                         </div>
 
                         <div class="col-span-2">
                             <label class="block text-xs font-black text-slate-700 mb-1">Kısa Açıklaması</label>
-                            <input type="text" name="description" :value="editingPackage ? editingPackage.description : ''" placeholder="Örn: Romantik, tatlı pastel tonlar"
-                                   class="w-full py-2.5 px-3.5 rounded-2xl border border-slate-300 text-xs font-medium focus:ring-blue-500 focus:border-blue-500">
+                            <input type="text" name="description" x-model="packageForm.description" placeholder="Örn: Yumuşak romantik pastel tonlar"
+                                   class="w-full py-2.5 px-3.5 rounded-xl border border-slate-300 text-xs font-medium focus:ring-emerald-600 focus:border-emerald-600">
                         </div>
 
                         <div class="col-span-2">
-                            <label class="block text-xs font-black text-slate-700 mb-1">Ambalaj Fotoğrafı (Önerilen: 800 × 800 px)
-                            </label>
+                            <label class="block text-xs font-black text-slate-700 mb-1">Ambalaj Fotoğrafı (Opsiyonel)</label>
                             <input type="file" name="image" accept="image/*"
-                                   class="block w-full text-xs text-slate-600 border border-slate-300 rounded-2xl p-2 file:mr-3 file:py-1 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-amber-50 file:text-amber-700 hover:file:bg-amber-100">
+                                   class="block w-full text-xs text-slate-600 border border-slate-300 rounded-xl p-2 file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-black file:bg-emerald-50 file:text-emerald-800">
                         </div>
                     </div>
 
                     <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
-                        <button type="button" @click="packageModal = false" class="py-2.5 px-4 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">Vazgeç
-                        </button>
-                        <button type="submit" class="py-2.5 px-5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs shadow-xs transition">
+                        <button type="button" @click="packageModal = false" class="py-2.5 px-4 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer">Vazgeç</button>
+                        <button type="submit" class="py-2.5 px-5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs shadow-xs cursor-pointer">
                             <span x-text="editingPackage ? 'Güncelle' : 'Ambalajı Kaydet'"></span>
                         </button>
                     </div>
@@ -747,58 +498,54 @@
         </div>
 
         <!-- ============================================================== -->
-        <!-- MODAL:  KURDELE EKLE / DÜZENLE -->
+        <!-- MODAL 4: KURDELE EKLE / DÜZENLE -->
         <!-- ============================================================== -->
         <div x-show="ribbonModal" x-cloak class="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-            <div @click.outside="ribbonModal = false" class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl space-y-5">
+            <div @click.outside="ribbonModal = false" class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-5">
                 <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                     <h3 class="font-black text-base text-slate-900 flex items-center gap-2">
-                        <i class="fas fa-ribbon text-blue-600"></i>
+                        <i class="fas fa-ribbon text-emerald-700"></i>
                         <span x-text="editingRibbon ? 'Kurdeleyi Düzenle' : 'Yeni Kurdele Ekle'"></span>
                     </h3>
-                    <button type="button" @click="ribbonModal = false" class="w-8 h-8 rounded-xl bg-slate-100 text-slate-400 hover:text-slate-700 flex items-center justify-center transition">
+                    <button type="button" @click="ribbonModal = false" class="w-8 h-8 rounded-xl bg-slate-100 text-slate-500 hover:text-slate-800 flex items-center justify-center cursor-pointer">
                         <i class="fas fa-times"></i>
                     </button>
                 </div>
 
-                <form :action="editingRibbon ? '{{ url('admin/buket-malzemeleri/kurdeleler') }}/' + editingRibbon.id : '{{ route('admin.bouquet-items.ribbons.store') }}'" 
+                <form :action="editingRibbon ? '{{ url('admin/buket-malzemeleri/kurdeleler') }}/' + editingRibbon.id : '{{ route('admin.bouquet-items.ribbons.store') }}'"
                       method="POST" enctype="multipart/form-data" class="space-y-4">
                     @csrf
-                    <template x-if="editingRibbon">
-                        <input type="hidden" name="_method" value="PUT">
-                    </template>
+                    <template x-if="editingRibbon"><input type="hidden" name="_method" value="PUT"></template>
 
                     <div class="grid grid-cols-2 gap-3">
                         <div class="col-span-2">
                             <label class="block text-xs font-black text-slate-700 mb-1">Kurdele Adı *</label>
-                            <input type="text" name="name" :value="editingRibbon ? editingRibbon.name : ''" required placeholder="Örn: Saten Bordo / Kırmızı"
-                                   class="w-full py-2.5 px-3.5 rounded-2xl border border-slate-300 text-xs font-bold focus:ring-blue-500 focus:border-blue-500">
+                            <input type="text" name="name" x-model="ribbonForm.name" required placeholder="Örn: Bordo Saten Kurdele"
+                                   class="w-full py-2.5 px-3.5 rounded-xl border border-slate-300 text-xs font-bold focus:ring-emerald-600 focus:border-emerald-600">
                         </div>
 
                         <div>
-                            <label class="block text-xs font-black text-slate-700 mb-1">Ek Fiyat (₺, opsiyonel)</label>
-                            <input type="number" step="0.50" min="0" name="price" :value="editingRibbon ? editingRibbon.price : '0'" placeholder="0"
-                                   class="w-full py-2.5 px-3.5 rounded-2xl border border-slate-300 text-xs font-black focus:ring-blue-500 focus:border-blue-500">
+                            <label class="block text-xs font-black text-slate-700 mb-1">Ek Fiyat (₺)</label>
+                            <input type="number" step="0.50" min="0" name="price" x-model="ribbonForm.price"
+                                   class="w-full py-2.5 px-3.5 rounded-xl border border-slate-300 text-xs font-black focus:ring-emerald-600 focus:border-emerald-600">
                         </div>
 
                         <div>
                             <label class="block text-xs font-black text-slate-700 mb-1">Renk Kodu (Hex)</label>
-                            <input type="text" name="color_hex" :value="editingRibbon ? editingRibbon.color_hex : '#e11d48'" placeholder="#e11d48"
-                                   class="w-full py-2.5 px-3.5 rounded-2xl border border-slate-300 text-xs font-mono font-bold focus:ring-blue-500 focus:border-blue-500">
+                            <input type="text" name="color_hex" x-model="ribbonForm.color_hex" placeholder="#e11d48"
+                                   class="w-full py-2.5 px-3.5 rounded-xl border border-slate-300 text-xs font-mono font-bold focus:ring-emerald-600 focus:border-emerald-600">
                         </div>
 
                         <div class="col-span-2">
-                            <label class="block text-xs font-black text-slate-700 mb-1">Kurdele Fotoğrafı (Önerilen: 800 × 800 px)
-                            </label>
+                            <label class="block text-xs font-black text-slate-700 mb-1">Kurdele Fotoğrafı (Opsiyonel)</label>
                             <input type="file" name="image" accept="image/*"
-                                   class="block w-full text-xs text-slate-600 border border-slate-300 rounded-2xl p-2 file:mr-3 file:py-1 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100">
+                                   class="block w-full text-xs text-slate-600 border border-slate-300 rounded-xl p-2 file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-black file:bg-emerald-50 file:text-emerald-800">
                         </div>
                     </div>
 
                     <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
-                        <button type="button" @click="ribbonModal = false" class="py-2.5 px-4 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">Vazgeç
-                        </button>
-                        <button type="submit" class="py-2.5 px-5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs shadow-xs transition">
+                        <button type="button" @click="ribbonModal = false" class="py-2.5 px-4 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer">Vazgeç</button>
+                        <button type="submit" class="py-2.5 px-5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs shadow-xs cursor-pointer">
                             <span x-text="editingRibbon ? 'Güncelle' : 'Kurdeleyi Kaydet'"></span>
                         </button>
                     </div>
@@ -808,35 +555,66 @@
 
     </div>
 
-    <!-- AJAX TOGGLE SCRIPTS -->
-    <script>function toggleStem(id) {
-            fetch('{{ url('admin/buket-malzemeleri/cicekler') }}/' + id + '/toggle', {
-                method: 'PATCH',
-                headers: {
-                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                    'Accept': 'application/json'
+    <script>
+        function bouquetAdminManager(initialTab) {
+            return {
+                tab: initialTab || 'stems',
+                stemModal: false,
+                sizeModal: false,
+                packageModal: false,
+                ribbonModal: false,
+                editingStem: null,
+                editingSize: null,
+                editingPackage: null,
+                editingRibbon: null,
+                stemForm: { name: '', price: '55', meaning: '', icon: '🌸', color_hex: '#e11d48', sort_order: 0 },
+                sizeForm: { name: '', price: '0', badge: '', description: '', icon: 'fas fa-layer-group', sort_order: 0 },
+                packageForm: { name: '', price: '0', description: '', color_hex: '#fbcfe8', sort_order: 0 },
+                ribbonForm: { name: '', price: '0', color_hex: '#e11d48', sort_order: 0 },
+
+                openCreateForActiveTab() {
+                    if (this.tab === 'sizes') return this.openSizeModal();
+                    if (this.tab === 'packages') return this.openPackageModal();
+                    if (this.tab === 'ribbons') return this.openRibbonModal();
+                    return this.openStemModal();
+                },
+
+                openStemModal(item = null) {
+                    this.editingStem = item;
+                    this.stemForm = item
+                        ? { name: item.name || '', price: item.price ?? '0', meaning: item.meaning || '', icon: item.icon || '🌸', color_hex: item.color_hex || '#e11d48', sort_order: item.sort_order ?? 0 }
+                        : { name: '', price: '55', meaning: '', icon: '🌸', color_hex: '#e11d48', sort_order: 0 };
+                    this.stemModal = true;
+                },
+
+                openSizeModal(item = null) {
+                    this.editingSize = item;
+                    this.sizeForm = item
+                        ? { name: item.name || '', price: item.price ?? '0', badge: item.badge || '', description: item.description || '', icon: item.icon || 'fas fa-layer-group', sort_order: item.sort_order ?? 0 }
+                        : { name: '', price: '0', badge: '', description: '', icon: 'fas fa-layer-group', sort_order: 0 };
+                    this.sizeModal = true;
+                },
+
+                openPackageModal(item = null) {
+                    this.editingPackage = item;
+                    this.packageForm = item
+                        ? { name: item.name || '', price: item.price ?? '0', description: item.description || '', color_hex: item.color_hex || '#fbcfe8', sort_order: item.sort_order ?? 0 }
+                        : { name: '', price: '0', description: '', color_hex: '#fbcfe8', sort_order: 0 };
+                    this.packageModal = true;
+                },
+
+                openRibbonModal(item = null) {
+                    this.editingRibbon = item;
+                    this.ribbonForm = item
+                        ? { name: item.name || '', price: item.price ?? '0', color_hex: item.color_hex || '#e11d48', sort_order: item.sort_order ?? 0 }
+                        : { name: '', price: '0', color_hex: '#e11d48', sort_order: 0 };
+                    this.ribbonModal = true;
                 }
-            })
-            .then(res => res.json())
-            .then(data => {
-                if(data.success) {
-                    const btn = document.getElementById('stem-btn-' + id);
-                    const txt = document.getElementById('stem-text-' + id);
-                    if(data.is_active) {
-                        btn.className = 'px-2.5 py-1 rounded-xl font-black text-[11px] transition flex items-center gap-1 bg-emerald-50 text-emerald-800 border border-emerald-200';
-                        txt.innerText = 'Aktif';
-                        btn.querySelector('i').className = 'fas fa-check-circle text-emerald-600';
-                    } else {
-                        btn.className = 'px-2.5 py-1 rounded-xl font-black text-[11px] transition flex items-center gap-1 bg-slate-100 text-slate-500 border border-slate-200';
-                        txt.innerText = 'Pasif';
-                        btn.querySelector('i').className = 'fas fa-times-circle text-slate-400';
-                    }
-                }
-            });
+            };
         }
 
-        function togglePackage(id) {
-            fetch('{{ url('admin/buket-malzemeleri/ambalajlar') }}/' + id + '/toggle', {
+        function toggleBouquetItem(prefix, urlBase, id) {
+            fetch(urlBase + '/' + id + '/toggle', {
                 method: 'PATCH',
                 headers: {
                     'X-CSRF-TOKEN': '{{ csrf_token() }}',
@@ -845,69 +623,25 @@
             })
             .then(res => res.json())
             .then(data => {
-                if(data.success) {
-                    const btn = document.getElementById('pkg-btn-' + id);
-                    const txt = document.getElementById('pkg-text-' + id);
-                    if(data.is_active) {
-                        btn.className = 'px-2.5 py-1 rounded-xl font-black text-[11px] transition flex items-center gap-1 bg-emerald-50 text-emerald-800 border border-emerald-200';
-                        txt.innerText = 'Aktif';
-                        btn.querySelector('i').className = 'fas fa-check-circle text-emerald-600';
-                    } else {
-                        btn.className = 'px-2.5 py-1 rounded-xl font-black text-[11px] transition flex items-center gap-1 bg-slate-100 text-slate-500 border border-slate-200';
-                        txt.innerText = 'Pasif';
-                        btn.querySelector('i').className = 'fas fa-times-circle text-slate-400';
-                    }
-                }
-            });
-        }
+                if (!data.success) return;
 
-        function toggleRibbon(id) {
-            fetch('{{ url('admin/buket-malzemeleri/kurdeleler') }}/' + id + '/toggle', {
-                method: 'PATCH',
-                headers: {
-                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                    'Accept': 'application/json'
-                }
-            })
-            .then(res => res.json())
-            .then(data => {
-                if(data.success) {
-                    const btn = document.getElementById('rib-btn-' + id);
-                    const txt = document.getElementById('rib-text-' + id);
-                    if(data.is_active) {
-                        btn.className = 'px-2.5 py-1 rounded-xl font-black text-[11px] transition flex items-center gap-1 bg-emerald-50 text-emerald-800 border border-emerald-200';
-                        txt.innerText = 'Aktif';
-                        btn.querySelector('i').className = 'fas fa-check-circle text-emerald-600';
-                    } else {
-                        btn.className = 'px-2.5 py-1 rounded-xl font-black text-[11px] transition flex items-center gap-1 bg-slate-100 text-slate-500 border border-slate-200';
-                        txt.innerText = 'Pasif';
-                        btn.querySelector('i').className = 'fas fa-times-circle text-slate-400';
-                    }
-                }
-            });
-        }
+                const btn = document.getElementById(prefix + '-btn-' + id);
+                const txt = document.getElementById(prefix + '-text-' + id);
+                const badge = document.getElementById(prefix + '-badge-' + id);
 
-        function toggleSize(id) {
-            fetch('{{ url('admin/buket-malzemeleri/boyutlar') }}/' + id + '/toggle', {
-                method: 'PATCH',
-                headers: {
-                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                    'Accept': 'application/json'
-                }
-            })
-            .then(res => res.json())
-            .then(data => {
-                if(data.success) {
-                    const btn = document.getElementById('size-btn-' + id);
-                    const txt = document.getElementById('size-text-' + id);
-                    if(data.is_active) {
-                        btn.className = 'px-2.5 py-1 rounded-xl font-black text-[11px] transition flex items-center gap-1 bg-emerald-50 text-emerald-800 border border-emerald-200';
-                        txt.innerText = 'Aktif';
-                        btn.querySelector('i').className = 'fas fa-check-circle text-emerald-600';
-                    } else {
-                        btn.className = 'px-2.5 py-1 rounded-xl font-black text-[11px] transition flex items-center gap-1 bg-slate-100 text-slate-500 border border-slate-200';
-                        txt.innerText = 'Pasif';
-                        btn.querySelector('i').className = 'fas fa-times-circle text-slate-400';
+                if (data.is_active) {
+                    if (btn) btn.className = 'h-9 px-3 rounded-xl text-xs font-black transition cursor-pointer bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200';
+                    if (txt) txt.innerText = 'Pasif Yap';
+                    if (badge) {
+                        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200';
+                        badge.innerText = 'Aktif';
+                    }
+                } else {
+                    if (btn) btn.className = 'h-9 px-3 rounded-xl text-xs font-black transition cursor-pointer bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200';
+                    if (txt) txt.innerText = 'Aktif Yap';
+                    if (badge) {
+                        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-black bg-red-50 text-red-700 border border-red-200';
+                        badge.innerText = 'Pasif (Stok Dışı)';
                     }
                 }
             });

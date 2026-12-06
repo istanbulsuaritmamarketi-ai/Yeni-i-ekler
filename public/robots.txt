@@ -8,4 +8,4 @@ Disallow: /password/
 Disallow: /sepet
 Disallow: /odeme
 
-Sitemap: https://istanbulsuaritmamarketi.com/sitemap.xml
+Sitemap: https://tazebuketler.com/sitemap.xml

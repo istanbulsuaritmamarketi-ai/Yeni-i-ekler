@@ -308,13 +308,14 @@
             <div class="w-16 h-16 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center text-3xl mx-auto mb-3">
                 <i class="fas fa-search"></i>
             </div>
-            <h3 class="text-base font-black text-slate-900">Aradığınız Kriterde Çiçek Bulunamadı</h3>
+            <h2 class="text-base font-black text-slate-900">Aradığınız Kriterde Çiçek Bulunamadı</h2>
             <p class="text-xs text-slate-500 mt-1 mb-4">Seçtiğiniz filtreleri gevşeterek tüm tasarımlara göz atabilirsiniz.</p>
             <a href="{{ $actionUrl }}" class="px-5 py-2.5 bg-rose-600 text-white text-xs font-black rounded-sm inline-block">
                 Filtreleri Temizle
             </a>
         </div>
     @else
+        <h2 class="sr-only">{{ $lockedCategory ? $lockedCategory->name . ' Modelleri' : 'Çiçek ve Buket Modelleri' }}</h2>
         <div class="grid gap-3 sm:gap-4" :class="gridClasses">
             @foreach($products as $prod)
                 <x-product-card :product="$prod" :category-label="$lockedCategory?->name" />

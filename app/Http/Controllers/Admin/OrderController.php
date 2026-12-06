@@ -15,19 +15,14 @@ class OrderController extends Controller
         $tab = $request->get('tab', 'all');
         $search = $request->get('search');
 
-        // Canlı Sayaçlar (Florist Badge Counts)
-        $counts = [
-            'all' => Order::count(),
-            'today' => Order::where(function ($q) {
-                $q->whereDate('delivery_date', Carbon::today())
-                  ->orWhereDate('created_at', Carbon::today());
-            })->count(),
-            'preparing' => Order::whereIn('status', ['Yeni Sipariş', 'Atölyede Hazırlanıyor', 'Hazırlanıyor', 'pending', 'processing'])->count(),
-            'photo_review' => Order::where('status', 'Fotoğraf Onayında')->count(),
-            'on_delivery' => Order::whereIn('status', ['Kuryede / Dağıtımda', 'Yolda', 'on_delivery', 'Kuryede'])->count(),
-            'completed' => Order::whereIn('status', ['Teslim Edildi', 'Tamamlandı'])->count(),
-            'cancelled' => Order::whereIn('status', ['İptal Edildi', 'İptal edildi', 'cancelled'])->count(),
-        ];
+        $counts = WorkshopController::getStageCounts();
+        $preparingStatuses = array_merge(
+            WorkshopController::STATUS_GROUPS['pending'],
+            WorkshopController::STATUS_GROUPS['preparing'],
+        );
+        $counts['preparing'] = count($preparingStatuses) > 0
+            ? ($counts['pending'] + $counts['preparing'])
+            : 0;
 
         $query = Order::with(['region', 'items.product'])->latest();
 
@@ -50,17 +45,20 @@ class OrderController extends Controller
                   ->orWhereDate('created_at', Carbon::today());
             });
         } elseif ($tab === 'preparing') {
-            $query->whereIn('status', ['Yeni Sipariş', 'Atölyede Hazırlanıyor', 'Hazırlanıyor', 'pending', 'processing']);
+            $query->whereIn('status', $preparingStatuses);
         } elseif ($tab === 'photo_review') {
-            $query->where('status', 'Fotoğraf Onayında');
+            $query->whereIn('status', WorkshopController::STATUS_GROUPS['photo_review']);
         } elseif ($tab === 'on_delivery') {
-            $query->whereIn('status', ['Kuryede / Dağıtımda', 'Yolda', 'on_delivery', 'Kuryede']);
+            $query->whereIn('status', WorkshopController::STATUS_GROUPS['on_delivery']);
         } elseif ($tab === 'completed') {
-            $query->whereIn('status', ['Teslim Edildi', 'Tamamlandı']);
+            $query->whereIn('status', WorkshopController::STATUS_GROUPS['completed']);
         } elseif ($tab === 'cancelled') {
-            $query->whereIn('status', ['İptal Edildi', 'İptal edildi', 'cancelled']);
+            $query->whereIn('status', WorkshopController::STATUS_GROUPS['cancelled']);
         } elseif ($tab === 'active') {
-            $query->whereNotIn('status', ['Teslim Edildi', 'Tamamlandı', 'İptal Edildi', 'İptal edildi', 'cancelled']);
+            $query->whereNotIn('status', array_merge(
+                WorkshopController::STATUS_GROUPS['completed'],
+                WorkshopController::STATUS_GROUPS['cancelled'],
+            ));
         }
 
         $orders = $query->paginate(20)->withQueryString();

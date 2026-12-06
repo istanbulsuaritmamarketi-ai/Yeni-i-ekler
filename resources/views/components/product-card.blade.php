@@ -38,9 +38,11 @@
     <a href="{{ route('product.show', $product->slug) }}" class="relative aspect-square bg-white p-2 overflow-hidden block">
         <img src="{{ $product->image_url }}"
              alt="{{ $product->name }}"
+             width="400"
+             height="400"
              loading="lazy"
              decoding="async"
-             class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300">
+             class="w-full h-full object-contain">
     </a>
 
     <!-- Kart İçeriği -->

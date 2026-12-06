@@ -1,6 +1,6 @@
 <x-frontend-layout 
-    title="Tüm Çiçek Kategorileri &amp; Özel Koleksiyonlar — Tazecicekler.com" 
-    description="Güller, orkideler, kutuda çiçekler, doğum günü, yıldönümü ve çelenk modelleri. Türkiye geneli aynı gün hızlı teslimat.">
+    title="Tüm Çiçek Kategorileri &amp; Koleksiyonlar — TazeBuketler.com" 
+    description="Güller, orkideler, vazoda ve kutuda çiçekler, papatya buketleri ve çelenk modelleri. Aynı gün hızlı teslimat ve fotoğraflı onay garantisiyle hemen sipariş verin.">
 
     <!-- Breadcrumb & Header (Sade & Kompakt) -->
     <div class="bg-rose-700 text-white py-6 sm:py-8 px-4 sm:px-6 lg:px-8 border-b border-rose-800">

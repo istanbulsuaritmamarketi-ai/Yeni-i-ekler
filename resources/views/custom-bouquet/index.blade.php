@@ -155,9 +155,13 @@
                                              :class="stems['{{ $stem['id'] }}'] > 0 ? 'border-rose-400 ring-2 ring-rose-500/15 bg-rose-50/20' : 'border-slate-200/80 hover:border-rose-300'">
                                             <div>
                                                 <div class="w-full h-36 rounded-2xl bg-slate-50/70 overflow-hidden mb-3 relative border border-slate-100">
-                                                    <img src="{{ $stem['image'] }}" alt="{{ $stem['name'] }}" class="w-full h-full object-contain p-2">
-                                                    <span class="absolute top-2 left-2 w-7 h-7 rounded-full bg-white/95 border border-slate-200/70 flex items-center justify-center text-sm shadow-2xs">
-                                                        {{ $stem['icon'] }}
+                                                    <img src="{{ $stem['image'] }}" alt="{{ $stem['name'] }}" width="200" height="144" loading="lazy" decoding="async" class="w-full h-full object-contain p-2">
+                                                    <span class="absolute top-2 left-2 w-7 h-7 rounded-full bg-white/95 border border-slate-200/70 flex items-center justify-center text-sm shadow-2xs text-rose-600">
+                                                        @if(str_contains($stem['icon'] ?? '', 'fa-'))
+                                                            <i class="{{ $stem['icon'] }} text-xs"></i>
+                                                        @else
+                                                            {{ $stem['icon'] }}
+                                                        @endif
                                                     </span>
                                                     <span class="absolute bottom-2 right-2 text-[10px] font-black bg-slate-900/85 text-white px-2.5 py-0.5 rounded-full">
                                                         ₺{{ number_format($stem['price'], 0, ',', '.') }} / Dal
@@ -290,7 +294,7 @@
                                                     <div>
                                                         @if(!empty($pkg['image']))
                                                             <div class="w-full h-16 rounded-xl mb-2 overflow-hidden bg-slate-50 border border-slate-100">
-                                                                <img src="{{ $pkg['image'] }}" alt="{{ $pkg['name'] }}" class="w-full h-full object-cover">
+                                                                <img src="{{ $pkg['image'] }}" alt="{{ $pkg['name'] }}" width="140" height="64" loading="lazy" decoding="async" class="w-full h-full object-cover">
                                                             </div>
                                                         @else
                                                             <div class="w-full h-14 rounded-xl mb-2 flex items-center justify-center shadow-inner" style="background: linear-gradient(135deg, {{ $pkg['color_hex'] }}33, {{ $pkg['color_hex'] }});">
@@ -451,7 +455,7 @@
                                             <template x-for="(bloom, bIdx) in previewBlooms" :key="'bl-' + bIdx + '-' + bloom.id">
                                                 <div class="absolute w-14 h-14 rounded-full bg-white p-1 shadow-md border-2 border-white transition-all duration-300"
                                                      :style="'left: ' + bloom.x + '%; top: ' + bloom.y + '%; transform: translate(-50%, -50%) rotate(' + bloom.rot + 'deg) scale(' + bloom.scale + '); z-index: ' + bloom.z + ';'">
-                                                    <img :src="bloom.image" :alt="bloom.name" class="w-full h-full object-contain rounded-full">
+                                                    <img :src="bloom.image" alt="Buket çiçeği" :alt="bloom.name" width="56" height="56" decoding="async" class="w-full h-full object-contain rounded-full">
                                                 </div>
                                             </template>
                                         </div>
@@ -501,7 +505,7 @@
                                     <template x-for="item in chosenStemsList" :key="'sum-' + item.id">
                                         <div class="flex items-center justify-between p-2.5 rounded-2xl bg-slate-50/80 border border-slate-100 text-xs gap-2">
                                             <div class="flex items-center gap-2 min-w-0">
-                                                <img :src="item.image" alt="" class="w-7 h-7 rounded-full object-contain bg-white border border-slate-200/60 shrink-0">
+                                                <img :src="item.image" alt="Seçilen çiçek dalı" :alt="item.name" width="28" height="28" decoding="async" class="w-7 h-7 rounded-full object-contain bg-white border border-slate-200/60 shrink-0">
                                                 <span class="font-bold text-slate-800 truncate" x-text="item.name"></span>
                                             </div>
                                             <div class="flex items-center gap-2 shrink-0">

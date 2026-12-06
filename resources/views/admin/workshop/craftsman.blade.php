@@ -1,600 +1,103 @@
 <!DOCTYPE html>
-<html lang="tr" class="h-full bg-slate-50">
+<html lang="tr" class="min-h-full bg-[#0b170e]">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="theme-color" content="#ffffff">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="theme-color" content="#0f1f13">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="Usta Ekranı">
-    <title>Sipariş Hazırlama Masası — {{ config('app.name', 'Taze Buketler') }}</title>
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Usta KDS">
+    <title>Usta Atölye Ekranı (KDS) — {{ config('app.name', 'TazeBuketler.com') }}</title>
 
-    <!-- TailwindCSS & FontAwesome & Alpine.js -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    @php
+        $favVer = file_exists(public_path('favicon.ico')) ? filemtime(public_path('favicon.ico')) : time();
+        $groups = \App\Http\Controllers\Admin\WorkshopController::STATUS_GROUPS;
+        $whatsappRaw = preg_replace('/[^0-9]/', '', $settings['whatsapp'] ?? '905013798236');
+        $onlineSalesOpen = \App\Models\FeatureFlag::enabled('online_sales', true);
+    @endphp
+    <link rel="icon" type="image/x-icon" href="/favicon.ico?v={{ $favVer }}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
     <style>
         [x-cloak] { display: none !important; }
-        
-        /* Çiçekçi Atölye Dokunmatik Kaydırma */
+        body {
+            background-color: #0b170e;
+            color: #f0fdf4;
+            touch-action: manipulation;
+        }
+        .kds-card {
+            background: #142419;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .kds-card:hover {
+            border-color: rgba(74, 222, 128, 0.4);
+        }
+        .pulse-urgent {
+            animation: pulse-urgent 1.6s infinite;
+        }
+        @keyframes pulse-urgent {
+            0%, 100% { border-color: rgba(245, 158, 11, 0.85); box-shadow: 0 0 18px rgba(245, 158, 11, 0.28); }
+            50% { border-color: rgba(245, 158, 11, 0.25); box-shadow: 0 0 4px rgba(245, 158, 11, 0.08); }
+        }
+        .pulse-ready {
+            animation: pulse-green 1.6s infinite;
+        }
+        @keyframes pulse-green {
+            0%, 100% { border-color: rgba(34, 197, 94, 0.9); box-shadow: 0 0 18px rgba(34, 197, 94, 0.28); }
+            50% { border-color: rgba(34, 197, 94, 0.3); box-shadow: 0 0 4px rgba(34, 197, 94, 0.08); }
+        }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     </style>
-</head>
-<body class="h-full bg-slate-50 text-slate-800 font-sans antialiased"
-      x-data="craftsmanApp()" 
-      x-init="initApp()">
 
-    <!-- CANLI ALARM FLASI (Yeni sipariş düştüğünde ekran hafifçe parlar) -->
-    <div x-show="flashingAlert" x-cloak class="fixed inset-0 pointer-events-none z-[9998] ring-8 ring-blue-500/30 transition-opacity"></div>
-
-    <div class="min-h-full flex flex-col">
-        
-        <!-- ============================================================== -->
-        <!-- 1. ÜST KOKPİT BARI (SADE VE NET)                                -->
-        <!-- ============================================================== -->
-        <header class="sticky top-0 z-40 bg-white border-b border-slate-200 px-4 sm:px-6 py-3 shadow-2xs">
-            <div class="max-w-[1720px] mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                
-                <!-- Sol: Logo & Başlık -->
-                <div class="flex items-center gap-3">
-                    <a href="{{ route('admin.workshop.index') }}" 
-                       class="w-10 h-10 rounded-xl bg-forest-700 text-white flex items-center justify-center text-sm shadow-xs shrink-0 hover:bg-forest-800 transition" title="Mobil Atölye">
-                        <i class="fas fa-hammer"></i>
-                    </a>
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <h1 class="font-bold text-sm sm:text-base text-slate-900 tracking-tight flex items-center gap-1.5">
-                                <span>Sipariş Hazırlama Masası</span>
-                                <span class="text-[10px] bg-emerald-50 text-emerald-700 font-bold px-2 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                                    <span>Canlı</span>
-                                </span>
-                            </h1>
-                        </div>
-                        <p class="text-[11px] text-slate-400">
-                            {{ config('app.name', 'Yeniçiçek') }} • USTA HAZIRLIK KOKPİTİ
-                        </p>
-                    </div>
-                </div>
-
-                <!-- Orta: Dijital Saat & Canlı Sayaçlar -->
-                <div class="flex items-center gap-2 sm:gap-3 overflow-x-auto no-scrollbar py-0.5">
-                    <!-- Saat -->
-                    <div class="bg-slate-100 px-3 py-1.5 rounded-xl text-center shrink-0">
-                        <span class="font-mono font-bold text-xs text-slate-600" x-text="currentTime">--:--:--</span>
-                    </div>
-
-                    <!-- Bekleyen / Hazırlanacak Sayaç -->
-                    <div class="bg-blue-50 border border-blue-200/80 px-3 py-1.5 rounded-xl flex items-center gap-1.5 shrink-0">
-                        <span class="w-2 h-2 rounded-full bg-blue-600"></span>
-                        <span class="text-xs font-bold text-blue-700">
-                            <span x-text="counts.preparing">0</span> Hazırlanacak
-                        </span>
-                    </div>
-
-                    <!-- Foto Onayında Sayaç -->
-                    <div class="bg-purple-50 border border-purple-200/80 px-3 py-1.5 rounded-xl flex items-center gap-1.5 shrink-0">
-                        <i class="fas fa-camera text-purple-600 text-xs"></i>
-                        <span class="text-xs font-bold text-purple-700">
-                            <span x-text="counts.photo_review">0</span> Onayda
-                        </span>
-                    </div>
-
-                    <!-- Kuryede Sayaç -->
-                    <div class="bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-xl flex items-center gap-1.5 shrink-0">
-                        <i class="fas fa-motorcycle text-slate-500 text-xs"></i>
-                        <span class="text-xs font-bold text-slate-700">
-                            <span x-text="counts.on_delivery">0</span> Kuryede
-                        </span>
-                    </div>
-                </div>
-
-                <!-- Sağ: Kontroller (Ses, Ekran Kilidi, Tam Ekran, Çıkış) -->
-                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                    
-                    <!-- Ekran Uyanık Tut (Wake Lock) -->
-                    <button type="button" 
-                            @click="toggleWakeLock()" 
-                            :title="wakeLockActive ? 'Ekran kapanmaz (Uyanık)' : 'Ekran kapanabilir (Tıkla ve açık tut)'"
-                            class="px-2.5 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 border cursor-pointer"
-                            :class="wakeLockActive ? 'bg-amber-50 text-amber-800 border-amber-200 shadow-2xs' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'">
-                        <i class="fas" :class="wakeLockActive ? 'fa-sun text-amber-500' : 'fa-moon text-slate-400'"></i>
-                        <span class="hidden md:inline text-[11px]" x-text="wakeLockActive ? 'Ekran Açık' : 'Uyku Kilidi'"></span>
-                    </button>
-
-                    <!-- Sesli Bildirim Zil Butonu -->
-                    <button type="button" 
-                            @click="toggleSound()" 
-                            :title="soundEnabled ? 'Sipariş Zili Açık (Kapatmak için tıkla)' : 'Sipariş Zili Kapalı'"
-                            class="px-2.5 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 border cursor-pointer"
-                            :class="soundEnabled ? 'bg-blue-50 text-blue-700 border-blue-200 shadow-2xs' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'">
-                        <i class="fas" :class="soundEnabled ? 'fa-bell text-blue-600' : 'fa-bell-slash text-slate-400'"></i>
-                        <span class="hidden md:inline text-[11px]" x-text="soundEnabled ? 'Zil Açık' : 'Zil Kapalı'"></span>
-                    </button>
-
-                    <!-- Ses Testi -->
-                    <button type="button" 
-                            @click="playChime()" 
-                            title="Çiçekçi zilini test et"
-                            class="p-1.5 px-2.5 rounded-xl text-xs font-semibold bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 transition flex items-center gap-1 cursor-pointer">
-                        <i class="fas fa-volume-up text-blue-600"></i>
-                        <span class="hidden sm:inline text-[11px]">Test</span>
-                    </button>
-
-                    <!-- Tam Ekran Kiosk Butonu -->
-                    <button type="button" 
-                            @click="toggleFullscreen()" 
-                            title="Tam ekran yap"
-                            class="p-1.5 px-2.5 rounded-xl text-xs font-semibold bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 transition flex items-center gap-1 cursor-pointer">
-                        <i class="fas" :class="fullscreenActive ? 'fa-compress text-slate-600' : 'fa-expand text-slate-600'"></i>
-                        <span class="hidden sm:inline text-[11px]" x-text="fullscreenActive ? 'Küçült' : 'Tam Ekran'"></span>
-                    </button>
-
-                    <!-- Admin Paneline Dönüş -->
-                    <a href="{{ route('admin.workshop.index') }}" 
-                       title="Normal Atölye Listesine Dön"
-                       class="py-1.5 px-3 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition flex items-center gap-1.5 shadow-xs">
-                        <i class="fas fa-arrow-left text-[11px]"></i>
-                        <span>Panel</span>
-                    </a>
-                </div>
-
-            </div>
-        </header>
-
-        <!-- ============================================================== -->
-        <!-- 2. HIZLI FİLTRELER & ARAMA ÇUBUĞU                               -->
-        <!-- ============================================================== -->
-        <div class="px-4 sm:px-6 py-2.5 bg-white border-b border-slate-200">
-            <div class="max-w-[1720px] mx-auto flex flex-col md:flex-row md:items-center justify-between gap-3">
-                
-                <!-- Durum Butonları (Sekmeler) -->
-                <nav class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-                    <a href="{{ route('admin.workshop.craftsman', ['tab' => 'preparing']) }}" 
-                       class="px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0 {{ $tab === 'preparing' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' }}">
-                        <i class="fas fa-hammer text-[11px]"></i>
-                        <span>1. Hazırlanacak</span>
-                        <span class="px-1.5 py-0.2 rounded-full text-[10px] {{ $tab === 'preparing' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700 font-mono' }}">{{ $counts['preparing'] }}</span>
-                    </a>
-
-                    <a href="{{ route('admin.workshop.craftsman', ['tab' => 'photo_review']) }}" 
-                       class="px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0 {{ $tab === 'photo_review' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' }}">
-                        <i class="fas fa-camera text-[11px]"></i>
-                        <span>2. Fotoğraf Onayında</span>
-                        <span class="px-1.5 py-0.2 rounded-full text-[10px] {{ $tab === 'photo_review' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700 font-mono' }}">{{ $counts['photo_review'] }}</span>
-                    </a>
-
-                    <a href="{{ route('admin.workshop.craftsman', ['tab' => 'on_delivery']) }}" 
-                       class="px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0 {{ $tab === 'on_delivery' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' }}">
-                        <i class="fas fa-motorcycle text-[11px]"></i>
-                        <span>3. Kuryede / Yolda</span>
-                        <span class="px-1.5 py-0.2 rounded-full text-[10px] {{ $tab === 'on_delivery' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700 font-mono' }}">{{ $counts['on_delivery'] }}</span>
-                    </a>
-
-                    <a href="{{ route('admin.workshop.craftsman', ['tab' => 'today']) }}" 
-                       class="px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0 {{ $tab === 'today' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' }}">
-                        <i class="fas fa-calendar-day text-[11px]"></i>
-                        <span>Bugünkü Tüm Siparişler</span>
-                        <span class="px-1.5 py-0.2 rounded-full text-[10px] {{ $tab === 'today' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700 font-mono' }}">{{ $counts['today'] }}</span>
-                    </a>
-                </nav>
-
-                <!-- Canlı Arama -->
-                <div class="relative w-full md:w-64 shrink-0">
-                    <input type="text" 
-                           x-model="searchFilter" 
-                           placeholder="Sipariş no, alıcı ara..." 
-                           class="w-full pl-8 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-blue-500">
-                    <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-                    <template x-if="searchFilter">
-                        <button type="button" @click="searchFilter = ''" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs">
-                            <i class="fas fa-times"></i>
-                        </button>
-                    </template>
-                </div>
-
-            </div>
-        </div>
-
-        <!-- ============================================================== -->
-        <!-- 3. SİPARİŞ KARTLARI IZGARASI                                   -->
-        <!-- ============================================================== -->
-        <main class="flex-1 p-4 sm:p-6 max-w-[1720px] mx-auto w-full">
-            
-            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-5 items-start">
-                
-                @forelse($orders as $order)
-                    @php
-                        $firstItem = $order->items->first();
-                        $isVip = $order->delivery_fee > 0;
-                        $isToday = $order->delivery_date && \Carbon\Carbon::parse($order->delivery_date)->isToday();
-                        $hasCustomBouquet = $order->items->contains(fn($item) => $item->item_type === 'custom_bouquet' || (isset($item->options['custom_bouquet']) && $item->options['custom_bouquet']));
-                        $customItem = $order->items->firstWhere('item_type', 'custom_bouquet');
-                        $options = $customItem ? ($customItem->options ?? []) : [];
-                    @endphp
-
-                    <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs hover:shadow-md transition-all duration-200 overflow-hidden flex flex-col justify-between relative group"
-                         x-show="matchesFilter('{{ strtolower($order->order_number . ' ' . $order->recipient_name . ' ' . $order->customer_name . ' ' . $order->recipient_district . ' ' . ($firstItem->product->name ?? '')) }}')"
-                         id="craftsman-order-{{ $order->id }}">
-                        
-                        <!-- Üst Bar: Sipariş No & Teslimat Zamanı & VIP -->
-                        <div class="p-3.5 pb-3 border-b border-slate-100 bg-slate-50/60 flex items-start justify-between gap-2">
-                            <div>
-                                <div class="flex items-center gap-2">
-                                    <span class="font-mono font-black text-sm text-slate-900">
-                                        #{{ $order->order_number }}
-                                    </span>
-                                    @if($isVip)
-                                        <span class="bg-amber-100 text-amber-800 text-[10px] font-black px-2 py-0.5 rounded-md flex items-center gap-1">
-                                            <i class="fas fa-bolt text-[9px]"></i> VIP 2 SAATTE
-                                        </span>
-                                    @endif
-                                </div>
-                                
-                                <div class="text-[11px] font-medium text-slate-500 mt-1 flex items-center gap-1.5">
-                                    <i class="fas fa-clock text-blue-600 text-[10px]"></i>
-                                    <span>{{ $isToday ? 'Bugün' : ($order->delivery_date ? \Carbon\Carbon::parse($order->delivery_date)->format('d.m.Y') : 'Tarih Belirtilmedi') }}</span>
-                                    <span class="text-slate-300">•</span>
-                                    <span class="text-slate-800 font-bold">{{ $order->delivery_time_slot ?: 'Standart Aralık' }}</span>
-                                </div>
-                            </div>
-
-                            <!-- Aşama Rozeti -->
-                            <div class="text-right shrink-0">
-                                @php
-                                    $statusBadge = match($order->status) {
-                                        'Yeni Sipariş', 'pending' => 'bg-amber-50 text-amber-800 border-amber-200',
-                                        'Atölyede Hazırlanıyor', 'Hazırlanıyor', 'processing' => 'bg-blue-50 text-blue-800 border-blue-200',
-                                        'Fotoğraf Onayında' => 'bg-purple-50 text-purple-800 border-purple-200',
-                                        'Kuryede / Dağıtımda', 'Yolda', 'on_delivery', 'Kuryede' => 'bg-indigo-50 text-indigo-800 border-indigo-200',
-                                        'Teslim Edildi', 'Tamamlandı' => 'bg-emerald-50 text-emerald-800 border-emerald-200',
-                                        default => 'bg-slate-100 text-slate-700 border-slate-200'
-                                    };
-                                @endphp
-                                <span class="inline-block px-2.5 py-1 rounded-lg text-[10px] font-bold border {{ $statusBadge }}">
-                                    {{ $order->status }}
-                                </span>
-                            </div>
-                        </div>
-
-                        <!-- Orta Gövde: Çiçekler, Reçete ve Kart Notu -->
-                        <div class="p-3.5 space-y-3">
-                            
-                            <!-- 1. Çiçek & Kalemler Bilgisi -->
-                            <div class="space-y-2">
-                                @foreach($order->items as $item)
-                                    <div class="flex items-center gap-2.5 p-2 rounded-xl bg-slate-50 border border-slate-100">
-                                        <div class="w-12 h-12 rounded-lg bg-white overflow-hidden shrink-0 border border-slate-200 flex items-center justify-center">
-                                            @if($item->product && $item->product->image_url)
-                                                <img src="{{ $item->product->image_url }}" alt="" class="w-full h-full object-cover">
-                                            @else
-                                                <div class="text-blue-500 text-sm"><i class="fas fa-spa"></i></div>
-                                            @endif
-                                        </div>
-                                        <div class="min-w-0 flex-1">
-                                            <h3 class="font-bold text-xs text-slate-900 truncate" title="{{ $item->product->name ?? 'Çiçek' }}">
-                                                {{ $item->product->name ?? 'Çiçek' }}
-                                            </h3>
-                                            <div class="text-[11px] text-slate-500 mt-0.5">Adet: <span class="text-slate-900 font-mono font-bold">{{ $item->quantity }}</span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                @endforeach
-                            </div>
-
-                            <!-- 2. Varsa Özel Buket Reçetesi -->
-                            @if($hasCustomBouquet && isset($options['stems']))
-                                <div class="bg-blue-50/50 border border-blue-100 rounded-xl p-2.5 space-y-1.5 text-xs">
-                                    <div class="flex items-center justify-between">
-                                        <span class="font-bold text-blue-900 flex items-center gap-1.5 text-[11px]">
-                                            <i class="fas fa-receipt text-blue-600"></i>
-                                            <span>Özel Buket Reçetesi</span>
-                                        </span>
-                                        <span class="bg-white border border-blue-200 text-blue-800 text-[10px] font-mono font-bold px-2 py-0.5 rounded-md">Toplam {{ $options['total_stems'] ?? count($options['stems']) }} Dal
-                                        </span>
-                                    </div>
-
-                                    <!-- Çiçek Dalları Dökümü -->
-                                    <div class="flex flex-wrap gap-1 pt-0.5">
-                                        @foreach($options['stems'] as $stem)
-                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white border border-blue-200 text-[11px] font-medium text-slate-800">
-                                                <i class="fas fa-spa text-blue-500 text-[9px]"></i>
-                                                <span class="font-mono text-blue-700 font-bold">{{ $stem['quantity'] }}x</span>
-                                                <span>{{ $stem['name'] }}</span>
-                                            </span>
-                                        @endforeach
-                                    </div>
-
-                                    <!-- Ambalaj & Kurdele -->
-                                    <div class="grid grid-cols-2 gap-2 text-[10px] pt-1.5 border-t border-blue-100 text-slate-600">
-                                        <div>
-                                            <span class="text-slate-400">Ambalaj:</span>
-                                            <span class="font-bold text-slate-800">{{ $options['package_color'] ?? 'Standart' }}</span>
-                                        </div>
-                                        <div>
-                                            <span class="text-slate-400">Kurdele:</span>
-                                            <span class="font-bold text-slate-800">{{ $options['ribbon_color'] ?? 'Standart' }}</span>
-                                        </div>
-                                    </div>
-
-                                    @if(!empty($options['instructions']))
-                                        <div class="text-[11px] bg-white p-2 rounded-lg border border-blue-100 text-slate-700 mt-1">
-                                            <span class="text-[9px] text-slate-400 font-bold block uppercase">Müşteri Notu:</span>
-                                            "{{ $options['instructions'] }}"
-                                        </div>
-                                    @endif
-                                </div>
-                            @elseif($order->notes && str_contains($order->notes, 'ÖZEL BUKET REÇETESİ'))
-                                <div class="bg-blue-50/50 border border-blue-100 rounded-xl p-2.5 text-xs text-slate-700">
-                                    <span class="font-bold text-blue-900 flex items-center gap-1.5 mb-1"><i class="fas fa-receipt text-blue-600"></i><span>Buket Reçetesi:</span></span>
-                                    <p class="font-medium text-[11px]">{{ $order->notes }}</p>
-                                </div>
-                            @endif
-
-                            <!-- 3. Müşteri Kart Notu -->
-                            @if($order->card_note)
-                                <div class="bg-amber-50/50 p-2.5 rounded-xl border border-amber-200/70 space-y-1">
-                                    <div class="flex items-center justify-between text-xs">
-                                        <span class="font-bold text-amber-900 flex items-center gap-1 text-[11px]">
-                                            <i class="fas fa-envelope-open-text text-amber-600"></i>
-                                            <span>Kart Notu</span>
-                                        </span>
-                                        @if($order->is_anonymous)
-                                            <span class="bg-purple-50 text-purple-700 text-[9px] font-bold px-1.5 py-0.5 rounded border border-purple-200">Gizli Gönderici
-                                            </span>
-                                        @endif
-                                    </div>
-
-                                    <p class="text-xs font-serif italic text-slate-800 leading-relaxed bg-white/70 p-2 rounded-lg border border-amber-100">
-                                        "{{ $order->card_note }}"
-                                    </p>
-                                    <div class="text-[10px] text-slate-500 flex justify-between pt-0.5">
-                                        <span>İmza:</span>
-                                        <span class="font-bold text-slate-700">
-                                            {{ $order->is_anonymous ? 'İsimsiz / Gizli' : ($order->sender_name ?: $order->customer_name) }}
-                                        </span>
-                                    </div>
-                                </div>
-                            @endif
-
-                            <!-- 4. Alıcı Bilgileri & Teslimat Bölgesi -->
-                            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs space-y-1">
-                                <div class="flex justify-between items-center">
-                                    <span class="text-slate-500">Alıcı:</span>
-                                    <span class="font-bold text-slate-900">{{ $order->recipient_name ?: $order->customer_name }}</span>
-                                </div>
-                                <div class="flex justify-between items-center">
-                                    <span class="text-slate-500">Teslimat İlçesi:</span>
-                                    <span class="font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200/60">{{ $order->recipient_district ?: ($order->region->name ?? 'İstanbul') }}</span>
-                                </div>
-                                <div class="pt-1 border-t border-slate-200/60 text-slate-500 text-[11px] truncate">
-                                    <span class="text-slate-400 font-medium">Adres:</span> {{ $order->address }}
-                                </div>
-                            </div>
-
-                            <!-- 5. Fotoğraf Durumu Önizlemesi -->
-                            @if($order->preparation_photo)
-                                <div class="p-2 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between gap-2">
-                                    <div class="flex items-center gap-2">
-                                        <img src="{{ asset('storage/' . $order->preparation_photo) }}" alt="Hazırlık Fotoğrafı" class="w-10 h-10 rounded-lg object-cover border border-emerald-300">
-                                        <div>
-                                            <span class="text-xs font-bold text-emerald-800 block"> Fotoğraf Çekildi</span>
-                                            <span class="text-[10px] text-emerald-600">Müşteri onayına hazır</span>
-                                        </div>
-                                    </div>
-                                    <a href="{{ asset('storage/' . $order->preparation_photo) }}" target="_blank" class="p-1.5 text-emerald-700 hover:text-emerald-900 text-xs font-bold">
-                                        <i class="fas fa-expand"></i>
-                                    </a>
-                                </div>
-                            @endif
-
-                        </div>
-
-                        <!-- Alt Aksiyon Çubuğu -->
-                        <div class="p-3 border-t border-slate-100 bg-slate-50/70 space-y-2">
-                            
-                            <!-- Fotoğraf Çek & Durum Butonları -->
-                            <div class="grid grid-cols-2 gap-2">
-                                
-                                <!-- Fotoğraf Yükle Butonu -->
-                                <button type="button" 
-                                        @click="triggerCameraUpload({{ $order->id }})"
-                                        class="py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-2xs transition active:scale-95 cursor-pointer">
-                                    <i class="fas fa-camera text-xs"></i>
-                                    <span>{{ $order->preparation_photo ? 'Yeniden Çek' : 'Fotoğraf Çek' }}</span>
-                                </button>
-
-                                <!-- Kuryeye Teslim Et Butonu -->
-                                <button type="button" 
-                                        @click="quickUpdateStatus({{ $order->id }}, 'Kuryede / Dağıtımda')"
-                                        class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-2xs transition active:scale-95 cursor-pointer">
-                                    <i class="fas fa-motorcycle text-xs"></i>
-                                    <span>Kuryeye Ver</span>
-                                </button>
-
-                            </div>
-
-                            <!-- Fiş Yazdır & Detay Butonları -->
-                            <div class="grid grid-cols-2 gap-2">
-                                
-                                <!-- Fiş Bas Butonu -->
-                                <a href="{{ route('admin.orders.print', $order) }}" target="_blank"
-                                   class="py-2 px-3 rounded-xl bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center gap-1.5 transition border border-slate-200">
-                                    <i class="fas fa-print text-xs text-slate-400"></i>
-                                    <span>Fiş (A4)</span>
-                                </a>
-
-                                <!-- Hazırlanıyor Durumuna Al Butonu -->
-                                @if($order->status !== 'Atölyede Hazırlanıyor')
-                                    <button type="button" 
-                                            @click="quickUpdateStatus({{ $order->id }}, 'Atölyede Hazırlanıyor')"
-                                            class="py-2 px-3 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs flex items-center justify-center gap-1 transition cursor-pointer">
-                                        <i class="fas fa-hammer text-xs text-slate-500"></i>
-                                        <span>Hazırlanıyor Yap</span>
-                                    </button>
-                                @else
-                                    <button type="button" 
-                                            @click="quickUpdateStatus({{ $order->id }}, 'Fotoğraf Onayında')"
-                                            class="py-2 px-3 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 font-bold text-xs flex items-center justify-center gap-1 transition cursor-pointer">
-                                        <i class="fas fa-check text-xs"></i>
-                                        <span>Onaya Gönder</span>
-                                    </button>
-                                @endif
-
-                            </div>
-
-                        </div>
-
-                    </div>
-                @empty
-                    <div class="col-span-full py-20 text-center">
-                        <div class="bg-white rounded-3xl border border-slate-200 p-12 max-w-md mx-auto shadow-xs space-y-3">
-                            <div class="w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl mx-auto">
-                                <i class="fas fa-check-circle"></i>
-                            </div>
-                            <h3 class="font-bold text-slate-900 text-base">Bu sekmede bekleyen sipariş bulunmuyor</h3>
-                            <p class="text-xs text-slate-500 leading-relaxed">Atölyedeki çiçekler hazırlandı. Yeni sipariş düştüğünde zil sesiyle burada otomatik listelenecektir.
-                            </p>
-                        </div>
-                    </div>
-                @endforelse
-
-            </div>
-
-        </main>
-
-        <!-- ============================================================== -->
-        <!-- 4. GİZLİ KAMERA INPUT                                          -->
-        <!-- ============================================================== -->
-        <input type="file" 
-               id="craftsmanCameraInput" 
-               accept="image/*" 
-               capture="environment" 
-               class="hidden" 
-               @change="onFileSelected($event)">
-
-        <!-- ============================================================== -->
-        <!-- 5. YENİ SİPARİŞ DÜŞTÜĞÜNDE SADE ALARM MODALI                   -->
-        <!-- ============================================================== -->
-        <div x-show="alarmModalOpen" x-cloak 
-             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-            
-            <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-200 space-y-5 text-center transform transition-all">
-                
-                <!-- Çan Simgesi -->
-                <div class="w-16 h-16 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-2xl mx-auto shadow-2xs">
-                    <i class="fas fa-bell"></i>
-                </div>
-
-                <div>
-                    <span class="inline-block px-3 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200 uppercase tracking-wider mb-2">Yeni Sipariş Geldi!
-                    </span>
-                    <h2 class="text-2xl font-black text-slate-900 font-mono" x-text="'#' + (latestAlarmOrder ? latestAlarmOrder.order_number : '')"></h2>
-                </div>
-
-                <!-- Detay Kartı -->
-                <template x-if="latestAlarmOrder">
-                    <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 text-left space-y-2">
-                        <div class="flex items-center gap-3">
-                            <img :src="latestAlarmOrder.product_image" alt="" class="w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0">
-                            <div class="min-w-0 flex-1">
-                                <h4 class="font-bold text-xs text-slate-900 truncate" x-text="latestAlarmOrder.product_name"></h4>
-                                <div class="text-[11px] text-blue-600 font-bold mt-0.5" x-text="latestAlarmOrder.recipient_district + ' • ' + latestAlarmOrder.recipient_name"></div>
-                                <div class="text-[11px] text-slate-500 font-semibold mt-0.5" x-text="latestAlarmOrder.delivery_time_slot"></div>
-                            </div>
-                        </div>
-
-                        <template x-if="latestAlarmOrder.card_note">
-                            <div class="pt-2 border-t border-slate-200 text-xs text-slate-700 italic font-serif">
-                                "<span x-text="latestAlarmOrder.card_note"></span>"
-                            </div>
-                        </template>
-                    </div>
-                </template>
-
-                <!-- Aksiyon Butonları -->
-                <div class="flex flex-col sm:flex-row items-center gap-2 pt-2">
-                    <button type="button" 
-                            @click="dismissAlarm()"
-                            class="w-full py-3.5 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-xs transition active:scale-95 cursor-pointer flex items-center justify-center gap-2">
-                        <i class="fas fa-hammer"></i>
-                        <span>Sesi Kapat &amp; Çiçeği Hazırla</span>
-                    </button>
-
-                    <button type="button" 
-                            @click="dismissAlarm(); if(latestAlarmOrder) triggerCameraUpload(latestAlarmOrder.id);"
-                            class="w-full sm:w-auto py-3.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition border border-slate-200 cursor-pointer flex items-center justify-center gap-1.5">
-                        <i class="fas fa-camera text-blue-600"></i>
-                        <span>Kamera</span>
-                    </button>
-                </div>
-
-            </div>
-
-        </div>
-
-    </div>
-
-    <!-- ============================================================== -->
-    <!-- 6. ALPINE.JS MOTORU (SES, WAKE LOCK, CANLI POLING)             -->
-    <!-- ============================================================== -->
-    <script>function craftsmanApp() {
+    <script>
+        window.craftsmanApp = function () {
             return {
-                currentTime: '',
+                currentTime: '--:--:--',
                 wakeLockActive: false,
                 wakeLockSentinel: null,
                 soundEnabled: true,
                 speechEnabled: true,
                 fullscreenActive: false,
-                searchFilter: '',
-                lastKnownId: {{ $latestOrderId }},
+                searchFilter: '{{ addcslashes((string) ($search ?? ''), "\\'") }}',
+                lastKnownId: {{ (int) ($latestOrderId ?? 0) }},
                 alarmModalOpen: false,
                 latestAlarmOrder: null,
                 flashingAlert: false,
+                toastMessage: '',
+                toastError: '',
                 targetUploadOrderId: null,
                 audioCtx: null,
-                counts: {
-                    preparing: {{ $counts['preparing'] }},
-                    photo_review: {{ $counts['photo_review'] }},
-                    on_delivery: {{ $counts['on_delivery'] }},
-                    today: {{ $counts['today'] }},
-                },
+                counts: @json($counts),
 
                 initApp() {
                     this.updateClock();
                     setInterval(() => this.updateClock(), 1000);
 
-                    // Yerel ses ayarlarını yükle
                     if (localStorage.getItem('craftsman_sound') !== null) {
                         this.soundEnabled = localStorage.getItem('craftsman_sound') === 'true';
                     }
 
-                    // Otomatik Wake Lock dene
                     this.requestWakeLock();
 
-                    // 4 saniyede bir yeni siparişleri kontrol et
                     setInterval(() => {
                         this.pollNewOrders();
-                    }, 4000);
+                    }, 5000);
 
-                    // Bildirim İzni İste (Web Push)
                     if ('Notification' in window && Notification.permission === 'default') {
                         document.addEventListener('click', () => {
-                            Notification.requestPermission();
+                            Notification.requestPermission().catch(() => {});
                         }, { once: true });
                     }
                 },
 
                 updateClock() {
                     const now = new Date();
-                    this.currentTime = now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                    this.currentTime = now.toLocaleTimeString('tr-TR', { hour12: false });
                 },
 
-                // ==========================================
-                //  EKRAN UYANIK TUTMA (WAKE LOCK API)
-                // ==========================================
                 async requestWakeLock() {
                     if ('wakeLock' in navigator) {
                         try {
@@ -603,9 +106,7 @@
                             this.wakeLockSentinel.addEventListener('release', () => {
                                 this.wakeLockActive = false;
                             });
-                        } catch (err) {
-                            console.log('Wake Lock Error:', err);
-                        }
+                        } catch (e) {}
                     }
                 },
 
@@ -619,26 +120,18 @@
                     }
                 },
 
-                // ==========================================
-                //  TAM EKRAN KİOSK MODU
-                // ==========================================
                 toggleFullscreen() {
                     if (!document.fullscreenElement) {
                         document.documentElement.requestFullscreen().then(() => {
                             this.fullscreenActive = true;
-                        }).catch(e => console.log(e));
-                    } else {
-                        if (document.exitFullscreen) {
-                            document.exitFullscreen().then(() => {
-                                this.fullscreenActive = false;
-                            });
-                        }
+                        }).catch(() => {});
+                    } else if (document.exitFullscreen) {
+                        document.exitFullscreen().then(() => {
+                            this.fullscreenActive = false;
+                        }).catch(() => {});
                     }
                 },
 
-                // ==========================================
-                //  ÇİÇEKÇİ ZİL SESİ SENTEZİ (WEB AUDIO API)
-                // ==========================================
                 getAudioContext() {
                     if (!this.audioCtx) {
                         const AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -657,30 +150,23 @@
                         const ctx = this.getAudioContext();
                         if (!ctx) return;
 
-                        // 4 Tonlu Parlak Çan (C5, E5, G5, C6)
-                        const notes = [523.25, 659.25, 783.99, 1046.50];
+                        const notes = [880, 1174.66, 1318.51];
                         const now = ctx.currentTime;
 
-                        notes.forEach((freq, index) => {
+                        notes.forEach((freq, idx) => {
                             const osc = ctx.createOscillator();
                             const gain = ctx.createGain();
-
                             osc.type = 'triangle';
-                            osc.frequency.setValueAtTime(freq, now + index * 0.12);
-
-                            gain.gain.setValueAtTime(0, now + index * 0.12);
-                            gain.gain.linearRampToValueAtTime(0.5, now + index * 0.12 + 0.02);
-                            gain.gain.exponentialRampToValueAtTime(0.001, now + index * 0.12 + 0.7);
-
+                            osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+                            gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+                            gain.gain.linearRampToValueAtTime(0.38, now + idx * 0.14 + 0.02);
+                            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.65);
                             osc.connect(gain);
                             gain.connect(ctx.destination);
-
-                            osc.start(now + index * 0.12);
-                            osc.stop(now + index * 0.12 + 0.7);
+                            osc.start(now + idx * 0.14);
+                            osc.stop(now + idx * 0.14 + 0.65);
                         });
-                    } catch (e) {
-                        console.error('Audio error:', e);
-                    }
+                    } catch (e) {}
                 },
 
                 toggleSound() {
@@ -693,59 +179,54 @@
 
                 speakSpeech(text) {
                     if ('speechSynthesis' in window && this.speechEnabled) {
-                        window.speechSynthesis.cancel();
-                        const utterance = new SpeechSynthesisUtterance(text);
-                        utterance.lang = 'tr-TR';
-                        utterance.rate = 1.0;
-                        utterance.pitch = 1.1;
-                        window.speechSynthesis.speak(utterance);
+                        try {
+                            window.speechSynthesis.cancel();
+                            const u = new SpeechSynthesisUtterance(text);
+                            u.lang = 'tr-TR';
+                            u.rate = 1.0;
+                            u.pitch = 1.05;
+                            window.speechSynthesis.speak(u);
+                        } catch (e) {}
                     }
                 },
 
-                // ==========================================
-                //  CANLI SİPARİŞ KONTROLÜ & ALARM TETİKLEME
-                // ==========================================
                 pollNewOrders() {
                     fetch('{{ route("admin.workshop.craftsman.check") }}?last_id=' + this.lastKnownId, {
-                        headers: { 'Accept': 'application/json' }
+                        headers: { 'Accept': 'application/json' },
+                        credentials: 'same-origin'
                     })
-                    .then(r => r.json())
+                    .then(r => r.ok ? r.json() : null)
                     .then(data => {
-                        if (data && data.has_new && data.orders && data.orders.length > 0) {
-                            this.lastKnownId = data.latest_id;
+                        if (!data) return;
+                        if (data.counts) {
                             this.counts = data.counts;
+                        }
+                        if (data.has_new && data.orders && data.orders.length > 0) {
+                            this.lastKnownId = data.latest_id;
                             const newest = data.orders[0];
                             this.latestAlarmOrder = newest;
                             this.alarmModalOpen = true;
                             this.flashingAlert = true;
 
-                            // 1. Ses Çal
                             if (this.soundEnabled) {
                                 this.playChime();
-                                setTimeout(() => this.playChime(), 1200);
+                                setTimeout(() => this.playChime(), 1100);
                             }
-
-                            // 2. Sesli Anons
-                            if (newest.speech_text) {
-                                setTimeout(() => this.speakSpeech(newest.speech_text), 800);
+                            if (this.soundEnabled && newest.speech_text) {
+                                setTimeout(() => this.speakSpeech(newest.speech_text), 700);
                             }
-
-                            // 3. Mobil Titreşim
                             if ('vibrate' in navigator) {
-                                navigator.vibrate([400, 200, 400, 200, 800]);
+                                navigator.vibrate([400, 200, 400]);
                             }
-
-                            // 4. Web Push Bildirimi
                             if ('Notification' in window && Notification.permission === 'granted') {
-                                new Notification('YENİ ÇİÇEK SİPARİŞİ GELDİ!', {
+                                new Notification('YENİ ÇİÇEK SİPARİŞİ!', {
                                     body: '#' + newest.order_number + ' — ' + newest.recipient_district + ' • ' + newest.product_name,
-                                    icon: newest.product_image || '/images/logo-badge.png',
-                                    badge: '/images/logo-badge.png'
+                                    icon: newest.product_image || '/images/logo-badge.png'
                                 });
                             }
                         }
                     })
-                    .catch(err => console.log('Poll error:', err));
+                    .catch(() => {});
                 },
 
                 dismissAlarm() {
@@ -759,9 +240,6 @@
                     return text.includes(this.searchFilter.toLowerCase());
                 },
 
-                // ==========================================
-                //  KAMERA / FOTOĞRAF YÜKLEME
-                // ==========================================
                 triggerCameraUpload(orderId) {
                     this.targetUploadOrderId = orderId;
                     const input = document.getElementById('craftsmanCameraInput');
@@ -782,9 +260,7 @@
                     formData.append('_token', '{{ csrf_token() }}');
 
                     const targetCard = document.getElementById('craftsman-order-' + orderId);
-                    if (targetCard) {
-                        targetCard.classList.add('opacity-50');
-                    }
+                    if (targetCard) targetCard.classList.add('opacity-50');
 
                     fetch('/admin/atolye/' + orderId + '/foto', {
                         method: 'POST',
@@ -800,26 +276,26 @@
                         if (res.success) {
                             window.location.reload();
                         } else {
-                            alert(res.message || 'Fotoğraf yüklenemedi.');
+                            this.toastError = res.message || 'Fotoğraf yüklenemedi.';
                         }
                     })
-                    .catch(e => {
+                    .catch(() => {
                         if (targetCard) targetCard.classList.remove('opacity-50');
-                        alert('Fotoğraf yüklenirken bir sorun oluştu.');
+                        this.toastError = 'Fotoğraf yüklenirken bir sorun oluştu.';
                     });
                 },
 
-                // ==========================================
-                //  HIZLI DURUM GÜNCELLEME
-                // ==========================================
-                quickUpdateStatus(orderId, newStatus) {
-                    if (!confirm('#' + orderId + ' siparişinin durumunu "' + newStatus + '" olarak güncellemek istiyor musunuz?')) {
+                quickUpdateStatus(orderId, orderNumber, newStatus, requireConfirm = false) {
+                    if (requireConfirm && !confirm('#' + orderNumber + ' siparişini "' + newStatus + '" durumuna almak istiyor musunuz?')) {
                         return;
                     }
 
                     const formData = new FormData();
                     formData.append('status', newStatus);
                     formData.append('_token', '{{ csrf_token() }}');
+
+                    const targetCard = document.getElementById('craftsman-order-' + orderId);
+                    if (targetCard) targetCard.classList.add('opacity-50');
 
                     fetch('/admin/atolye/' + orderId + '/durum', {
                         method: 'POST',
@@ -834,13 +310,535 @@
                         if (res.success) {
                             window.location.reload();
                         } else {
-                            alert(res.message || 'Durum güncellenemedi.');
+                            if (targetCard) targetCard.classList.remove('opacity-50');
+                            this.toastError = res.message || 'Durum güncellenemedi.';
                         }
                     })
-                    .catch(e => alert('Hata oluştu.'));
+                    .catch(() => {
+                        if (targetCard) targetCard.classList.remove('opacity-50');
+                        this.toastError = 'Durum güncellenirken hata oluştu.';
+                    });
                 }
             };
-        }
+        };
     </script>
+
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+</head>
+<body class="min-h-screen flex flex-col antialiased bg-[#0b170e] text-[#f0fdf4]"
+      x-data="craftsmanApp()"
+      x-init="initApp()">
+
+    <!-- CANLI ALARM FLASI -->
+    <div x-show="flashingAlert" x-cloak class="fixed inset-0 pointer-events-none z-[9998] ring-8 ring-emerald-400/40 transition-opacity"></div>
+
+    <!-- ============================================================== -->
+    <!-- 1. ÜST KOKPİT ÇUBUĞU (DESTE ÇİÇEKÇİLİK TARZI KOYU ZÜMRÜT KDS)  -->
+    <!-- ============================================================== -->
+    <header class="bg-[#0f1f13] border-b border-white/10 px-4 sm:px-6 py-3 sticky top-0 z-40 shadow-md">
+        <div class="max-w-[1760px] mx-auto flex flex-wrap items-center justify-between gap-3">
+            <!-- Sol: Logo & KDS Rozeti -->
+            <div class="flex items-center gap-3 min-w-0">
+                <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 shrink-0">
+                    <img src="{{ asset('images/logo-light.png') }}?v={{ @filemtime(public_path('images/logo-light.png')) ?: 5 }}"
+                         alt="{{ config('app.name', 'TazeBuketler.com') }}"
+                         class="h-8 w-auto object-contain">
+                </a>
+                <span class="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 tracking-wider uppercase shrink-0">
+                    ATÖLYE KDS
+                </span>
+                <span class="text-xs text-white/55 hidden xl:inline truncate">
+                    Sipariş Hazırlama Masası • {{ config('app.name', 'TazeBuketler.com') }}
+                </span>
+            </div>
+
+            <!-- Sağ: Canlı Saat, Wake Lock, Ses, Tam Ekran & Navigasyon -->
+            <div class="flex flex-wrap items-center gap-2">
+                <div class="font-mono text-sm sm:text-base font-extrabold text-emerald-400 bg-black/40 px-3 py-1.5 rounded-lg border border-white/10" x-text="currentTime">
+                    --:--:--
+                </div>
+
+                <button type="button"
+                        @click="toggleWakeLock()"
+                        :title="wakeLockActive ? 'Ekran açık kalıyor' : 'Uyku kilidini aç'"
+                        class="h-9 px-3 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer border"
+                        :class="wakeLockActive ? 'bg-amber-500/20 text-amber-200 border-amber-400/40' : 'bg-white/10 hover:bg-white/15 text-white/80 border-white/10'">
+                    <i class="fas" :class="wakeLockActive ? 'fa-sun text-amber-300' : 'fa-moon text-white/60'"></i>
+                    <span class="hidden md:inline" x-text="wakeLockActive ? 'Ekran Açık' : 'Uyku Kilidi'"></span>
+                </button>
+
+                <button type="button"
+                        @click="toggleSound()"
+                        class="h-9 px-3 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer border"
+                        :class="soundEnabled ? 'bg-emerald-700 hover:bg-emerald-600 text-white border-emerald-500/40' : 'bg-white/10 hover:bg-white/15 text-white/60 border-white/10'"
+                        title="Yeni sipariş düştüğünde zil ve Türkçe sesli anons">
+                    <i class="fas" :class="soundEnabled ? 'fa-volume-up' : 'fa-volume-mute'"></i>
+                    <span x-text="soundEnabled ? 'Ses: Açık' : 'Ses: Kapalı'"></span>
+                </button>
+
+                <button type="button"
+                        @click="playChime()"
+                        title="Çiçekçi zilini test et"
+                        class="h-9 px-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer border border-white/10">
+                    <i class="fas fa-bell text-emerald-300"></i>
+                    <span class="hidden lg:inline">Test</span>
+                </button>
+
+                <button type="button"
+                        @click="toggleFullscreen()"
+                        class="h-9 px-3 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold hidden sm:flex items-center gap-1.5 transition cursor-pointer border border-white/10"
+                        title="Tablette tam ekran yap">
+                    <i class="fas" :class="fullscreenActive ? 'fa-compress' : 'fa-expand'"></i>
+                    <span class="hidden lg:inline" x-text="fullscreenActive ? 'Küçült' : 'Tam Ekran'"></span>
+                </button>
+
+                <a href="{{ route('admin.workshop.index') }}"
+                   class="h-9 px-3 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold flex items-center gap-1.5 transition border border-white/10">
+                    <i class="fas fa-camera text-emerald-300"></i>
+                    <span class="hidden md:inline">Mobil Atölye</span>
+                </a>
+
+                <a href="{{ route('admin.orders.index') }}"
+                   class="h-9 px-3 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold flex items-center gap-1.5 transition border border-white/10">
+                    <span>Siparişler</span>
+                </a>
+
+                <a href="{{ route('dashboard') }}"
+                   class="h-9 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 transition shadow-sm">
+                    <span>Yönetim ↗</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- ============================================================== -->
+    <!-- 2. DURUM SEKMELERİ & ANLIK ARAMA ÇUBUĞU (SİPARİŞ SİSTEMİ UYUMLU) -->
+    <!-- ============================================================== -->
+    <nav class="bg-[#0c180f] border-b border-white/10 px-4 sm:px-6 py-2.5">
+        <div class="max-w-[1760px] mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+            <div class="flex items-center gap-1.5 overflow-x-auto lg:overflow-visible lg:flex-wrap no-scrollbar py-0.5">
+                @php
+                    $tabs = [
+                        ['key' => 'active', 'label' => 'Tümü (Aktif)', 'countKey' => 'active', 'activeClass' => 'bg-emerald-600 text-white shadow-sm', 'idleClass' => 'bg-white/5 text-white/75 hover:bg-white/10 hover:text-white'],
+                        ['key' => 'pending', 'label' => 'Yeni Siparişler', 'countKey' => 'pending', 'activeClass' => 'bg-amber-600 text-white shadow-sm', 'idleClass' => 'bg-white/5 text-amber-300/85 hover:bg-white/10'],
+                        ['key' => 'preparing', 'label' => 'Hazırlanıyor', 'countKey' => 'preparing', 'activeClass' => 'bg-sky-600 text-white shadow-sm', 'idleClass' => 'bg-white/5 text-sky-300/85 hover:bg-white/10'],
+                        ['key' => 'photo_review', 'label' => 'Fotoğraf Onayında', 'countKey' => 'photo_review', 'activeClass' => 'bg-indigo-600 text-white shadow-sm', 'idleClass' => 'bg-white/5 text-indigo-300/85 hover:bg-white/10'],
+                        ['key' => 'on_delivery', 'label' => 'Kuryede', 'countKey' => 'on_delivery', 'activeClass' => 'bg-teal-600 text-white shadow-sm', 'idleClass' => 'bg-white/5 text-teal-300/85 hover:bg-white/10'],
+                        ['key' => 'payment_pending', 'label' => 'Ödeme Bekleyen', 'countKey' => 'payment_pending', 'activeClass' => 'bg-rose-600 text-white shadow-sm', 'idleClass' => 'bg-white/5 text-rose-300/85 hover:bg-white/10'],
+                        ['key' => 'today', 'label' => 'Bugünkü Tümü', 'countKey' => 'today', 'activeClass' => 'bg-emerald-700 text-white shadow-sm', 'idleClass' => 'bg-white/5 text-emerald-300/85 hover:bg-white/10'],
+                    ];
+                @endphp
+
+                @foreach($tabs as $t)
+                    <a href="{{ route('admin.workshop.craftsman', ['tab' => $t['key']]) }}"
+                       class="px-3 py-1.5 rounded-lg text-xs font-bold transition shrink-0 flex items-center gap-1.5 whitespace-nowrap {{ $tab === $t['key'] ? $t['activeClass'] : $t['idleClass'] }}">
+                        <span>{{ $t['label'] }}</span>
+                        <span class="px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-black/25 text-white/90"
+                              x-text="counts.{{ $t['countKey'] }} ?? 0">{{ $counts[$t['countKey']] ?? 0 }}</span>
+                    </a>
+                @endforeach
+            </div>
+
+            <!-- Canlı Arama -->
+            <div class="relative w-full lg:w-56 shrink-0">
+                <input type="text"
+                       x-model="searchFilter"
+                       placeholder="Sipariş no, alıcı, semt ara..."
+                       class="w-full pl-8 pr-8 py-1.5 bg-black/30 border border-white/15 rounded-lg text-xs font-medium text-white placeholder-white/40 focus:outline-none focus:border-emerald-400">
+                <i class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-white/40 text-xs"></i>
+                <button type="button" x-show="searchFilter" x-cloak @click="searchFilter = ''"
+                        class="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/50 hover:text-white text-xs cursor-pointer">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- BİLDİRİMLER & ONLINE SATIŞ DURUM UYARISI -->
+    @if(! $onlineSalesOpen)
+        <div class="max-w-[1760px] mx-auto w-full px-4 sm:px-6 pt-3">
+            <div class="p-3 rounded-xl bg-amber-950/70 border border-amber-500/40 text-amber-200 text-xs font-semibold flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <i class="fas fa-info-circle text-amber-400"></i>
+                    <span>Vitrinde <strong>Online Satış &amp; Sepet Alımı</strong> şu an kapalı modda (sadece WhatsApp/Manuel sipariş akışı aktif). Online sepeti açmak için Modül Aç / Kapa panelini kullanabilirsiniz.</span>
+                </div>
+                <a href="{{ route('admin.feature-flags.index') }}" class="px-3 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-100 text-[11px] font-bold border border-amber-400/30 transition shrink-0">
+                    Modül Ayarlarını Aç ↗
+                </a>
+            </div>
+        </div>
+    @endif
+
+    <div x-show="toastError" x-cloak class="max-w-[1760px] mx-auto w-full px-4 sm:px-6 pt-3">
+        <div class="p-3 rounded-xl bg-rose-950/80 border border-rose-500/40 text-rose-200 text-xs font-bold flex items-center justify-between">
+            <span x-text="toastError"></span>
+            <button type="button" @click="toastError = ''" class="text-rose-300 hover:text-white cursor-pointer">✕</button>
+        </div>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- 3. KDS SİPARİŞ KARTLARI IZGARASI                               -->
+    <!-- ============================================================== -->
+    <main class="flex-1 p-4 sm:p-6 max-w-[1760px] mx-auto w-full">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-5 items-start">
+            @forelse($orders as $order)
+                @php
+                    $firstItem = $order->items->first();
+                    $isVip = $order->delivery_fee > 0;
+                    $isToday = $order->delivery_date && \Carbon\Carbon::parse($order->delivery_date)->isToday();
+                    $isPendingStage = in_array($order->status, $groups['pending'], true);
+                    $isPreparingStage = in_array($order->status, $groups['preparing'], true);
+                    $isPhotoStage = in_array($order->status, $groups['photo_review'], true);
+                    $isCourierStage = in_array($order->status, $groups['on_delivery'], true);
+                    $isPaymentPendingStage = in_array($order->status, $groups['payment_pending'], true);
+                    $isCompletedStage = in_array($order->status, $groups['completed'], true);
+
+                    $cardClass = 'kds-card rounded-2xl p-4 flex flex-col justify-between space-y-4 shadow-lg';
+                    if ($isVip || $isToday) {
+                        $cardClass .= ' pulse-urgent border-amber-500/60';
+                    } elseif ($isPhotoStage) {
+                        $cardClass .= ' pulse-ready border-emerald-500/60';
+                    }
+
+                    $statusBadge = match (true) {
+                        $isPaymentPendingStage => 'bg-rose-500/20 text-rose-200 border-rose-500/40',
+                        $isPendingStage => 'bg-amber-500/20 text-amber-200 border-amber-500/40',
+                        $isPreparingStage => 'bg-sky-500/20 text-sky-200 border-sky-500/40',
+                        $isPhotoStage => 'bg-indigo-500/20 text-indigo-200 border-indigo-500/40',
+                        $isCourierStage => 'bg-teal-500/20 text-teal-200 border-teal-500/40',
+                        $isCompletedStage => 'bg-emerald-500/20 text-emerald-200 border-emerald-500/40',
+                        default => 'bg-white/10 text-white/80 border-white/20',
+                    };
+
+                    $cleanPhone = preg_replace('/[^0-9]/', '', (string) $order->customer_phone);
+                    if (str_starts_with($cleanPhone, '0')) {
+                        $cleanPhone = '90' . substr($cleanPhone, 1);
+                    } elseif ($cleanPhone !== '' && ! str_starts_with($cleanPhone, '90')) {
+                        $cleanPhone = '90' . $cleanPhone;
+                    }
+                    $trackLink = url('/siparis-takip?order_number=' . $order->order_number . '&phone=' . $order->customer_phone);
+                    $waPhotoMsg = "Merhaba *{$order->customer_name}*,\n*#{$order->order_number}* numaralı çiçeğiniz atölyemizde özenle hazırlandı ve fotoğrafı çekildi! 🌸\n\nCanlı fotoğrafı ve teslimat durumunu hemen inceleyin:\n{$trackLink}";
+                    $waDeliveredMsg = "Merhaba *{$order->customer_name}*,\n*#{$order->order_number}* numaralı siparişiniz *{$order->recipient_name}* kişisine başarıyla teslim edilmiştir. 💐 TazeBuketler.com'u tercih ettiğiniz için teşekkür ederiz!";
+                    $waPhotoUrl = $cleanPhone ? ('https://wa.me/' . $cleanPhone . '?text=' . urlencode($waPhotoMsg)) : null;
+                    $waDeliveredUrl = $cleanPhone ? ('https://wa.me/' . $cleanPhone . '?text=' . urlencode($waDeliveredMsg)) : null;
+
+                    $hasCustomBouquet = $order->items->contains(fn($item) => $item->item_type === 'custom_bouquet' || !empty($item->options['stems']));
+                    $customItem = $order->items->firstWhere('item_type', 'custom_bouquet');
+                    $options = $customItem ? ($customItem->options ?? []) : [];
+                    $districtName = $order->recipient_district ?: ($order->region->name ?? 'İstanbul');
+                    $searchHaystack = strtolower($order->order_number . ' ' . $order->recipient_name . ' ' . $order->customer_name . ' ' . $districtName . ' ' . ($firstItem->product->name ?? ''));
+                @endphp
+
+                <div id="craftsman-order-{{ $order->id }}"
+                     x-show="matchesFilter('{{ addcslashes($searchHaystack, "\\'") }}')"
+                     class="{{ $cardClass }}">
+
+                    <div class="space-y-3">
+                        <!-- KART BAŞLIĞI -->
+                        <div class="flex items-start justify-between gap-2 border-b border-white/10 pb-3">
+                            <div>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="text-base font-black tracking-wide text-white font-mono">
+                                        #{{ $order->order_number }}
+                                    </span>
+                                    @if($isVip)
+                                        <span class="bg-amber-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-md flex items-center gap-1">
+                                            <i class="fas fa-bolt text-[9px]"></i> VIP 2 SAAT
+                                        </span>
+                                    @endif
+                                </div>
+                                <span class="text-[11px] font-semibold text-emerald-400 mt-0.5 block">
+                                    {{ $districtName }} • {{ $order->created_at->diffForHumans() }}
+                                </span>
+                            </div>
+
+                            <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold border shrink-0 {{ $statusBadge }}">
+                                {{ $order->status }}
+                            </span>
+                        </div>
+
+                        <!-- TESLİMAT ZAMANI, ALICI & ÖDEME BİLGİSİ -->
+                        <div class="bg-black/30 rounded-xl p-3 border border-white/10 space-y-1.5 text-xs">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-white/55">Teslimat:</span>
+                                <span class="font-extrabold text-amber-300 text-right">
+                                    {{ $isToday ? 'Bugün' : ($order->delivery_date ? \Carbon\Carbon::parse($order->delivery_date)->format('d.m.Y') : 'Tarihsiz') }}
+                                    • {{ $order->delivery_time_slot ?: 'Standart Aralık' }}
+                                </span>
+                            </div>
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-white/55">Alıcı:</span>
+                                <span class="font-bold text-white truncate">{{ $order->recipient_name ?: $order->customer_name }}</span>
+                            </div>
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-white/55">Ödeme:</span>
+                                @if(in_array($order->payment_method, ['cash', 'cod'], true))
+                                    <span class="font-black text-amber-300 bg-amber-500/20 px-2 py-0.5 rounded border border-amber-400/30">
+                                        KAPIDA TAHSİL: {{ number_format((float) $order->total_amount, 0, ',', '.') }} ₺
+                                    </span>
+                                @elseif($order->payment_method === 'havale')
+                                    <span class="font-bold {{ $isPaymentPendingStage ? 'text-rose-300' : 'text-emerald-300' }}">
+                                        Havale/EFT ({{ number_format((float) $order->total_amount, 0, ',', '.') }} ₺)
+                                    </span>
+                                @else
+                                    <span class="font-bold {{ $isPaymentPendingStage ? 'text-rose-300' : 'text-emerald-300' }}">
+                                        PayTR ({{ number_format((float) $order->total_amount, 0, ',', '.') }} ₺)
+                                    </span>
+                                @endif
+                            </div>
+                            <div class="pt-1.5 border-t border-white/10 text-[11px] text-white/60 leading-snug">
+                                <i class="fas fa-map-marker-alt text-emerald-400 mr-1"></i>{{ $order->address }}
+                            </div>
+                        </div>
+
+                        <!-- HAZIRLANACAK ÇİÇEKLER & ÜRÜNLER -->
+                        <div class="space-y-2">
+                            <span class="text-[10px] uppercase tracking-wider font-extrabold text-white/40 block">
+                                Hazırlanacak Çiçek &amp; Kalemler:
+                            </span>
+                            @foreach($order->items as $item)
+                                <div class="p-2 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-2.5">
+                                    <div class="flex items-center gap-2.5 min-w-0">
+                                        <div class="w-11 h-11 rounded-lg bg-white overflow-hidden shrink-0 flex items-center justify-center">
+                                            @if($item->product && $item->product->image_url)
+                                                <img src="{{ $item->product->image_url }}" alt="" class="w-full h-full object-contain p-0.5">
+                                            @else
+                                                <i class="fas fa-spa text-emerald-700"></i>
+                                            @endif
+                                        </div>
+                                        <div class="min-w-0">
+                                            <p class="font-bold text-white text-xs leading-snug line-clamp-2">
+                                                {{ $item->product->name ?? 'Özel Çiçek Tasarımı' }}
+                                            </p>
+                                            @if(!empty($item->options['variant_label']))
+                                                <span class="text-[10px] text-emerald-300 font-semibold block">
+                                                    {{ $item->options['variant_label'] }}
+                                                </span>
+                                            @endif
+                                        </div>
+                                    </div>
+                                    <span class="shrink-0 text-xs font-black px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-mono">
+                                        {{ $item->quantity }}x
+                                    </span>
+                                </div>
+                            @endforeach
+                        </div>
+
+                        <!-- ÖZEL BUKET REÇETESİ -->
+                        @if($hasCustomBouquet && isset($options['stems']))
+                            <div class="bg-sky-950/60 border border-sky-500/30 rounded-xl p-2.5 space-y-1.5 text-xs">
+                                <div class="flex items-center justify-between">
+                                    <span class="font-bold text-sky-300 text-[11px] flex items-center gap-1.5">
+                                        <i class="fas fa-receipt"></i> Özel Buket Reçetesi
+                                    </span>
+                                    <span class="bg-black/30 border border-sky-400/30 text-sky-200 text-[10px] font-mono font-bold px-2 py-0.5 rounded">
+                                        {{ $options['total_stems'] ?? count($options['stems']) }} Dal
+                                    </span>
+                                </div>
+                                <div class="flex flex-wrap gap-1">
+                                    @foreach($options['stems'] as $stem)
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/10 text-[11px] font-semibold text-white">
+                                            <span class="text-sky-300 font-mono">{{ $stem['quantity'] }}x</span> {{ $stem['name'] }}
+                                        </span>
+                                    @endforeach
+                                </div>
+                                <div class="grid grid-cols-2 gap-2 text-[10px] pt-1 border-t border-white/10 text-white/75">
+                                    <div>Ambalaj: <strong class="text-white">{{ $options['package_color'] ?? 'Standart' }}</strong></div>
+                                    <div>Kurdele: <strong class="text-white">{{ $options['ribbon_color'] ?? 'Standart' }}</strong></div>
+                                </div>
+                            </div>
+                        @elseif($order->notes)
+                            <div class="p-2.5 rounded-xl bg-white/5 border border-white/10 text-[11px] text-white/75 space-y-0.5">
+                                <span class="text-[10px] uppercase font-bold text-white/40 block">Sipariş &amp; Operasyon Notu:</span>
+                                <p class="leading-relaxed">{{ $order->notes }}</p>
+                            </div>
+                        @endif
+
+                        <!-- KART NOTU -->
+                        @if($order->card_note)
+                            <div class="p-3 rounded-xl bg-[#2b2518] border border-amber-500/30 text-amber-100 space-y-1">
+                                <div class="flex items-center justify-between text-[10px] font-bold text-amber-400 uppercase tracking-wider">
+                                    <span><i class="fas fa-envelope-open-text mr-1"></i> Zarflı Kart Notu</span>
+                                    <span>{{ $order->is_anonymous ? 'Gizli Gönderici' : ($order->sender_name ?: $order->customer_name) }}</span>
+                                </div>
+                                <p class="font-serif italic text-xs leading-relaxed text-amber-50">
+                                    "{{ $order->card_note }}"
+                                </p>
+                            </div>
+                        @endif
+
+                        <!-- HAZIRLANAN ÇİÇEK FOTOĞRAFI ÖNİZLEMESİ -->
+                        @if($order->preparation_photo)
+                            @php $proofUrl = \App\Support\MediaUrl::resolve($order->preparation_photo); @endphp
+                            <div class="space-y-2">
+                                <span class="text-[10px] uppercase tracking-wider font-extrabold text-white/40 block">
+                                    Atölyede Çekilen Fotoğraf:
+                                </span>
+                                <div class="relative rounded-xl overflow-hidden border border-white/15 h-36 group bg-black/30">
+                                    <img src="{{ $proofUrl }}" alt="Hazırlanan Çiçek" class="w-full h-full object-cover">
+                                    <a href="{{ $proofUrl }}" target="_blank"
+                                       class="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-xs font-bold text-white">
+                                        Büyük Boyutta Aç ↗
+                                    </a>
+                                </div>
+                                @if($waPhotoUrl && ! $isCourierStage && ! $isCompletedStage)
+                                    <a href="{{ $waPhotoUrl }}" target="_blank" rel="noopener"
+                                       class="w-full h-9 rounded-xl bg-[#25D366] hover:bg-[#20ba5a] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                                        <i class="fab fa-whatsapp text-sm"></i>
+                                        <span>Müşteriye Canlı Fotoğrafı Gönder ↗</span>
+                                    </a>
+                                @endif
+                            </div>
+                        @endif
+                    </div>
+
+                    <!-- DOKUNMATİK KDS AKSİYON BUTONLARI -->
+                    <div class="space-y-2 pt-3 border-t border-white/10">
+                        @if($isPaymentPendingStage)
+                            <button type="button"
+                                    @click="quickUpdateStatus({{ $order->id }}, '{{ $order->order_number }}', 'Ödeme Alındı (Onaylandı)', true)"
+                                    class="w-full h-11 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
+                                <i class="fas fa-check-circle"></i>
+                                <span>Ödemeyi Onayla &amp; Atölyeye Al</span>
+                            </button>
+                        @elseif($isPendingStage)
+                            <button type="button"
+                                    @click="quickUpdateStatus({{ $order->id }}, '{{ $order->order_number }}', 'Atölyede Hazırlanıyor')"
+                                    class="w-full h-11 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
+                                <i class="fas fa-play text-[10px]"></i>
+                                <span>Hazırlamaya Başla</span>
+                            </button>
+                        @elseif($isPreparingStage)
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <button type="button"
+                                        @click="triggerCameraUpload({{ $order->id }})"
+                                        class="h-11 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs shadow-md transition flex items-center justify-center gap-1.5 cursor-pointer">
+                                    <i class="fas fa-camera"></i>
+                                    <span>Fotoğraf Çek</span>
+                                </button>
+                                <button type="button"
+                                        @click="quickUpdateStatus({{ $order->id }}, '{{ $order->order_number }}', 'Fotoğraf Onayında')"
+                                        class="h-11 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow-md transition flex items-center justify-center gap-1.5 cursor-pointer">
+                                    <i class="fas fa-check"></i>
+                                    <span>Hazır / Onay</span>
+                                </button>
+                            </div>
+                        @elseif($isPhotoStage)
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <button type="button"
+                                        @click="triggerCameraUpload({{ $order->id }})"
+                                        class="h-10 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+                                    <i class="fas fa-camera"></i>
+                                    <span>{{ $order->preparation_photo ? 'Yeniden Çek' : 'Fotoğraf Çek' }}</span>
+                                </button>
+                                <button type="button"
+                                        @click="quickUpdateStatus({{ $order->id }}, '{{ $order->order_number }}', 'Kuryede / Dağıtımda')"
+                                        class="h-10 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow-md transition flex items-center justify-center gap-1.5 cursor-pointer">
+                                    <i class="fas fa-motorcycle"></i>
+                                    <span>Kuryeye Ver</span>
+                                </button>
+                            </div>
+                        @elseif($isCourierStage)
+                            <button type="button"
+                                    @click="quickUpdateStatus({{ $order->id }}, '{{ $order->order_number }}', 'Teslim Edildi', true)"
+                                    class="w-full h-11 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
+                                <i class="fas fa-check-double"></i>
+                                <span>Teslim Edildi (Siparişi Tamamla)</span>
+                            </button>
+                        @elseif($isCompletedStage && $waDeliveredUrl)
+                            <a href="{{ $waDeliveredUrl }}" target="_blank" rel="noopener"
+                               class="w-full h-10 rounded-xl bg-[#25D366] hover:bg-[#20ba5a] text-white font-bold text-xs flex items-center justify-center gap-1.5 transition">
+                                <i class="fab fa-whatsapp text-sm"></i>
+                                <span>WhatsApp Teslim Mesajı Gönder ↗</span>
+                            </a>
+                        @endif
+
+                        <!-- Alt Yardımcılar: A4 Bölmeli Fiş & Sipariş Detay -->
+                        <div class="grid grid-cols-2 gap-2">
+                            <a href="{{ route('admin.orders.printA4', $order) }}" target="_blank"
+                               class="h-9 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition flex items-center justify-center gap-1.5">
+                                <i class="fas fa-print text-white/70"></i>
+                                <span>A4 Fiş &amp; Kart</span>
+                            </a>
+                            <a href="{{ route('admin.orders.show', $order) }}"
+                               class="h-9 rounded-xl bg-white/10 hover:bg-white/20 text-white/85 hover:text-white text-xs font-bold transition flex items-center justify-center gap-1.5">
+                                <i class="fas fa-external-link-alt text-[10px]"></i>
+                                <span>Sipariş Detay</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            @empty
+                <div class="col-span-full py-16">
+                    <div class="max-w-md mx-auto text-center p-8 rounded-2xl bg-[#142419] border border-white/10 space-y-3 shadow-lg">
+                        <div class="w-14 h-14 rounded-2xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center justify-center text-2xl mx-auto">
+                            <i class="fas fa-spa"></i>
+                        </div>
+                        <h3 class="text-base font-bold text-white">Bu Sekmede Bekleyen Sipariş Yok</h3>
+                        <p class="text-xs text-white/60 leading-relaxed">
+                            Atölyeye hazır sipariş düştüğünde zil çalacak ve Türkçe sesli anonsla burada otomatik görünecektir.
+                        </p>
+                    </div>
+                </div>
+            @endforelse
+        </div>
+    </main>
+
+    <!-- GİZLİ KAMERA INPUT -->
+    <input type="file"
+           id="craftsmanCameraInput"
+           accept="image/*"
+           capture="environment"
+           class="hidden"
+           @change="onFileSelected($event)">
+
+    <!-- YENİ SİPARİŞ ALARM MODALI -->
+    <div x-show="alarmModalOpen" x-cloak
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
+        <div class="bg-[#142419] rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-emerald-500/40 space-y-5 text-center">
+            <div class="w-16 h-16 rounded-2xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center justify-center text-2xl mx-auto">
+                <i class="fas fa-bell animate-bounce"></i>
+            </div>
+            <div>
+                <span class="inline-block px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 uppercase tracking-wider mb-2">
+                    Yeni Çiçek Siparişi Düştü!
+                </span>
+                <h2 class="text-2xl font-black text-white font-mono" x-text="'#' + (latestAlarmOrder ? latestAlarmOrder.order_number : '')"></h2>
+            </div>
+
+            <template x-if="latestAlarmOrder">
+                <div class="bg-black/30 p-3.5 rounded-2xl border border-white/10 text-left space-y-2">
+                    <div class="flex items-center gap-3">
+                        <img :src="latestAlarmOrder.product_image" alt="" class="w-12 h-12 rounded-xl object-contain bg-white border border-white/15 shrink-0">
+                        <div class="min-w-0 flex-1">
+                            <h4 class="font-bold text-xs text-white truncate" x-text="latestAlarmOrder.product_name"></h4>
+                            <div class="text-[11px] text-emerald-300 font-bold mt-0.5" x-text="latestAlarmOrder.recipient_district + ' • ' + latestAlarmOrder.recipient_name"></div>
+                            <div class="text-[11px] text-amber-300 font-semibold mt-0.5" x-text="latestAlarmOrder.delivery_time_slot"></div>
+                        </div>
+                    </div>
+                    <template x-if="latestAlarmOrder.card_note">
+                        <div class="pt-2 border-t border-white/10 text-xs text-amber-100 italic font-serif">
+                            "<span x-text="latestAlarmOrder.card_note"></span>"
+                        </div>
+                    </template>
+                </div>
+            </template>
+
+            <div class="flex flex-col sm:flex-row items-center gap-2 pt-2">
+                <button type="button"
+                        @click="dismissAlarm()"
+                        class="w-full py-3.5 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md transition cursor-pointer flex items-center justify-center gap-2">
+                    <i class="fas fa-check"></i>
+                    <span>Sesi Kapat &amp; Ekranı Güncelle</span>
+                </button>
+                <button type="button"
+                        @click="alarmModalOpen = false; flashingAlert = false; if(latestAlarmOrder) triggerCameraUpload(latestAlarmOrder.id);"
+                        class="w-full sm:w-auto py-3.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs transition border border-white/15 cursor-pointer flex items-center justify-center gap-1.5">
+                    <i class="fas fa-camera text-emerald-300"></i>
+                    <span>Kamera</span>
+                </button>
+            </div>
+        </div>
+    </div>
 </body>
 </html>

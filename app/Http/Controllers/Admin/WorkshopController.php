@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Setting;
+use App\Support\MediaUrl;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -12,45 +13,99 @@ use Illuminate\Support\Facades\Storage;
 class WorkshopController extends Controller
 {
     /**
+     * Sipariş akışında kullanılan kanonik durum grupları (Checkout, PayTR ve Atölye Uyumlu)
+     */
+    public const STATUS_GROUPS = [
+        'pending' => ['Sipariş alındı', 'Ödeme Alındı (Onaylandı)', 'Yeni Sipariş', 'pending'],
+        'preparing' => ['Atölyede Hazırlanıyor', 'Hazırlanıyor', 'processing'],
+        'photo_review' => ['Fotoğraf Onayında', 'Fotoğraf Onaylandı', 'Onaylandı'],
+        'on_delivery' => ['Kuryede / Dağıtımda', 'Yolda', 'Dağıtımda', 'on_delivery', 'Kuryede'],
+        'completed' => ['Teslim Edildi', 'Tamamlandı'],
+        'payment_pending' => ['Ödeme Bekliyor (PayTR)', 'Ödeme Bekliyor (Havale/EFT)'],
+        'cancelled' => ['İptal Edildi', 'İptal edildi', 'Ödeme Başarısız', 'cancelled'],
+    ];
+
+    /**
+     * Atölye sekme sayaçlarını ortak grup tanımlarıyla hesaplar.
+     */
+    public static function getStageCounts(): array
+    {
+        $pending = Order::whereIn('status', self::STATUS_GROUPS['pending'])->count();
+        $preparing = Order::whereIn('status', self::STATUS_GROUPS['preparing'])->count();
+        $photoReview = Order::whereIn('status', self::STATUS_GROUPS['photo_review'])->count();
+        $onDelivery = Order::whereIn('status', self::STATUS_GROUPS['on_delivery'])->count();
+
+        return [
+            'active' => $pending + $preparing + $photoReview + $onDelivery,
+            'pending' => $pending,
+            'preparing' => $preparing,
+            'photo_review' => $photoReview,
+            'on_delivery' => $onDelivery,
+            'payment_pending' => Order::whereIn('status', self::STATUS_GROUPS['payment_pending'])->count(),
+            'completed' => Order::whereIn('status', self::STATUS_GROUPS['completed'])->count(),
+            'cancelled' => Order::whereIn('status', self::STATUS_GROUPS['cancelled'])->count(),
+            'today' => Order::where(function ($q) {
+                $q->whereDate('delivery_date', Carbon::today())
+                    ->orWhereDate('created_at', Carbon::today());
+            })->count(),
+            'all' => Order::count(),
+        ];
+    }
+
+    /**
+     * Arama ve sekme filtrelerini verilen Order sorgusuna uygular.
+     */
+    private function applyWorkshopFilters($query, string $tab, ?string $search): void
+    {
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('order_number', 'like', "%{$search}%")
+                    ->orWhere('customer_name', 'like', "%{$search}%")
+                    ->orWhere('recipient_name', 'like', "%{$search}%")
+                    ->orWhere('customer_phone', 'like', "%{$search}%")
+                    ->orWhere('recipient_phone', 'like', "%{$search}%")
+                    ->orWhere('recipient_district', 'like', "%{$search}%");
+            });
+        }
+
+        if ($tab === 'active') {
+            $query->whereIn('status', array_merge(
+                self::STATUS_GROUPS['pending'],
+                self::STATUS_GROUPS['preparing'],
+                self::STATUS_GROUPS['photo_review'],
+                self::STATUS_GROUPS['on_delivery'],
+            ));
+        } elseif (isset(self::STATUS_GROUPS[$tab])) {
+            $query->whereIn('status', self::STATUS_GROUPS[$tab]);
+        } elseif ($tab === 'today') {
+            $query->where(function ($q) {
+                $q->whereDate('delivery_date', Carbon::today())
+                    ->orWhereDate('created_at', Carbon::today());
+            });
+        }
+    }
+
+    /**
      * Çiçekçi Atölye ve Mobil Kamera Uygulaması
      */
     public function index(Request $request)
     {
-        $tab = $request->get('tab', 'preparing');
+        $tab = $request->get('tab', 'active');
         $search = $request->get('search');
 
-        // Canlı Atölye Sayaçları
-        $counts = [
-            'preparing' => Order::whereIn('status', ['Yeni Sipariş', 'Atölyede Hazırlanıyor', 'Hazırlanıyor', 'pending', 'processing'])->count(),
-            'photo_review' => Order::where('status', 'Fotoğraf Onayında')->count(),
-            'on_delivery' => Order::whereIn('status', ['Kuryede / Dağıtımda', 'Yolda', 'on_delivery', 'Kuryede'])->count(),
-            'completed' => Order::whereIn('status', ['Teslim Edildi', 'Tamamlandı'])->count(),
-            'all' => Order::count(),
-        ];
+        $counts = self::getStageCounts();
+        $counts['preparing'] = $counts['pending'] + $counts['preparing'];
 
         $query = Order::with(['region', 'items.product']);
 
-        // Arama (Sipariş No, Alıcı Adı, Telefon, Semt)
-        if ($search) {
-            $query->where(function ($q) use ($search) {
-                $q->where('order_number', 'like', "%{$search}%")
-                  ->orWhere('customer_name', 'like', "%{$search}%")
-                  ->orWhere('recipient_name', 'like', "%{$search}%")
-                  ->orWhere('customer_phone', 'like', "%{$search}%")
-                  ->orWhere('recipient_phone', 'like', "%{$search}%")
-                  ->orWhere('recipient_district', 'like', "%{$search}%");
-            });
-        }
-
-        // Sekmeye Göre Filtre
         if ($tab === 'preparing') {
-            $query->whereIn('status', ['Yeni Sipariş', 'Atölyede Hazırlanıyor', 'Hazırlanıyor', 'pending', 'processing']);
-        } elseif ($tab === 'photo_review') {
-            $query->where('status', 'Fotoğraf Onayında');
-        } elseif ($tab === 'on_delivery') {
-            $query->whereIn('status', ['Kuryede / Dağıtımda', 'Yolda', 'on_delivery', 'Kuryede']);
-        } elseif ($tab === 'completed') {
-            $query->whereIn('status', ['Teslim Edildi', 'Tamamlandı']);
+            $query->whereIn('status', array_merge(
+                self::STATUS_GROUPS['pending'],
+                self::STATUS_GROUPS['preparing'],
+            ));
+            $this->applyWorkshopFilters($query, 'preparing_raw', $search);
+        } else {
+            $this->applyWorkshopFilters($query, $tab, $search);
         }
 
         // Öncelik Sıralaması: Hızlı Teslimatlar & Yakın Saatler Öne
@@ -137,9 +192,17 @@ class WorkshopController extends Controller
      */
     public function checkNewOrders(Request $request)
     {
+        $readyStatuses = array_merge(
+            self::STATUS_GROUPS['pending'],
+            self::STATUS_GROUPS['preparing'],
+            self::STATUS_GROUPS['photo_review'],
+            self::STATUS_GROUPS['on_delivery'],
+        );
+
         $hasLastId = $request->has('last_id') && $request->input('last_id') !== null && $request->input('last_id') !== '';
         $lastId = (int) $request->get('last_id', 0);
-        $latestId = Order::max('id') ?? 0;
+        $latestId = Order::whereIn('status', $readyStatuses)->max('id') ?? 0;
+        $counts = self::getStageCounts();
 
         // Parametre gönderilmediyse sadece mevcut başlangıç durumunu bildir
         if (! $hasLastId) {
@@ -148,29 +211,16 @@ class WorkshopController extends Controller
                 'count' => 0,
                 'latest_id' => $latestId,
                 'orders' => [],
-                'counts' => [
-                    'preparing' => Order::whereIn('status', ['Yeni Sipariş', 'Atölyede Hazırlanıyor', 'Hazırlanıyor', 'pending', 'processing'])->count(),
-                    'photo_review' => Order::where('status', 'Fotoğraf Onayında')->count(),
-                    'on_delivery' => Order::whereIn('status', ['Kuryede / Dağıtımda', 'Yolda', 'on_delivery', 'Kuryede'])->count(),
-                    'completed' => Order::whereIn('status', ['Teslim Edildi', 'Tamamlandı'])->count(),
-                    'all' => Order::count(),
-                ],
+                'counts' => $counts,
             ]);
         }
 
-        // Son bilinen id'den sonra yeni siparişler var mı?
+        // Son bilinen id'den sonra atölyeye hazır yeni siparişler var mı?
         $newOrders = Order::with(['region', 'items.product'])
             ->where('id', '>', $lastId)
+            ->whereIn('status', $readyStatuses)
             ->latest('id')
             ->get();
-
-        $counts = [
-            'preparing' => Order::whereIn('status', ['Yeni Sipariş', 'Atölyede Hazırlanıyor', 'Hazırlanıyor', 'pending', 'processing'])->count(),
-            'photo_review' => Order::where('status', 'Fotoğraf Onayında')->count(),
-            'on_delivery' => Order::whereIn('status', ['Kuryede / Dağıtımda', 'Yolda', 'on_delivery', 'Kuryede'])->count(),
-            'completed' => Order::whereIn('status', ['Teslim Edildi', 'Tamamlandı'])->count(),
-            'all' => Order::count(),
-        ];
 
         return response()->json([
             'has_new' => $newOrders->isNotEmpty(),
@@ -189,8 +239,8 @@ class WorkshopController extends Controller
                     'recipient_name' => $order->recipient_name ?: $order->customer_name,
                     'recipient_district' => $district,
                     'product_name' => $productName,
-                    'product_image' => $firstItem && $firstItem->product ? $firstItem->product->image_url : asset('images/products/6.png'),
-                    'total_amount' => number_format($order->total_amount, 2, ',', '.') . ' TL',
+                    'product_image' => $firstItem && $firstItem->product ? $firstItem->product->image_url : MediaUrl::resolve('images/placeholder-flower.svg?v=2'),
+                    'total_amount' => number_format((float) $order->total_amount, 2, ',', '.') . ' TL',
                     'delivery_time_slot' => $order->delivery_time_slot ?: 'Standart Aralık',
                     'is_vip' => $order->delivery_fee > 0,
                     'card_note' => $order->card_note,
@@ -210,53 +260,31 @@ class WorkshopController extends Controller
     }
 
     /**
-     * 👨‍🌾 Usta Sipariş Hazırlama Uygulaması (Florist Workshop Preparation Screen)
-     * Sadece sipariş hazırlamak için ustaya özel tam ekran, sesli bildirimli atölye ekranı
+     * 👨‍🌾 Usta Sipariş Hazırlama Uygulaması (Deste Çiçekçilik Tarzı Atölye KDS)
      */
     public function craftsman(Request $request)
     {
-        $tab = $request->get('tab', 'preparing');
+        $tab = $request->get('tab', 'active');
         $search = $request->get('search');
 
-        // Canlı Atölye Sayaçları
-        $counts = [
-            'preparing' => Order::whereIn('status', ['Yeni Sipariş', 'Atölyede Hazırlanıyor', 'Hazırlanıyor', 'pending', 'processing'])->count(),
-            'photo_review' => Order::where('status', 'Fotoğraf Onayında')->count(),
-            'on_delivery' => Order::whereIn('status', ['Kuryede / Dağıtımda', 'Yolda', 'on_delivery', 'Kuryede'])->count(),
-            'today' => Order::whereDate('created_at', Carbon::today())->count(),
-            'all' => Order::count(),
-        ];
+        $counts = self::getStageCounts();
 
         $query = Order::with(['region', 'items.product']);
+        $this->applyWorkshopFilters($query, $tab, $search);
 
-        if ($search) {
-            $query->where(function ($q) use ($search) {
-                $q->where('order_number', 'like', "%{$search}%")
-                  ->orWhere('customer_name', 'like', "%{$search}%")
-                  ->orWhere('recipient_name', 'like', "%{$search}%")
-                  ->orWhere('customer_phone', 'like', "%{$search}%")
-                  ->orWhere('recipient_district', 'like', "%{$search}%");
-            });
-        }
-
-        if ($tab === 'preparing') {
-            $query->whereIn('status', ['Yeni Sipariş', 'Atölyede Hazırlanıyor', 'Hazırlanıyor', 'pending', 'processing']);
-        } elseif ($tab === 'photo_review') {
-            $query->where('status', 'Fotoğraf Onayında');
-        } elseif ($tab === 'on_delivery') {
-            $query->whereIn('status', ['Kuryede / Dağıtımda', 'Yolda', 'on_delivery', 'Kuryede']);
-        } elseif ($tab === 'today') {
-            $query->whereDate('created_at', Carbon::today());
-        }
-
-        // Öncelik Sıralaması: VIP hızlı kurye ilk sırada, sonra teslimat saati, sonra en yeni
+        // Öncelik Sıralaması: VIP hızlı kurye ilk sırada, sonra teslimat tarihi, sonra en yeni
         $orders = $query->orderByRaw('CASE WHEN delivery_fee > 0 THEN 0 ELSE 1 END')
             ->orderBy('delivery_date', 'asc')
-            ->orderBy('id', 'desc')
+            ->orderBy('id', 'asc')
             ->get();
 
         $settings = Setting::all()->pluck('value', 'key')->toArray();
-        $latestOrderId = Order::max('id') ?? 0;
+        $latestOrderId = Order::whereIn('status', array_merge(
+            self::STATUS_GROUPS['pending'],
+            self::STATUS_GROUPS['preparing'],
+            self::STATUS_GROUPS['photo_review'],
+            self::STATUS_GROUPS['on_delivery'],
+        ))->max('id') ?? 0;
 
         return view('admin.workshop.craftsman', compact('orders', 'tab', 'search', 'counts', 'settings', 'latestOrderId'));
     }

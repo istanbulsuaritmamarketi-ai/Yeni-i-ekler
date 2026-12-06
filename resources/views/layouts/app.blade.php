@@ -97,10 +97,10 @@
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="admin-panel font-sans antialiased text-gray-900 bg-[#f4f7f5] flex h-screen overflow-hidden" x-data="{ open: false }">
+    <body class="admin-panel font-sans antialiased text-gray-900 bg-[#f4f7f5] flex h-screen overflow-hidden" x-data="{ open: false }" @keydown.escape.window="open = false">
         
         <!-- Mobile Sidebar Overlay -->
-        <div x-show="open" @click="open = false" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-30 lg:hidden" style="display: none;"></div>
+        <div x-show="open" x-cloak @click="open = false" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-40 lg:hidden" style="display: none;"></div>
 
         <!-- Sidebar -->
         @include('layouts.navigation')
@@ -115,7 +115,7 @@
                     <!-- Left: Header / Breadcrumb -->
                     <div class="flex items-center gap-3 min-w-0 flex-1 basis-full xl:basis-auto">
                         <!-- Mobile Hamburger Button -->
-                        <button @click="open = ! open" class="lg:hidden p-2 rounded-xl text-gray-500 hover:text-gray-900 hover:bg-gray-100 focus:outline-none transition">
+                        <button type="button" @click="open = ! open" aria-label="Menüyü Aç / Kapat" class="lg:hidden p-2 rounded-xl text-gray-500 hover:text-gray-900 hover:bg-gray-100 focus:outline-none transition cursor-pointer">
                             <i class="fas fa-bars text-base"></i>
                         </button>
 

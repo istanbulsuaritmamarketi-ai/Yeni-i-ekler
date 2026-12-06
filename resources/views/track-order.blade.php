@@ -64,15 +64,11 @@
 
                     <!-- 5 ADIMLI CANLI SÜREÇ ÇUBUĞU -->
                     @php
-                        $stepNumber = match($order->status) {
-                            'Sipariş alındı' => 1,
-                            'Hazırlanıyor' => 2,
-                            'Onaylandı' => 2,
-                            'Fotoğraf Onaylandı' => 3,
-                            'Yolda' => 4,
-                            'Dağıtımda' => 4,
-                            'Tamamlandı' => 5,
-                            'Teslim Edildi' => 5,
+                        $stepNumber = match(true) {
+                            in_array($order->status, \App\Http\Controllers\Admin\WorkshopController::STATUS_GROUPS['completed'], true) => 5,
+                            in_array($order->status, \App\Http\Controllers\Admin\WorkshopController::STATUS_GROUPS['on_delivery'], true) => 4,
+                            in_array($order->status, \App\Http\Controllers\Admin\WorkshopController::STATUS_GROUPS['photo_review'], true) => 3,
+                            in_array($order->status, \App\Http\Controllers\Admin\WorkshopController::STATUS_GROUPS['preparing'], true) => 2,
                             default => 1,
                         };
                     @endphp
@@ -131,7 +127,7 @@
                                 <h3 class="text-xs sm:text-sm font-black text-rose-950">Atölyede Hazırlanan Çiçeğinizin Fotoğrafı</h3>
                             </div>
                             <div class="max-w-sm mx-auto rounded-2xl overflow-hidden shadow-lg border border-rose-200">
-                                <img src="{{ asset('storage/' . $order->preparation_photo) }}" alt="Hazırlanan Çiçek" class="w-full h-auto object-cover">
+                                <img src="{{ \App\Support\MediaUrl::resolve($order->preparation_photo) }}" alt="Hazırlanan Çiçek" class="w-full h-auto object-cover">
                             </div>
                         </div>
                     @endif

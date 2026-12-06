@@ -1,4 +1,4 @@
-<x-frontend-layout title="Siparişiniz Alındı — Tazecicekler.com">
+<x-frontend-layout title="Siparişiniz Alındı — TazeBuketler.com">
     <div class="bg-slate-50 py-12 sm:py-16 min-h-screen">
         <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="bg-white rounded-3xl shadow-xl overflow-hidden border border-rose-100">

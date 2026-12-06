@@ -78,9 +78,9 @@
                                 @foreach($gifts as $gift)
                                     <tr class="hover:bg-gray-50/70 transition-colors">
                                         <td class="py-4 px-6">
-                                            @if($gift->image_path)
+                                            @if($gift->image_url)
                                                 <div class="w-12 h-12 rounded-xl bg-white border border-gray-200 p-1 flex items-center justify-center overflow-hidden shadow-2xs">
-                                                    <img src="{{ asset('storage/' . $gift->image_path) }}" alt="{{ $gift->name }}" class="max-h-full max-w-full object-contain">
+                                                    <img src="{{ $gift->image_url }}" alt="{{ $gift->name }}" class="max-h-full max-w-full object-contain">
                                                 </div>
                                             @else
                                                 <div class="w-12 h-12 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center text-lg shadow-2xs">

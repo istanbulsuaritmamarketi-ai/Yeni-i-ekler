@@ -98,9 +98,9 @@
                     </template>
 
                     <!-- Fotoğraf veya İkon -->
-                    @if($g->image_path)
+                    @if($g->image_url)
                         <div class="w-14 h-14 rounded-2xl bg-white border border-gray-200 flex items-center justify-center flex-shrink-0 p-1 shadow-sm overflow-hidden mt-0.5">
-                            <img src="{{ asset('storage/' . $g->image_path) }}" alt="{{ $g->name }}" class="w-full h-full object-contain">
+                            <img src="{{ $g->image_url }}" alt="{{ $g->name }}" class="w-full h-full object-contain">
                         </div>
                     @else
                         <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-lg flex-shrink-0 mt-0.5 shadow-sm

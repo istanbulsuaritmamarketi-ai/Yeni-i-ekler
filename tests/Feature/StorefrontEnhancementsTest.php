@@ -11,10 +11,16 @@ use App\Models\Category;
 use App\Models\Customer;
 use App\Models\FeatureFlag;
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\Region;
 use App\Models\Review;
+use App\Models\Setting;
+use App\Models\User;
+use App\Support\MediaUrl;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class StorefrontEnhancementsTest extends TestCase
@@ -154,7 +160,7 @@ class StorefrontEnhancementsTest extends TestCase
 
     public function test_catalog_same_day_filter_budget_presets_and_header_popular_terms(): void
     {
-        $products = Product::where('is_active', true)->where('in_stock', true)->take(2)->get();
+        $products = Product::where('is_active', true)->where('in_stock', true)->orderByDesc('id')->take(2)->get();
         $this->assertCount(2, $products);
 
         $excluded = $products[0];
@@ -173,7 +179,7 @@ class StorefrontEnhancementsTest extends TestCase
         $this->assertFalse($sameDayIds->contains($excluded->id));
 
         // Bütçe aralığı sorgusu SQLite & MySQL üzerinde doğru sayısal filtrelemeli
-        $budgetResp = $this->get(route('products.index', ['min_price' => 1500, 'max_price' => 2500]));
+        $budgetResp = $this->get(route('products.index', ['min_price' => 1500, 'max_price' => 2500, 'sort' => 'price_asc']));
         $budgetResp->assertStatus(200);
         $budgetIds = $budgetResp->viewData('products')->pluck('id');
         $papatya = Product::where('slug', 'cam-vazoda-3-kirmizi-gullu-beyaz-papatya-aranjmani')->first();
@@ -296,6 +302,11 @@ class StorefrontEnhancementsTest extends TestCase
     public function test_custom_bouquet_atelier_respects_empty_state_online_sales_ribbon_price_and_card_note(): void
     {
         // Admin henüz dal eklemediğinde zarif boş durum korunmalı
+        BouquetStem::query()->delete();
+        BouquetSize::query()->delete();
+        BouquetPackage::query()->delete();
+        BouquetRibbon::query()->delete();
+
         $this->get(route('custom-bouquet.index'))
             ->assertStatus(200)
             ->assertSee('Yeni Sezon Çiçekleri Hazırlanıyor');
@@ -367,5 +378,610 @@ class StorefrontEnhancementsTest extends TestCase
         $this->assertEquals(920.0, (float) $cartItem['price']);
         $this->assertEquals('Doğum günün kutlu olsun!', session('flower_delivery.card_note'));
         $this->assertEquals('Doğum günün kutlu olsun!', $cartItem['options']['card_note'] ?? null);
+    }
+
+    public function test_admin_can_configure_flash_deal_widget_slots_prices_and_visibility(): void
+    {
+        $admin = User::firstOrCreate(
+            ['email' => 'admin@yenicicek.com'],
+            [
+                'name' => 'Florist Admin',
+                'password' => bcrypt('cicek123456'),
+                'is_admin' => true,
+                'role' => 'admin',
+            ]
+        );
+
+        $this->actingAs($admin)
+            ->get(route('admin.marketing.flashDeal'))
+            ->assertStatus(200)
+            ->assertSee('Taze İndirim!')
+            ->assertSee('flash_deal_slots');
+
+        $slotProducts = Product::where('is_active', true)->orderByDesc('id')->take(4)->get();
+        $this->assertCount(4, $slotProducts);
+
+        $slotProducts[0]->update(['price' => 2000, 'campaign_price' => null]);
+        $slotProducts[1]->update(['price' => 1800, 'campaign_price' => 1500]);
+
+        $this->actingAs($admin)
+            ->post(route('admin.marketing.store'), [
+                'flash_deal_slots_submitted' => '1',
+                'flash_deal_active' => '1',
+                'flash_deal_badge' => 'Özel Buket Fırsatı!',
+                'flash_deal_countdown_mode' => 'custom',
+                'flash_deal_end_time' => now()->addDays(2)->format('Y-m-d\TH:i'),
+                'flash_deal_slots' => [
+                    0 => $slotProducts[0]->id,
+                    1 => $slotProducts[1]->id,
+                    2 => $slotProducts[2]->id,
+                    3 => $slotProducts[3]->id,
+                ],
+                'flash_deal_slot_prices' => [
+                    0 => '1490',
+                    1 => '0',
+                    2 => '',
+                    3 => '',
+                ],
+            ])
+            ->assertRedirect();
+
+        $this->assertSame(1490.0, (float) $slotProducts[0]->fresh()->campaign_price);
+        $this->assertNull($slotProducts[1]->fresh()->campaign_price);
+        $this->assertSame(
+            $slotProducts->pluck('id')->map(fn ($id) => (int) $id)->values()->all(),
+            json_decode((string) Setting::get('flash_deal_product_ids'), true)
+        );
+
+        $homeResp = $this->get('/');
+        $homeResp->assertStatus(200)
+            ->assertSee('Özel Buket Fırsatı!');
+
+        $html = $homeResp->getContent();
+        $widgetTail = substr($html, max(0, strlen($html) - 25000));
+        $this->assertStringContainsString('Özel Buket Fırsatı!', $widgetTail);
+        $this->assertStringContainsString('1490', $widgetTail);
+
+        foreach ($slotProducts as $product) {
+            $this->assertStringContainsString($product->slug, $widgetTail);
+        }
+
+        $this->actingAs($admin)
+            ->post(route('admin.marketing.store'), [
+                'flash_deal_slots_submitted' => '1',
+                'flash_deal_active' => '0',
+                'flash_deal_badge' => 'Özel Buket Fırsatı!',
+                'flash_deal_countdown_mode' => 'daily',
+                'flash_deal_slots' => [],
+            ])
+            ->assertRedirect();
+
+        $this->assertSame('0', Setting::get('flash_deal_active'));
+        $this->get('/')
+            ->assertStatus(200)
+            ->assertDontSee('Özel Buket Fırsatı!');
+
+        // Özel slayt adedi (ör. 6 ürün & 2 ürün kırpma ve otomatik mod)
+        $sixProducts = Product::where('is_active', true)->orderByDesc('id')->take(6)->get();
+        $this->assertCount(6, $sixProducts);
+
+        $this->actingAs($admin)
+            ->post(route('admin.marketing.store'), [
+                'flash_deal_slots_submitted' => '1',
+                'flash_deal_active' => '1',
+                'flash_deal_badge' => '6lı Fırsat!',
+                'flash_deal_countdown_mode' => 'daily',
+                'flash_deal_slide_count' => 6,
+                'flash_deal_slots' => $sixProducts->pluck('id')->values()->all(),
+            ])
+            ->assertRedirect();
+
+        $this->assertSame('6', Setting::get('flash_deal_slide_count'));
+        $this->assertCount(6, json_decode((string) Setting::get('flash_deal_product_ids'), true));
+
+        $sixHtml = $this->get('/')->assertStatus(200)->getContent();
+        $sixTail = substr($sixHtml, max(0, strlen($sixHtml) - 35000));
+        foreach ($sixProducts as $p) {
+            $this->assertStringContainsString($p->slug, $sixTail);
+        }
+
+        // Adet 2'ye düşürüldüğünde fazladan slotlar temizlenmeli
+        $this->actingAs($admin)
+            ->post(route('admin.marketing.store'), [
+                'flash_deal_slots_submitted' => '1',
+                'flash_deal_active' => '1',
+                'flash_deal_badge' => '2li Fırsat!',
+                'flash_deal_countdown_mode' => 'daily',
+                'flash_deal_slide_count' => 2,
+                'flash_deal_slots' => $sixProducts->pluck('id')->values()->all(),
+            ])
+            ->assertRedirect();
+
+        $this->assertSame('2', Setting::get('flash_deal_slide_count'));
+        $savedTwoIds = json_decode((string) Setting::get('flash_deal_product_ids'), true);
+        $this->assertCount(2, $savedTwoIds);
+        $this->assertSame([$sixProducts[0]->id, $sixProducts[1]->id], $savedTwoIds);
+
+        // 5 slayt seçilip yalnızca 1 ürün sabitlendiğinde vitrin kalan 4 slaytı otomatik tamamlayıp toplam 5 göstermeli
+        $this->actingAs($admin)
+            ->post(route('admin.marketing.store'), [
+                'flash_deal_slots_submitted' => '1',
+                'flash_deal_active' => '1',
+                'flash_deal_badge' => '5li Karma!',
+                'flash_deal_countdown_mode' => 'daily',
+                'flash_deal_slide_count' => 5,
+                'flash_deal_slots' => [
+                    0 => $sixProducts[0]->id,
+                ],
+            ])
+            ->assertRedirect();
+
+        $sparseHtml = $this->get('/')->assertStatus(200)->getContent();
+        if (preg_match('/<script id="tb-flash-widget-config"[^>]*>(.*?)<\/script>/s', $sparseHtml, $m)) {
+            $cfg = json_decode(html_entity_decode($m[1], ENT_QUOTES, 'UTF-8'), true);
+            $this->assertIsArray($cfg['deals'] ?? null);
+            $this->assertCount(5, $cfg['deals']);
+        } else {
+            $this->fail('tb-flash-widget-config script block not found');
+        }
+    }
+
+    public function test_admin_mobile_sidebar_has_higher_z_index_than_overlay_and_header(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+
+        $html = $this->actingAs($admin)
+            ->get(route('admin.bouquet-items.index'))
+            ->assertStatus(200)
+            ->getContent();
+
+        $this->assertStringContainsString('fixed inset-0 bg-black/60 backdrop-blur-xs z-40 lg:hidden', $html);
+        $this->assertStringContainsString('fixed inset-y-0 left-0', $html);
+        $this->assertStringContainsString('z-50 flex flex-col', $html);
+        $this->assertStringContainsString('sticky top-0 z-20', $html);
+
+        $this->actingAs($admin)
+            ->get(route('admin.settings.index'))
+            ->assertStatus(200)
+            ->assertDontSee('Ana Sayfa 4 Fırsat Ürünü Vitrini')
+            ->assertDontSee('top_deal_1')
+            ->assertDontSee('Hızlı Yönlendirme Tuşları')
+            ->assertDontSee('quick_btn_calc_title');
+    }
+
+    public function test_uncle_expanded_catalog_new_year_and_kdv_included_products(): void
+    {
+        $newYearCategory = Category::where('slug', 'yeni-yil')->first();
+        $this->assertNotNull($newYearCategory);
+
+        $this->get(route('category.show', 'yeni-yil'))
+            ->assertStatus(200)
+            ->assertSee('Yeni Yıl')
+            ->assertSee('24&#039;lü Kokina', false)
+            ->assertSee('2.750')
+            ->assertSee('12&#039;li Kokina', false)
+            ->assertSee('1.890');
+
+        $this->get(route('category.show', 'acilis-ve-merasim-celenkleri'))
+            ->assertStatus(200)
+            ->assertSee('Çift Katlı Kar Beyaz Gerbera Açılış')
+            ->assertSee('4.200');
+
+        $this->get(route('products.index', ['search' => 'Aşk']))
+            ->assertStatus(200)
+            ->assertSee('Siyah Sedef Pakette 35 Kırmızı Gül')
+            ->assertSee('2.690')
+            ->assertSee('Mat Siyah Lüks Pakette 21 Kırmızı Gül')
+            ->assertSee('3.180');
+
+        $this->get(route('products.index', ['search' => 'Geçmiş Olsun']))
+            ->assertStatus(200)
+            ->assertSee('7 Dal Lilyum, 7 Beyaz Gerbera')
+            ->assertSee('2.250');
+
+        $this->get(route('products.index', ['search' => 'VIP']))
+            ->assertStatus(200)
+            ->assertSee('101&#039;li VIP Dev Kırmızı Gül Buketi', false)
+            ->assertSee('13.200')
+            ->assertSee('VIP Siyah Kadife Kutuda Ferrero Rocher');
+    }
+
+    public function test_admin_catalog_renders_studio_and_storage_product_images_without_broken_paths(): void
+    {
+        $admin = User::firstOrCreate(
+            ['email' => 'admin@yenicicek.com'],
+            [
+                'name' => 'Florist Admin',
+                'password' => bcrypt('cicek123456'),
+                'is_admin' => true,
+                'role' => 'admin',
+            ]
+        );
+
+        $studioProduct = Product::where('image_path', 'studio-products/s123.webp')->first()
+            ?? Product::where('image_path', 'like', 'studio-products/%')->first();
+        $this->assertNotNull($studioProduct);
+
+        $resolvedUrl = $studioProduct->image_url;
+        $this->assertStringContainsString('/images/' . $studioProduct->image_path . '?v=', $resolvedUrl);
+        $this->assertStringNotContainsString('/storage/' . $studioProduct->image_path, $resolvedUrl);
+
+        $this->actingAs($admin)
+            ->get(route('admin.products.index'))
+            ->assertStatus(200)
+            ->assertSee('images/' . $studioProduct->image_path . '?v=', false)
+            ->assertDontSee('storage/' . $studioProduct->image_path);
+
+        $this->actingAs($admin)
+            ->get(route('admin.products.edit', $studioProduct))
+            ->assertStatus(200)
+            ->assertSee('images/' . $studioProduct->image_path . '?v=', false)
+            ->assertDontSee('storage/' . $studioProduct->image_path);
+    }
+
+    public function test_footer_category_links_legacy_redirects_social_and_filter_finder_work(): void
+    {
+        $this->get('/')
+            ->assertStatus(200)
+            ->assertSee(route('category.show', 'orkideler'), false)
+            ->assertSee(route('category.show', 'vazoda-ve-kutuda-cicekler'), false)
+            ->assertSee(route('category.show', 'papatya-ve-mevsim-buketleri'), false)
+            ->assertSee(route('category.show', 'acilis-ve-merasim-celenkleri'), false)
+            ->assertDontSee('orkide-ve-saksi-cicekleri')
+            ->assertDontSee('vazoda-ve-kutuda-tasarimlar');
+
+        foreach ([
+            'orkide-ve-saksi-cicekleri' => 'orkideler',
+            'vazoda-ve-kutuda-tasarimlar' => 'vazoda-ve-kutuda-cicekler',
+            'mevsim-cicekleri-ve-lilyum' => 'papatya-ve-mevsim-buketleri',
+            'acilis-dugun-ve-celenk' => 'acilis-ve-merasim-celenkleri',
+        ] as $legacySlug => $targetSlug) {
+            $this->get(route('category.show', $legacySlug))
+                ->assertStatus(301)
+                ->assertRedirect(route('category.show', $targetSlug));
+        }
+
+        $this->get(route('social'))
+            ->assertStatus(200)
+            ->assertDontSee('href="#"', false);
+
+        $this->get(route('filter.finder'))
+            ->assertStatus(200)
+            ->assertDontSee('/storage/studio-products/');
+    }
+
+    public function test_craftsman_kds_syncs_with_checkout_paytr_and_workshop_stages(): void
+    {
+        $admin = User::firstOrCreate(
+            ['email' => 'admin@yenicicek.com'],
+            [
+                'name' => 'Florist Admin',
+                'password' => bcrypt('cicek123456'),
+                'is_admin' => true,
+                'role' => 'admin',
+            ]
+        );
+
+        $regionId = Region::where('is_active', true)->value('id');
+        $product = Product::where('is_active', true)->firstOrFail();
+
+        $codOrder = Order::create([
+            'order_number' => 'ORD-KDSTEST1',
+            'customer_name' => 'Ayşe Demir',
+            'customer_phone' => '05321112233',
+            'recipient_name' => 'Fatma Yılmaz',
+            'region_id' => $regionId,
+            'recipient_district' => 'Kadıköy',
+            'address' => 'Moda Cad. No:10',
+            'delivery_date' => now()->toDateString(),
+            'delivery_time_slot' => '12:00 - 15:00',
+            'delivery_fee' => 150,
+            'payment_method' => 'cod',
+            'total_amount' => 1950,
+            'status' => 'Sipariş alındı',
+            'card_note' => 'Nice mutlu yaşlara!',
+        ]);
+        OrderItem::create([
+            'order_id' => $codOrder->id,
+            'product_id' => $product->id,
+            'quantity' => 1,
+            'unit_price' => 1800,
+        ]);
+
+        $unpaidOrder = Order::create([
+            'order_number' => 'ORD-UNPAID1',
+            'customer_name' => 'Mehmet Can',
+            'customer_phone' => '05334445566',
+            'recipient_name' => 'Ali Can',
+            'region_id' => $regionId,
+            'address' => 'Bağdat Cad. No:5',
+            'payment_method' => 'paytr',
+            'total_amount' => 2200,
+            'status' => 'Ödeme Bekliyor (PayTR)',
+        ]);
+
+        // Aktif & Yeni Siparişler sekmesinde COD sipariş görünür, ödenmemiş PayTR görünmez
+        $this->actingAs($admin)
+            ->get(route('admin.workshop.craftsman', ['tab' => 'active']))
+            ->assertStatus(200)
+            ->assertSee('ATÖLYE KDS')
+            ->assertSee('ORD-KDSTEST1')
+            ->assertSee('KAPIDA TAHSİL: 1.950 ₺')
+            ->assertSee('Nice mutlu yaşlara!')
+            ->assertDontSee('ORD-UNPAID1');
+
+        // Ödeme Bekleyenler sekmesinde ödenmemiş PayTR görünür
+        $this->actingAs($admin)
+            ->get(route('admin.workshop.craftsman', ['tab' => 'payment_pending']))
+            ->assertStatus(200)
+            ->assertSee('ORD-UNPAID1');
+
+        // Polling API yeni confirmed siparişi bildirir, unpaid siparişi bildirmez
+        $this->actingAs($admin)
+            ->getJson(route('admin.workshop.craftsman.check', ['last_id' => $codOrder->id - 1]))
+            ->assertStatus(200)
+            ->assertJson(['has_new' => true])
+            ->assertSee('ORD-KDSTEST1')
+            ->assertDontSee('ORD-UNPAID1');
+
+        // Fotoğraf Onayında statüsü hem KDS sekmesinde hem de müşteri sipariş takip sayfasında adım 3 görünür
+        $this->actingAs($admin)
+            ->postJson(route('admin.workshop.updateStatus', $codOrder), [
+                'status' => 'Fotoğraf Onayında',
+            ])
+            ->assertStatus(200)
+            ->assertJson(['success' => true]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.workshop.craftsman', ['tab' => 'photo_review']))
+            ->assertStatus(200)
+            ->assertSee('ORD-KDSTEST1')
+            ->assertSee('Kuryeye Ver');
+
+        $this->get(route('order.track', ['order_number' => 'ORD-KDSTEST1']))
+            ->assertStatus(200)
+            ->assertSee('Fotoğraf Onayında');
+    }
+
+    public function test_admin_settings_and_deste_style_custom_bouquet_management_workflow(): void
+    {
+        $this->seed(\Database\Seeders\CustomBouquetDefaultItemsSeeder::class);
+
+        $admin = User::firstOrCreate(
+            ['email' => 'admin-bouquet@yenicicek.com'],
+            [
+                'name' => 'Atelier Admin',
+                'password' => bcrypt('secret123'),
+                'is_admin' => true,
+                'role' => 'admin',
+            ]
+        );
+
+        // Ayarlar sayfasında artık statik kalıp fiyatlar yerine Deste tarzı özet ve atölye linki olmalı
+        $this->actingAs($admin)
+            ->get(route('admin.settings.index'))
+            ->assertStatus(200)
+            ->assertSee('Kendi Buketini Tasarla &amp; Atölye Kuralları', false)
+            ->assertSee(route('admin.bouquet-items.index'))
+            ->assertSee('Ekvador Kırmızı Gül')
+            ->assertDontSee('custom_bouquet_stem_red_rose');
+
+        // Varsayılan tohumlayıcı 11 dal, 3 boyut, 4 ambalaj ve 4 kurdele eklemeli
+        $this->assertEquals(11, BouquetStem::count());
+        $this->assertEquals(3, BouquetSize::count());
+        $this->assertEquals(4, BouquetPackage::count());
+        $this->assertEquals(4, BouquetRibbon::count());
+
+        $redRose = BouquetStem::where('name', 'Ekvador Kırmızı Gül')->firstOrFail();
+        $origMeaning = $redRose->meaning;
+        $origColor = $redRose->color_hex;
+
+        // Buket Malzemeleri sayfası ve hızlı fiyat güncellemesi
+        $this->actingAs($admin)
+            ->get(route('admin.bouquet-items.index'))
+            ->assertStatus(200)
+            ->assertSee('Buket Tasarımı Minimum Dal Şartı')
+            ->assertSee('Ekvador Kırmızı Gül')
+            ->assertSee('₺/dal');
+
+        $this->actingAs($admin)
+            ->patch(route('admin.bouquet-items.quick-price', ['type' => 'stems', 'id' => $redRose->id]), [
+                'price' => 65,
+            ])
+            ->assertRedirect(route('admin.bouquet-items.index', ['tab' => 'stems']));
+
+        $redRose->refresh();
+        $this->assertEquals(65.0, (float) $redRose->price);
+        $this->assertEquals($origMeaning, $redRose->meaning);
+        $this->assertEquals($origColor, $redRose->color_hex);
+
+        // Minimum dal kuralı kaydedildiğinde aktif sekmede kalmalı
+        $this->actingAs($admin)
+            ->post(route('admin.bouquet-items.settings.save'), [
+                'custom_bouquet_min_stems' => 9,
+                'custom_bouquet_enabled' => '1',
+                'redirect_tab' => 'packages',
+            ])
+            ->assertRedirect(route('admin.bouquet-items.index', ['tab' => 'packages']));
+
+        $this->assertEquals('9', Setting::get('custom_bouquet_min_stems'));
+
+        // Müşteri buket sihirbazı canlı veriyi göstermeli
+        $this->get(route('custom-bouquet.index'))
+            ->assertStatus(200)
+            ->assertSee('Ekvador Kırmızı Gül')
+            ->assertSee('₺65 / Dal');
+
+        // Kırık link kontrolü: orders/canli-kontrol ve eski kategori aliasları 404 dönmemeli
+        $this->actingAs($admin)
+            ->getJson(route('admin.orders.checkNewOrders'))
+            ->assertStatus(200)
+            ->assertJsonStructure(['has_new', 'count', 'orders']);
+
+        $this->get('/kategori/filtre')->assertRedirect(route('categories.index'));
+        $this->get('/kategori/aritma-cihazi')->assertRedirect(route('categories.index'));
+
+        // Ürün yönetiminde su arıtma kalıntısı "Uyumlu Markalar" kalkmış olmalı
+        $sampleProduct = Product::where('is_active', true)->firstOrFail();
+        $this->actingAs($admin)
+            ->get(route('admin.products.index'))
+            ->assertStatus(200)
+            ->assertDontSee('Tüm Markalar');
+
+        $this->actingAs($admin)
+            ->get(route('admin.products.create'))
+            ->assertStatus(200)
+            ->assertDontSee('Uyumlu Markalar')
+            ->assertDontSee('Aura Cebilon');
+
+        $this->actingAs($admin)
+            ->get(route('admin.products.edit', $sampleProduct))
+            ->assertStatus(200)
+            ->assertDontSee('Uyumlu Markalar')
+            ->assertDontSee('Aura Cebilon');
+
+        // Ürün detay sayfasında fotoğraf kırpıcı/büyütücü (aspect-[4/5] object-cover / cursor-zoom-in) olmamalı
+        $this->get(route('product.show', $sampleProduct->slug))
+            ->assertStatus(200)
+            ->assertSee('aspect-square')
+            ->assertSee('object-contain')
+            ->assertDontSee('cursor-zoom-in');
+    }
+
+    public function test_header_renkli_buketler_dropdown_and_new_desktop_studio_products(): void
+    {
+        $this->get('/')
+            ->assertStatus(200)
+            ->assertSee('Renkli Buketler')
+            ->assertSee('search=Renkli')
+            ->assertDontSee('search=Kas%C4%B1mpat%C4%B1')
+            ->assertDontSee('search=Kasımpatı');
+
+        $this->get(route('products.index', ['search' => 'Renkli']))
+            ->assertStatus(200)
+            ->assertSee('Gümüş Gri Pakette Kırmızı Gül, Papatya &amp; Renkli Çiçek Buketi', false)
+            ->assertSee('Üç Ayıcıklı Kırmızı Gül, Papatya &amp; Renkli Mevsim Buketi', false);
+
+        foreach (range(135, 145) as $num) {
+            $path = 'studio-products/s' . $num . '.webp';
+            $this->assertFileExists(public_path('images/' . $path));
+            $this->assertTrue(Product::where('image_path', $path)->exists(), "Missing product for {$path}");
+        }
+    }
+
+    public function test_phone_product_image_upload_and_media_fallback_work(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $category = Category::firstOrFail();
+
+        $pngBytes = file_get_contents(public_path('favicon-32x32.png'));
+        $upload = UploadedFile::fake()->createWithContent('telefon-deneme.png', $pngBytes);
+
+        $this->actingAs($admin)
+            ->get(route('admin.products.create'))
+            ->assertStatus(200)
+            ->assertSee('preparePhoneImagesForUpload');
+
+        $response = $this->actingAs($admin)->post(route('admin.products.store'), [
+            'category_id' => $category->id,
+            'name' => 'Deneme Telefon Upload Test',
+            'price' => 590,
+            'image' => $upload,
+            'is_active' => '1',
+            'in_stock' => '1',
+        ]);
+
+        $response->assertRedirect(route('admin.products.index'));
+
+        $product = Product::where('name', 'Deneme Telefon Upload Test')->firstOrFail();
+        try {
+            $this->assertNotEmpty($product->image_path);
+            $this->assertTrue(Storage::disk('public')->exists($product->image_path));
+
+            $resolved = MediaUrl::resolve($product->image_path, 'images/placeholder-flower.svg?v=2');
+            $this->assertStringNotContainsString('placeholder-flower.svg', (string) $resolved);
+
+            $this->get(route('product.show', $product->slug))
+                ->assertStatus(200)
+                ->assertSee($resolved, false)
+                ->assertDontSee('images/placeholder-flower.svg?v=2');
+
+            // /medya yedek servisi geçerli dosyayı sunmalı, traversal denemelerini 404 ile engellemeli
+            $this->get('/medya/' . $product->image_path)->assertStatus(200);
+            $this->get('/medya/../.env')->assertStatus(404);
+        } finally {
+            if ($product->image_path && Storage::disk('public')->exists($product->image_path)) {
+                Storage::disk('public')->delete($product->image_path);
+            }
+        }
+    }
+
+    public function test_seo_robots_llms_sitemap_headings_and_schema_are_valid(): void
+    {
+        // Statik public/robots.txt ve public/llms.txt dosyaları doğru alan adını içermeli
+        $staticRobots = file_get_contents(public_path('robots.txt'));
+        $this->assertStringContainsString('https://tazebuketler.com/sitemap.xml', $staticRobots);
+        $this->assertStringNotContainsString('istanbulsuaritmamarketi.com', $staticRobots);
+
+        $staticLlms = file_get_contents(public_path('llms.txt'));
+        $this->assertStringContainsString('TazeBuketler.com', $staticLlms);
+
+        // Laravel robots, llms ve sitemap rotaları temiz olmalı
+        $this->get('/robots.txt')
+            ->assertStatus(200)
+            ->assertDontSee('istanbulsuaritmamarketi.com');
+
+        $this->get('/llms.txt')
+            ->assertStatus(200)
+            ->assertSee('TazeBuketler.com');
+
+        $sitemapResponse = $this->get('/sitemap.xml')->assertStatus(200);
+        $sitemapResponse->assertSee('/kategoriler')
+            ->assertSee('/kendi-buketini-olustur')
+            ->assertSee('/bolge/kadikoy')
+            ->assertDontSee('/istanbul-su-aritma/')
+            ->assertDontSee('/servis-talebi');
+
+        // Blog, Google Shopping feed ve alt sayfalar temiz çiçek markalaması taşımalı
+        $this->get('/blog')
+            ->assertStatus(200)
+            ->assertSee('Çiçek Bakım Kılavuzu')
+            ->assertDontSee('Su Arıtma');
+
+        $this->get('/google-shopping.xml')
+            ->assertStatus(200)
+            ->assertDontSee('Montaj');
+
+        $this->get('/kategoriler')->assertStatus(200)->assertSee('TazeBuketler.com')->assertDontSee('Tazecicekler.com');
+        $this->get('/iletisim')->assertStatus(200)->assertSee('TazeBuketler.com')->assertDontSee('Tazecicekler.com');
+
+        $districtHtml = $this->get('/bolge/kadikoy')->assertStatus(200)->assertDontSee('Tazecicekler.com')->getContent();
+        $this->assertStringContainsString('/bolge/', $districtHtml);
+        $this->assertStringNotContainsString('/istanbul-su-aritma/', $districtHtml);
+        preg_match('/<meta\s+name="description"\s+content="([^"]*)"/i', $districtHtml, $distDesc);
+        $distLen = mb_strlen(html_entity_decode($distDesc[1] ?? '', ENT_QUOTES, 'UTF-8'));
+        $this->assertGreaterThanOrEqual(120, $distLen);
+        $this->assertLessThanOrEqual(160, $distLen);
+
+        // Ana sayfa meta açıklama uzunluğu (120-160 karakter), Florist schema, adres ve başlık hiyerarşisi
+        $home = $this->get('/')->assertStatus(200);
+        $html = $home->getContent();
+
+        $this->assertStringContainsString('"@type":["Florist","LocalBusiness","Organization"]', $html);
+        $this->assertStringContainsString('Merkez Atölye & Adres', $html);
+        $this->assertStringNotContainsString('style="border-radius: 9999px;"', $html);
+
+        preg_match('/<meta\s+name="description"\s+content="([^"]*)"/i', $html, $descMatch);
+        $this->assertNotEmpty($descMatch[1] ?? '');
+        $descLength = mb_strlen(html_entity_decode($descMatch[1], ENT_QUOTES, 'UTF-8'));
+        $this->assertGreaterThanOrEqual(120, $descLength);
+        $this->assertLessThanOrEqual(160, $descLength);
+
+        // DOM'da tam 1 adet H1 olmalı ve ilk H2'den önce gelmeli
+        preg_match_all('/<h1\b/i', $html, $h1Matches, PREG_OFFSET_CAPTURE);
+        $this->assertCount(1, $h1Matches[0]);
+        $firstH2Pos = stripos($html, '<h2');
+        $this->assertNotFalse($firstH2Pos);
+        $this->assertLessThan($firstH2Pos, $h1Matches[0][0][1]);
     }
 }

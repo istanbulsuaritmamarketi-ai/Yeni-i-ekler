@@ -20,7 +20,7 @@
                 desc: '{{ $pMedium ? addslashes($pMedium->short_description ?: \Illuminate\Support\Str::limit(strip_tags($pMedium->description), 140)) : 'Alkali pH 8.5+ filtresi, sessiz hidrofor pompası ve NSF onaylı antibakteriyel tankı ile 4-6 kişilik aileler için ideal seçim.' }}',
                 features: ['12 Aşamalı Filtrasyon', 'Sessiz Pompa', 'Alkali & Mineral Filtre', 'Ücretsiz Montaj'],
                 link: '{{ $pMedium ? route('product.show', $pMedium->slug) : route('products.index') }}',
-                image: '{{ $pMedium && $pMedium->image_path ? asset('storage/' . $pMedium->image_path) : '' }}'
+                image: '{{ $pMedium && $pMedium->image_path ? addcslashes((string) $pMedium->image_url, "\\'") : '' }}'
             },
             {
                 id: {{ $pSmall ? $pSmall->id : 2 }},
@@ -30,7 +30,7 @@
                 desc: '{{ $pSmall ? addslashes($pSmall->short_description ?: \Illuminate\Support\Str::limit(strip_tags($pSmall->description), 140)) : 'Elektrik gerektirmeyen, minimum yer kaplayan 1-3 kişilik çekirdek aileler için en verimli arıtma çözümü.' }}',
                 features: ['5 Aşamalı Ters Ozmoz', 'Elektriksiz Tasarım', 'LG Membran Filtre', 'Ücretsiz Montaj'],
                 link: '{{ $pSmall ? route('product.show', $pSmall->slug) : route('products.index') }}',
-                image: '{{ $pSmall && $pSmall->image_path ? asset('storage/' . $pSmall->image_path) : '' }}'
+                image: '{{ $pSmall && $pSmall->image_path ? addcslashes((string) $pSmall->image_url, "\\'") : '' }}'
             },
             {
                 id: {{ $pLarge ? $pLarge->id : 3 }},
@@ -40,7 +40,7 @@
                 desc: '{{ $pLarge ? addslashes($pLarge->short_description ?: \Illuminate\Support\Str::limit(strip_tags($pLarge->description), 140)) : 'Günde 300 litreye kadar kesintisiz temiz su üreten, çay ocakları ve ofisler için ağır hizmet tipi arıtma sistemi.' }}',
                 features: ['Günde 300 Litre Üretim', 'Çift Pompa', 'Büyük Paslanmaz Tank', 'Ücretsiz Montaj'],
                 link: '{{ $pLarge ? route('product.show', $pLarge->slug) : route('products.index') }}',
-                image: '{{ $pLarge && $pLarge->image_path ? asset('storage/' . $pLarge->image_path) : '' }}'
+                image: '{{ $pLarge && $pLarge->image_path ? addcslashes((string) $pLarge->image_url, "\\'") : '' }}'
             }
         ],
         calculateResult() {

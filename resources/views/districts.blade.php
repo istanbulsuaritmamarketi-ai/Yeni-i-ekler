@@ -2,9 +2,9 @@
     $totalCount = count($districts);
     $anadoluDistricts = array_filter($districts, fn($d) => ($d['side'] ?? '') === 'Anadolu');
     $avrupaDistricts = array_filter($districts, fn($d) => ($d['side'] ?? '') === 'Avrupa');
-    $appName = config('app.name', 'Tazecicekler.com');
+    $appName = config('app.name', 'TazeBuketler.com');
 @endphp
-<x-frontend-layout :title="'İstanbul Çiçek Teslimat Bölgelerimiz (' . $totalCount . ' İlçe) — ' . $appName" description="İstanbul genelinde 39 ilçeye aynı gün 2 saatte teslimat, fotoğraflı onay ve özel kart notuyla çiçek gönderin.">
+<x-frontend-layout :title="'İstanbul Çiçek Teslimat Bölgeleri (' . $totalCount . ' İlçe) — ' . $appName" description="İstanbul genelinde 39 ilçeye aynı gün 2 saatte ekspres çiçek teslimatı, fotoğraflı onay ve mühürlü zarfta ücretsiz kart notuyla hemen taze buket gönderin.">
     <!-- Breadcrumb & Başlık (Tek Renk & Sade) -->
     <div class="bg-rose-700 text-white py-8 sm:py-12 px-4 sm:px-6 lg:px-8 border-b border-rose-800">
         <div class="max-w-[1536px] mx-auto text-center">
@@ -34,7 +34,7 @@
                 </div>
                 <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-3">
                     @foreach($anadoluDistricts as $dSlug => $dData)
-                        <a href="{{ route('district.show', $dSlug) }}" 
+                        <a href="{{ route('district.show.neutral', $dSlug) }}" 
                            class="p-3.5 rounded-2xl bg-white border border-rose-100 hover:border-rose-500 hover:bg-rose-50/50 transition-all text-center group shadow-2xs transform hover:-translate-y-0.5 active:scale-95 flex flex-col items-center justify-center">
                             <i class="fas fa-spa text-rose-500 group-hover:scale-110 transition-transform mb-1 text-base"></i>
                             <span class="text-xs font-black text-slate-800 group-hover:text-rose-600">{{ $dData['name'] }}</span>
@@ -58,7 +58,7 @@
                 </div>
                 <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-3">
                     @foreach($avrupaDistricts as $dSlug => $dData)
-                        <a href="{{ route('district.show', $dSlug) }}" 
+                        <a href="{{ route('district.show.neutral', $dSlug) }}" 
                            class="p-3.5 rounded-2xl bg-white border border-rose-100 hover:border-rose-500 hover:bg-rose-50/50 transition-all text-center group shadow-2xs transform hover:-translate-y-0.5 active:scale-95 flex flex-col items-center justify-center">
                             <i class="fas fa-spa text-pink-500 group-hover:scale-110 transition-transform mb-1 text-base"></i>
                             <span class="text-xs font-black text-slate-800 group-hover:text-rose-600">{{ $dData['name'] }}</span>

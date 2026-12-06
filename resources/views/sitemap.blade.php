@@ -24,11 +24,23 @@
         <priority>0.8</priority>
     </url>
 
-    <!-- Servis Talebi & İletişim -->
+    <!-- Kategoriler, Kendi Buketini Tasarla, Hizmet Bölgeleri & İletişim -->
     <url>
-        <loc>{{ route('service.create') }}</loc>
+        <loc>{{ route('categories.index') }}</loc>
         <lastmod>{{ now()->toAtomString() }}</lastmod>
-        <changefreq>monthly</changefreq>
+        <changefreq>weekly</changefreq>
+        <priority>0.9</priority>
+    </url>
+    <url>
+        <loc>{{ route('custom-bouquet.index') }}</loc>
+        <lastmod>{{ now()->toAtomString() }}</lastmod>
+        <changefreq>weekly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>{{ route('districts.index') }}</loc>
+        <lastmod>{{ now()->toAtomString() }}</lastmod>
+        <changefreq>weekly</changefreq>
         <priority>0.8</priority>
     </url>
     <url>
@@ -82,7 +94,7 @@
     @if(isset($districts))
         @foreach($districts as $dSlug => $dData)
             <url>
-                <loc>{{ route('district.show', $dSlug) }}</loc>
+                <loc>{{ route('district.show.neutral', $dSlug) }}</loc>
                 <lastmod>{{ now()->toAtomString() }}</lastmod>
                 <changefreq>weekly</changefreq>
                 <priority>0.8</priority>

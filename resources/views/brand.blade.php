@@ -115,10 +115,10 @@
 
                             <a href="{{ route('product.show', $product->slug) }}" class="block h-36 sm:h-52 bg-white p-3 sm:p-5 overflow-hidden relative flex items-center justify-center">
                                 @if($product->image_path)
-                                    <img src="{{ asset('storage/'.$product->image_path) }}" 
+                                    <img src="{{ $product->image_url }}" 
                                          alt="{{ $product->name }}" 
                                          loading="lazy" 
-                                         class="object-contain h-full w-full mix-blend-multiply group-hover:scale-105 transition-transform duration-300">
+                                         class="object-contain h-full w-full mix-blend-multiply">
                                 @else
                                     <div class="flex items-center justify-center h-full w-full text-gray-300">
                                         <i class="fas fa-filter text-3xl sm:text-4xl text-purple-300"></i>

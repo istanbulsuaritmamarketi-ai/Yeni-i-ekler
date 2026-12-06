@@ -18,12 +18,13 @@ class CatalogFilterService
     ];
 
     public const OCCASIONS = [
-        'ask' => ['label' => 'Sevgi & Aşk', 'terms' => ['Gül', 'Kalp', 'Aşk', 'Kırmızı']],
-        'dogum-gunu' => ['label' => 'Doğum Günü', 'terms' => ['Papatya', 'Gerbera', 'Renkli', 'Orkide', 'Doğum']],
+        'ask' => ['label' => 'Sevgi & Aşk', 'terms' => ['Gül', 'Kalp', 'Aşk', 'Sevgi', 'Kırmızı']],
+        'dogum-gunu' => ['label' => 'Doğum Günü', 'terms' => ['Papatya', 'Gerbera', 'Renkli', 'Orkide', 'Doğum', 'Kasımpatı']],
+        'yeni-yil' => ['label' => 'Yeni Yıl & Kokina', 'terms' => ['Kokina', 'Yeni Yıl', 'Kozalak']],
         'yildonumu' => ['label' => 'Yıldönümü', 'terms' => ['Kırmızı Gül', 'VIP', 'Kalp', 'Orkide']],
-        'yeni-is' => ['label' => 'Yeni İş & Terfi', 'terms' => ['Orkide', 'Kraliyet', 'Saksı']],
-        'gecmis-olsun' => ['label' => 'Geçmiş Olsun', 'terms' => ['Papatya', 'Beyaz', 'Kır']],
-        'tebrik' => ['label' => 'Açılış & Kutlama', 'terms' => ['Özel', 'VIP', 'Gül']],
+        'yeni-is' => ['label' => 'Yeni İş & Terfi', 'terms' => ['Orkide', 'Kraliyet', 'Saksı', 'Yeni İş', 'Çelenk']],
+        'gecmis-olsun' => ['label' => 'Geçmiş Olsun', 'terms' => ['Papatya', 'Beyaz', 'Kır', 'Lilyum', 'Geçmiş Olsun']],
+        'tebrik' => ['label' => 'Açılış & Kutlama', 'terms' => ['Özel', 'VIP', 'Gül', 'Açılış', 'Çelenk']],
     ];
 
     public const COLORS = [
@@ -44,11 +45,12 @@ class CatalogFilterService
 
     public const POPULAR_SEARCH_TERMS = [
         'Orkide',
+        'Kokina',
         'Gül Buketi',
         'Papatya',
         'Vazoda Gül',
         'Doğum Günü',
-        'Teraryum',
+        'Çelenk',
     ];
 
     public const SORT_OPTIONS = [
@@ -116,9 +118,9 @@ class CatalogFilterService
             'price_asc' => $query->orderByRaw('CAST(COALESCE(campaign_price, price) AS DECIMAL(12,2)) ASC'),
             'price_desc' => $query->orderByRaw('CAST(COALESCE(campaign_price, price) AS DECIMAL(12,2)) DESC'),
             'discount_desc' => $query->orderByRaw('CASE WHEN campaign_price IS NOT NULL AND campaign_price < price THEN (CAST(price AS DECIMAL(12,2)) - CAST(campaign_price AS DECIMAL(12,2))) / CAST(price AS DECIMAL(12,2)) ELSE 0 END DESC'),
-            'best_selling' => $query->orderByRaw("CASE WHEN custom_badge LIKE '%Çok Satan%' THEN 0 ELSE 1 END ASC")->latest(),
+            'best_selling' => $query->orderByRaw("CASE WHEN custom_badge LIKE '%Çok Satan%' THEN 0 ELSE 1 END ASC")->latest()->orderByDesc('id'),
             'name' => $query->orderBy('name', 'asc'),
-            default => $query->latest(),
+            default => $query->latest()->orderByDesc('id'),
         };
 
         return $query;

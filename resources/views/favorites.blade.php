@@ -69,8 +69,8 @@
                             <i class="fas fa-heart text-xs"></i>
                         </button>
 
-                        <a :href="prod.url" class="aspect-square bg-white p-2 block overflow-hidden">
-                            <img :src="prod.image_url" :alt="prod.name" class="w-full h-full object-contain group-hover:scale-105 transition-transform">
+                        <a href="{{ route('products.index') }}" :href="prod.url" class="aspect-square bg-white p-2 block overflow-hidden">
+                            <img :src="prod.image_url" alt="Favori çiçek" :alt="prod.name" width="320" height="320" loading="lazy" decoding="async" class="w-full h-full object-contain">
                         </a>
 
                         <div class="p-3 border-t border-slate-100 flex-1 flex flex-col justify-between">

@@ -125,24 +125,18 @@
                         <h3 class="font-bold text-base text-gray-900 flex items-center gap-2">
                             <i class="fas fa-boxes text-blue-600"></i> Kayıtlı Ürünler ({{ $products->count() }})
                         </h3>
-                        <span class="text-xs text-gray-500">Ürünlerin üzerine tıklayarak düzenleyebilir veya marka atayabilirsiniz</span>
+                        <span class="text-xs text-gray-500">Ürünlerin üzerine tıklayarak düzenleyebilir ve fiyat/stok güncelleyebilirsiniz</span>
                     </div>
 
-                    <!-- Marka & Kategori Hızlı Filtre -->
+                    <!-- Kategori Hızlı Filtre -->
                     <form action="{{ route('admin.products.index') }}" method="GET" class="flex flex-wrap items-center gap-2">
-                        <select name="brand_id" onchange="this.form.submit()" class="text-xs font-bold border-gray-300 rounded-xl py-2 px-3 bg-white focus:ring-purple-500 focus:border-purple-500">
-                            <option value="">-- Tüm Markalar --</option>
-                            @foreach($brands as $b)
-                                <option value="{{ $b->id }}" {{ request('brand_id') == $b->id ? 'selected' : '' }}>{{ $b->name }}</option>
-                            @endforeach
-                        </select>
                         <select name="category_id" onchange="this.form.submit()" class="text-xs font-bold border-gray-300 rounded-xl py-2 px-3 bg-white focus:ring-blue-500 focus:border-blue-500">
                             <option value="">-- Tüm Kategoriler --</option>
                             @foreach($categories as $c)
                                 <option value="{{ $c->id }}" {{ request('category_id') == $c->id ? 'selected' : '' }}>{{ $c->name }}</option>
                             @endforeach
                         </select>
-                        @if(request()->filled('brand_id') || request()->filled('category_id'))
+                        @if(request()->filled('category_id'))
                             <a href="{{ route('admin.products.index') }}" class="text-xs text-rose-600 hover:underline font-bold px-2">Temizle</a>
                         @endif
                     </form>
@@ -154,7 +148,7 @@
                             <tr>
                                 <th class="px-6 py-3.5">Görsel</th>
                                 <th class="px-6 py-3.5">Ürün Adı</th>
-                                <th class="px-6 py-3.5">Kategori / Marka</th>
+                                <th class="px-6 py-3.5">Kategori</th>
                                 <th class="px-6 py-3.5">Fiyat</th>
                                 <th class="px-6 py-3.5 text-center">Hediye</th>
                                 <th class="px-6 py-3.5 text-center">Durum</th>
@@ -167,7 +161,7 @@
                                     <td class="px-6 py-4">
                                         @if($product->image_path)
                                             <div class="w-12 h-12 rounded-xl bg-white border border-gray-200 p-1 flex items-center justify-center overflow-hidden shadow-2xs">
-                                                <img src="{{ asset('storage/' . $product->image_path) }}" alt="{{ $product->name }}" class="max-h-full max-w-full object-contain">
+                                                <img src="{{ $product->image_url }}" alt="{{ $product->name }}" class="max-h-full max-w-full object-contain">
                                             </div>
                                         @else
                                             <div class="w-12 h-12 rounded-xl bg-gray-100 border border-dashed border-gray-300 text-gray-400 flex flex-col items-center justify-center text-[9px] font-bold">
@@ -197,19 +191,6 @@
                                         <span class="bg-gray-100 text-gray-700 px-2.5 py-1 rounded-lg text-xs font-bold inline-block">
                                             {{ $product->category->name ?? '-' }}
                                         </span>
-                                        @if($product->brands->count() > 0)
-                                            <div class="flex flex-wrap gap-1 mt-1.5 max-w-xs">
-                                                @foreach($product->brands as $pb)
-                                                    <span class="inline-flex items-center gap-1 text-[9px] font-black bg-purple-50 text-purple-700 px-1.5 py-0.5 rounded border border-purple-200/60">
-                                                        <i class="fas fa-tag text-[7px]"></i> {{ $pb->name }}
-                                                    </span>
-                                                @endforeach
-                                            </div>
-                                        @elseif($product->brand)
-                                            <span class="inline-flex items-center gap-1 mt-1.5 text-[10px] font-black bg-purple-50 text-purple-700 px-2 py-0.5 rounded-md border border-purple-200/60 block w-fit">
-                                                <i class="fas fa-tag text-[8px]"></i> {{ $product->brand->name }}
-                                            </span>
-                                        @endif
                                     </td>
                                     <td class="px-6 py-4">
                                         <div class="font-black text-gray-900 text-sm">

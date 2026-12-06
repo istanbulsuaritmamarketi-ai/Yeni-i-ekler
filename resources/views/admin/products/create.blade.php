@@ -78,16 +78,28 @@
             manualCoverName: '',
             manualCoverSize: '',
             manualGalleryFiles: [],
+            coverOptimizing: false,
+            galleryOptimizing: false,
             hasGift: {{ old('has_gift', '1') == '1' ? 'true' : 'false' }},
-            handleManualCover(event) {
-                const file = event.target.files[0];
-                if (file) {
-                    this.manualCoverPreview = URL.createObjectURL(file);
-                    this.manualCoverName = file.name;
-                    this.manualCoverSize = (file.size / (1024 * 1024)).toFixed(2) + ' MB';
-                    // Manuel kapak seçildiğinde, varsa eski scraped görsel yerine öncelik ver
-                    const scrapedInput = document.getElementById('scraped_image_path');
-                    if (scrapedInput) scrapedInput.value = '';
+            async handleManualCover(event) {
+                const input = event.target;
+                const file = input.files && input.files[0];
+                if (!file) return;
+                this.manualCoverPreview = URL.createObjectURL(file);
+                this.manualCoverName = file.name;
+                this.manualCoverSize = (file.size / (1024 * 1024)).toFixed(2) + ' MB (Hazırlanıyor...)';
+                const scrapedInput = document.getElementById('scraped_image_path');
+                if (scrapedInput) scrapedInput.value = '';
+                this.coverOptimizing = true;
+                try {
+                    const entries = await window.preparePhoneImagesForUpload(input);
+                    if (entries.length > 0) {
+                        this.manualCoverPreview = entries[0].url;
+                        this.manualCoverName = entries[0].name;
+                        this.manualCoverSize = entries[0].size;
+                    }
+                } finally {
+                    this.coverOptimizing = false;
                 }
             },
             clearManualCover() {
@@ -97,17 +109,16 @@
                 const input = document.getElementById('image');
                 if (input) input.value = '';
             },
-            handleManualGallery(event) {
-                const files = event.target.files;
+            async handleManualGallery(event) {
+                const input = event.target;
+                const files = input.files;
                 this.manualGalleryFiles = [];
-                if (files && files.length > 0) {
-                    Array.from(files).forEach(file => {
-                        this.manualGalleryFiles.push({
-                            name: file.name,
-                            size: (file.size / (1024 * 1024)).toFixed(2) + ' MB',
-                            url: URL.createObjectURL(file)
-                        });
-                    });
+                if (!files || files.length === 0) return;
+                this.galleryOptimizing = true;
+                try {
+                    this.manualGalleryFiles = await window.preparePhoneImagesForUpload(input);
+                } finally {
+                    this.galleryOptimizing = false;
                 }
             },
             clearManualGallery() {
@@ -685,41 +696,7 @@
 
                         <div>
                             <label class="block text-gray-700 text-xs font-bold mb-1" for="name">Ürün Adı <span class="text-red-500">*</span></label>
-                            <input class="border border-gray-300 rounded-2xl w-full py-2.5 px-3.5 text-gray-900 text-xs font-bold focus:border-blue-500 focus:ring-blue-500" id="name" name="name" type="text" value="{{ old('name') }}" placeholder="Örn: 12 Aşamalı Alkali Pompalı Su Arıtma Cihazı" required>
-                        </div>
-                    </div>
-
-                    <!-- UYUMLU MARKALAR & ALT MODELLER (ÇOKLU SEÇİM) -->
-                    <div class="border border-gray-200 rounded-2xl p-4 bg-gray-50/60">
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-2.5">
-                            <label class="block text-gray-800 text-xs font-black flex items-center gap-1.5">
-                                <i class="fas fa-tags text-purple-600"></i> Uyumlu Markalar &amp; Alt Modeller (Çoklu Seçim Yapabilirsiniz)
-                            </label>
-                            <span class="text-[10px] text-gray-500">Bu ürün hangi markalarla/modellerle uyumluysa işaretleyin</span>
-                        </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 max-h-56 overflow-y-auto p-2 bg-white rounded-xl border border-gray-200">
-                            @foreach($brands as $parentBrand)
-                                <div class="p-2.5 rounded-xl border border-gray-100 bg-gray-50/70 hover:bg-purple-50/30 transition-colors">
-                                    <label class="inline-flex items-center gap-2 cursor-pointer font-black text-xs text-gray-900">
-                                        <input type="checkbox" name="brand_ids[]" value="{{ $parentBrand->id }}" 
-                                               {{ (is_array(old('brand_ids')) && in_array($parentBrand->id, old('brand_ids'))) || request('brand_id') == $parentBrand->id ? 'checked' : '' }}
-                                               class="rounded border-gray-300 text-purple-600 focus:ring-purple-500">
-                                        <span>{{ $parentBrand->name }}</span>
-                                    </label>
-                                    @if($parentBrand->children->count() > 0)
-                                        <div class="pl-5 pt-1.5 space-y-1 border-l-2 border-purple-200 ml-2 mt-1">
-                                            @foreach($parentBrand->children as $childBrand)
-                                                <label class="flex items-center gap-1.5 cursor-pointer text-[11px] font-bold text-gray-700 hover:text-purple-700">
-                                                    <input type="checkbox" name="brand_ids[]" value="{{ $childBrand->id }}" 
-                                                           {{ (is_array(old('brand_ids')) && in_array($childBrand->id, old('brand_ids'))) || request('brand_id') == $childBrand->id ? 'checked' : '' }}
-                                                           class="rounded border-gray-300 text-purple-600 focus:ring-purple-500 w-3.5 h-3.5">
-                                                    <span>↳ {{ $childBrand->name }}</span>
-                                                </label>
-                                            @endforeach
-                                        </div>
-                                    @endif
-                                </div>
-                            @endforeach
+                            <input class="border border-gray-300 rounded-2xl w-full py-2.5 px-3.5 text-gray-900 text-xs font-bold focus:border-blue-500 focus:ring-blue-500" id="name" name="name" type="text" value="{{ old('name') }}" placeholder="Örn: 21 Kırmızı Ekvador Gülü Lüks Buket" required>
                         </div>
                     </div>
 
@@ -1030,8 +1007,10 @@
                     <!-- Kaydet Butonları -->
                     <div class="flex items-center justify-end gap-3 border-t border-gray-100 pt-6">
                         <a class="px-5 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-2xl transition-colors" href="{{ route('admin.products.index') }}">İptal</a>
-                        <button class="bg-blue-600 hover:bg-blue-700 text-white font-black py-3 px-8 rounded-2xl shadow-lg transition-all transform active:scale-95 text-xs flex items-center gap-2" type="submit">
-                            <i class="fas fa-save"></i> Ürünü Kaydet
+                        <button :disabled="coverOptimizing || galleryOptimizing" class="bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-black py-3 px-8 rounded-2xl shadow-lg transition-all transform active:scale-95 text-xs flex items-center gap-2" type="submit">
+                            <i class="fas fa-spinner fa-spin" x-show="coverOptimizing || galleryOptimizing" x-cloak></i>
+                            <i class="fas fa-save" x-show="!coverOptimizing && !galleryOptimizing"></i>
+                            <span x-text="(coverOptimizing || galleryOptimizing) ? 'Görsel Optimize Ediliyor...' : 'Ürünü Kaydet'"></span>
                         </button>
                     </div>
                 </form>
@@ -1225,6 +1204,8 @@
             </div>
         </div>
     </div>
+
+    @include('admin.products._phone-image-helper')
 
     <!-- Quill.js Başlatma Scripti -->
     <script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>

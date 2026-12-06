@@ -1,4 +1,4 @@
-<x-frontend-layout title="İletişim &amp; Çiçek Sipariş Hattı — Tazecicekler.com" description="Tazecicekler.com müşteri hizmetleri, WhatsApp sipariş ve danışma hattı. Sorularınız, özel aranjman ve kurumsal talepleriniz için bize ulaşın.">
+<x-frontend-layout title="İletişim &amp; Çiçek Sipariş Hattı — TazeBuketler.com" description="TazeBuketler.com müşteri hizmetleri, WhatsApp çiçek danışmanı, merkez atölye adresi ve hızlı sipariş hattı. Özel tasarım ve kurumsal talepleriniz için bize ulaşın.">
     <!-- Header (Tek Renk & Sade) -->
     <div class="bg-rose-700 text-white py-8 sm:py-12 px-4 sm:px-6 lg:px-8 border-b border-rose-800">
         <div class="max-w-[1536px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 text-center">
@@ -17,7 +17,7 @@
                 <!-- İletişim Bilgileri -->
                 <div class="p-8 sm:p-10 bg-rose-50/60 border-b md:border-b-0 md:border-r border-rose-100 flex flex-col justify-between">
                     <div>
-                        <span class="text-xs font-black uppercase tracking-wider text-rose-600 block mb-1">Tazecicekler.com Atölye &amp; Merkez</span>
+                        <span class="text-xs font-black uppercase tracking-wider text-rose-600 block mb-1">TazeBuketler.com Atölye &amp; Merkez</span>
                         <h2 class="text-2xl font-black text-slate-900 mb-6">İletişim Bilgileri</h2>
 
                         <ul class="space-y-5 mb-8 text-sm">
@@ -56,7 +56,7 @@
                                 </div>
                                 <div>
                                     <strong class="block text-slate-800 font-extrabold text-xs">E-Posta:</strong>
-                                    <a href="mailto:{{ $siteSettings['email'] ?? 'destek@tazecicekler.com' }}" class="text-rose-600 hover:text-rose-700 font-bold text-xs">{{ $siteSettings['email'] ?? 'destek@tazecicekler.com' }}</a>
+                                    <a href="mailto:{{ $siteSettings['email'] ?? 'destek@tazebuketler.com' }}" class="text-rose-600 hover:text-rose-700 font-bold text-xs">{{ $siteSettings['email'] ?? 'destek@tazebuketler.com' }}</a>
                                 </div>
                             </li>
                         </ul>

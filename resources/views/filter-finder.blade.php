@@ -68,8 +68,8 @@
                     <a href="{{ route('brand.show', $b->slug) }}" 
                        class="p-3 rounded-2xl border text-center transition-all transform hover:-translate-y-0.5 active:scale-95 shadow-2xs flex flex-col items-center justify-between {{ ($selectedBrand && $selectedBrand->id == $b->id) ? 'bg-purple-600 text-white border-purple-600 shadow-md' : 'bg-white text-gray-800 border-gray-200 hover:border-purple-300 hover:bg-purple-50/40' }}">
                         <div class="w-8 h-8 rounded-xl flex items-center justify-center mb-1 overflow-hidden">
-                            @if($b->image_path)
-                                <img src="{{ asset('storage/' . $b->image_path) }}" alt="{{ $b->name }}" class="w-full h-full object-contain">
+                            @if($b->image_url)
+                                <img src="{{ $b->image_url }}" alt="{{ $b->name }}" class="w-full h-full object-contain">
                             @else
                                 <i class="fas fa-shield-alt text-base {{ ($selectedBrand && $selectedBrand->id == $b->id) ? 'text-white' : 'text-purple-600' }}"></i>
                             @endif
@@ -143,10 +143,10 @@
 
                     <a href="{{ route('product.show', $product->slug) }}" class="block h-36 sm:h-52 bg-white p-3 sm:p-5 overflow-hidden relative flex items-center justify-center">
                         @if($product->image_path)
-                            <img src="{{ asset('storage/'.$product->image_path) }}" 
+                            <img src="{{ $product->image_url }}" 
                                  alt="{{ $product->name }}" 
                                  loading="lazy" 
-                                 class="object-contain h-full w-full mix-blend-multiply group-hover:scale-105 transition-transform duration-300">
+                                 class="object-contain h-full w-full mix-blend-multiply">
                         @else
                             <div class="flex items-center justify-center h-full w-full text-gray-300">
                                 <i class="fas fa-filter text-3xl sm:text-4xl text-purple-300"></i>

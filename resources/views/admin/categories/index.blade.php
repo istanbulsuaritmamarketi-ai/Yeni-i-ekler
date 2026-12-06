@@ -42,7 +42,7 @@
                                     <td class="py-3 px-4">
                                         <div class="w-12 h-12 rounded-xl bg-gray-50 border border-gray-200 flex items-center justify-center overflow-hidden">
                                             @if($category->image_path)
-                                                <img src="{{ asset('storage/' . $category->image_path) }}" alt="{{ $category->name }}" class="w-full h-full object-contain p-1">
+                                                <img src="{{ $category->image_url }}" alt="{{ $category->name }}" class="w-full h-full object-contain p-1">
                                             @else
                                                 <i class="fas fa-folder text-gray-300 text-lg"></i>
                                             @endif

@@ -10,17 +10,17 @@ use Illuminate\Support\Facades\Route;
 
 $exactRedirects = [
     // 1. Kategoriler & Genel Sayfalar
-    '/aritma-cihazlari' => '/kategori/su-aritma-cihazlari',
-    '/su-aritma.html' => '/kategori/su-aritma-cihazlari',
-    '/filtre.html' => '/kategori/filtreler',
-    '/kategori/filtre' => '/kategori/filtreler',
-    '/kategori/aritma cihazi' => '/kategori/su-aritma-cihazlari',
-    '/kategori/aritma-cihazi' => '/kategori/su-aritma-cihazlari',
-    '/yedek-parca.html' => '/kategori/yedek-parca-musluk',
-    '/kategori/parcalar yardimci' => '/kategori/yedek-parca-musluk',
-    '/endustriyel-aritmalar' => '/kategori/endustriyel-sistemler',
-    '/tanklar' => '/kategori/yedek-parca-musluk',
-    '/metal-tanklar-875' => '/kategori/yedek-parca-musluk',
+    '/aritma-cihazlari' => '/kategoriler',
+    '/su-aritma.html' => '/kategoriler',
+    '/filtre.html' => '/kategoriler',
+    '/kategori/filtre' => '/kategoriler',
+    '/kategori/aritma cihazi' => '/kategoriler',
+    '/kategori/aritma-cihazi' => '/kategoriler',
+    '/yedek-parca.html' => '/kategoriler',
+    '/kategori/parcalar yardimci' => '/kategoriler',
+    '/endustriyel-aritmalar' => '/kategoriler',
+    '/tanklar' => '/kategoriler',
+    '/metal-tanklar-875' => '/kategoriler',
     '/istanbul-su-aritma-marketi' => '/',
 
     // 2. Cihaz Modelleri

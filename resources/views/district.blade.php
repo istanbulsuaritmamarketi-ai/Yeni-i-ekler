@@ -1,6 +1,6 @@
 <x-frontend-layout 
-    :title="$districtName . ' Çiçek Siparişi — Aynı Gün Hızlı Teslimat | Tazecicekler.com'"
-    :description="$districtName . ' çiçekçi arayışınızda en taze güller, orkideler, butik buketler ve hediye setleri. ' . $districtName . ' geneline aynı gün teslimat, fotoğraflı onay ve ücretsiz kart notu ile hemen sipariş verin.'"
+    :title="$districtName . ' Çiçek Siparişi — Aynı Gün Teslimat | TazeBuketler.com'"
+    :description="$districtName . ' çiçekçi aramalarında taze gül, orkide ve butik buketler. ' . $districtName . ' ilçesine aynı gün teslimat ve fotoğraflı onayla hemen sipariş verin.'"
     :keywords="$districtName . ' çiçekçi, ' . $districtName . ' çiçek siparişi, ' . $districtName . ' gül buketi, ' . $districtName . ' aynı gün çiçek, nöbetçi çiçekçi ' . $districtName">
 
     <!-- Schema.org LocalBusiness Rich Snippet -->
@@ -8,10 +8,10 @@
         $schema = [
             '@context' => 'https://schema.org',
             '@type' => 'Florist',
-            'name' => 'Tazecicekler.com - ' . $districtName . ' Çiçek Siparişi & Butik Çiçekçi',
+            'name' => 'TazeBuketler.com - ' . $districtName . ' Çiçek Siparişi & Butik Çiçekçi',
             'image' => !empty($siteSettings['logo']) ? asset('storage/' . $siteSettings['logo']) : asset('images/logo.png'),
-            'telephone' => $siteSettings['phone'] ?? '0850 300 34 34',
-            'email' => $siteSettings['email'] ?? 'destek@tazecicekler.com',
+            'telephone' => $siteSettings['phone'] ?? '0501 379 82 36',
+            'email' => $siteSettings['email'] ?? 'destek@tazebuketler.com',
             'address' => [
                 '@type' => 'PostalAddress',
                 'addressLocality' => $districtName,
@@ -137,9 +137,11 @@
                     <a href="{{ route('product.show', $product->slug) }}" class="relative aspect-square bg-white p-2 overflow-hidden block">
                         <img src="{{ $product->image_url }}" 
                              alt="{{ $product->name }} {{ $districtName }}" 
+                             width="400"
+                             height="400"
                              loading="lazy" 
                              decoding="async"
-                             class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500">
+                             class="w-full h-full object-contain">
                     </a>
 
                     <div class="p-3.5 sm:p-4 flex-1 flex flex-col justify-between">
@@ -237,7 +239,7 @@
             </h3>
             <div class="flex flex-wrap justify-center gap-2 max-w-5xl mx-auto">
                 @foreach($allDistricts as $dSlug => $dData)
-                    <a href="{{ route('district.show', $dSlug) }}" 
+                    <a href="{{ route('district.show.neutral', $dSlug) }}" 
                        class="text-xs px-3 py-1.5 rounded-xl border transition-all {{ $dSlug === $slug ? 'bg-rose-600 text-white font-bold border-rose-600 shadow' : 'bg-white text-slate-700 hover:bg-rose-50 hover:text-rose-600 border-slate-200' }}">
                         {{ $dData['name'] }} Çiçekçi
                     </a>

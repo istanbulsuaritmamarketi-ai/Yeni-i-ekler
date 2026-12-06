@@ -600,9 +600,7 @@
                             <div class="space-y-3 max-h-60 overflow-y-auto pr-1">
                                 @foreach($cart as $c)
                                     @php
-                                        $cImg = !empty($c['image'])
-                                            ? (file_exists(public_path('images/' . $c['image'])) ? asset('images/' . $c['image']) : asset('storage/' . $c['image']))
-                                            : asset('images/products/6.png');
+                                        $cImg = \App\Support\MediaUrl::resolve($c['image'] ?? null, 'images/placeholder-flower.svg?v=2');
                                     @endphp
                                     <div class="flex items-center justify-between gap-2.5 text-xs">
                                         <div class="flex items-center gap-2.5 min-w-0">

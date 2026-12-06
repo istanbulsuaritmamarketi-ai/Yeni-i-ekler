@@ -85,24 +85,6 @@ class HomeController extends Controller
         $featuredProducts = $productQuery->take(10)->get();
 
         $settings = Setting::all()->pluck('value', 'key');
-        $topDealIds = array_values(array_filter([
-            $settings['top_deal_1'] ?? null,
-            $settings['top_deal_2'] ?? null,
-            $settings['top_deal_3'] ?? null,
-            $settings['top_deal_4'] ?? null,
-        ]));
-
-        if (! empty($topDealIds)) {
-            $topDealProducts = $baseProductQuery()
-                ->whereIn('id', $topDealIds)
-                ->get()
-                ->sortBy(function ($product) use ($topDealIds) {
-                    return array_search($product->id, $topDealIds);
-                })
-                ->values();
-        } else {
-            $topDealProducts = $baseProductQuery()->take(4)->get();
-        }
 
         $banners = Banner::where('is_active', true)->orderBy('order')->get();
         $faqs = Faq::where('is_active', true)->orderBy('sort_order')->get();
@@ -116,7 +98,7 @@ class HomeController extends Controller
         $homeCat1 = $homeCat1Id ? Category::find($homeCat1Id) : $categories->first();
         $homeCat2 = $homeCat2Id ? Category::find($homeCat2Id) : $categories->skip(1)->first();
 
-        $categoryShowcases = $categories->take(4)->map(function (Category $cat) use ($baseProductQuery) {
+        $categoryShowcases = $categories->take(6)->map(function (Category $cat) use ($baseProductQuery) {
             $cat->setRelation(
                 'products',
                 $baseProductQuery()->where('category_id', $cat->id)->latest()->take(8)->get()
@@ -129,7 +111,14 @@ class HomeController extends Controller
 
         $upsellGifts = \App\Models\Gift::where('is_active', true)->orderBy('sort_order')->take(4)->get();
         $districts = \App\Models\Region::where('is_active', true)->orderBy('name')->get();
-        $sameDayFlowers = $baseProductQuery()->where('custom_badge', 'like', '%AYNI GÜN%')->take(8)->get();
+        $sameDayFlowers = $baseProductQuery()
+            ->where(function ($q) {
+                $q->where('custom_badge', 'like', '%AYNI GÜN%')
+                    ->orWhere('custom_badge', 'like', '%Aynı Gün%')
+                    ->orWhere('same_day_delivery', true);
+            })
+            ->take(10)
+            ->get();
         if ($sameDayFlowers->isEmpty()) {
             $sameDayFlowers = $featuredProducts->take(8);
         }
@@ -143,7 +132,7 @@ class HomeController extends Controller
         $googleReviewsTotal = $settings['google_reviews_total_count'] ?? '486';
         $googleMapsUrl = $settings['google_maps_url'] ?? 'https://maps.google.com';
 
-        return view('welcome', compact('categories', 'homeCat1', 'homeCat2', 'categoryShowcases', 'featuredProducts', 'topDealProducts', 'banners', 'faqs', 'featuredProjects', 'siteMatrix', 'siteMode', 'upsellGifts', 'districts', 'sameDayFlowers', 'googleReviews', 'googleRating', 'googleReviewsTotal', 'googleMapsUrl'));
+        return view('welcome', compact('categories', 'homeCat1', 'homeCat2', 'categoryShowcases', 'featuredProducts', 'banners', 'faqs', 'featuredProjects', 'siteMatrix', 'siteMode', 'upsellGifts', 'districts', 'sameDayFlowers', 'googleReviews', 'googleRating', 'googleReviewsTotal', 'googleMapsUrl'));
     }
 
     private function defaultFloralFaqs(): array

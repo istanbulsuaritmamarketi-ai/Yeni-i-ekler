@@ -42,7 +42,7 @@
                         @if($category->image_path)
                             <div class="flex items-center justify-between gap-4 p-3.5 bg-white rounded-2xl border border-blue-200 shadow-2xs">
                                 <div class="flex items-center gap-3">
-                                    <img src="{{ asset('storage/' . $category->image_path) }}" alt="{{ $category->name }}" class="w-14 h-14 object-contain rounded-xl border border-gray-100 bg-gray-50 p-1">
+                                    <img src="{{ $category->image_url }}" alt="{{ $category->name }}" class="w-14 h-14 object-contain rounded-xl border border-gray-100 bg-gray-50 p-1">
                                     <div>
                                         <span class="text-xs font-bold text-gray-900 block">Mevcut Kategori Görseli</span>
                                         <span class="text-[11px] text-gray-400">Değiştirmek için aşağıdan yeni dosya seçin</span>

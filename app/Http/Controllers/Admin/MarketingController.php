@@ -12,18 +12,38 @@ use App\Models\Setting;
 use App\Services\ImageOptimizerService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 
 class MarketingController extends Controller
 {
+    protected function sanitizeFlashDealSlideCount(mixed $raw): int
+    {
+        if ($raw === null || $raw === '') {
+            return 4;
+        }
+
+        return max(1, min(20, (int) $raw));
+    }
+
     /**
      * ⚡ Günün Fırsatı & Canlı Geri Sayım Kampanyası
      */
     public function flashDeal()
     {
         $settings = Setting::all()->pluck('value', 'key')->toArray();
-        $products = Product::where('is_active', true)->orderBy('name')->get();
+        $slideCount = $this->sanitizeFlashDealSlideCount($settings['flash_deal_slide_count'] ?? 4);
+        $products = Product::where('is_active', true)
+            ->orderByRaw('CASE WHEN campaign_price IS NOT NULL AND campaign_price < price THEN 0 ELSE 1 END')
+            ->orderBy('name')
+            ->get();
 
-        return view('admin.marketing.flash-deal', compact('settings', 'products'));
+        $selectedIds = json_decode($settings['flash_deal_product_ids'] ?? '[]', true);
+        if (! is_array($selectedIds)) {
+            $selectedIds = [];
+        }
+        $selectedIds = array_values(array_slice(array_filter(array_map('intval', $selectedIds)), 0, $slideCount));
+
+        return view('admin.marketing.flash-deal', compact('settings', 'products', 'selectedIds', 'slideCount'));
     }
 
     /**
@@ -223,7 +243,59 @@ class MarketingController extends Controller
      */
     public function store(Request $request)
     {
-        $data = $request->except('_token');
+        $data = $request->except([
+            '_token',
+            'flash_deal_slots',
+            'flash_deal_slot_prices',
+            'flash_deal_slots_submitted',
+            'flash_deal_slide_count',
+        ]);
+
+        if ($request->boolean('flash_deal_slots_submitted')) {
+            $slideCount = $this->sanitizeFlashDealSlideCount(
+                $request->input('flash_deal_slide_count', Setting::get('flash_deal_slide_count', 4))
+            );
+
+            $rawSlots = $request->input('flash_deal_slots', []);
+            $slotPrices = $request->input('flash_deal_slot_prices', []);
+            $slots = collect();
+
+            foreach (range(0, $slideCount - 1) as $slotIdx) {
+                $pid = (int) ($rawSlots[$slotIdx] ?? 0);
+                if ($pid <= 0) {
+                    continue;
+                }
+
+                if (array_key_exists($slotIdx, $slotPrices)) {
+                    $product = Product::find($pid);
+                    if ($product) {
+                        $rawCamp = trim((string) ($slotPrices[$slotIdx] ?? ''));
+                        if ($rawCamp !== '') {
+                            $campVal = round((float) $rawCamp, 2);
+                            if ($campVal > 0 && $campVal < (float) $product->price) {
+                                $product->update(['campaign_price' => $campVal]);
+                            } elseif ($campVal <= 0) {
+                                $product->update(['campaign_price' => null]);
+                            }
+                        }
+                    }
+                }
+
+                if (! $slots->contains($pid)) {
+                    $slots->push($pid);
+                }
+            }
+
+            Setting::updateOrCreate(
+                ['key' => 'flash_deal_slide_count'],
+                ['value' => (string) $slideCount]
+            );
+
+            Setting::updateOrCreate(
+                ['key' => 'flash_deal_product_ids'],
+                ['value' => json_encode($slots->take($slideCount)->values()->all())]
+            );
+        }
 
         $fileKeys = ['logo', 'favicon', 'og_image', 'gift_1_image', 'gift_2_image', 'gift_3_image', 'gift_4_image'];
         foreach ($fileKeys as $fileKey) {
@@ -240,11 +312,13 @@ class MarketingController extends Controller
             if (! in_array($key, $fileKeys)) {
                 Setting::updateOrCreate(
                     ['key' => $key],
-                    ['value' => $value]
+                    ['value' => is_array($value) ? json_encode($value) : $value]
                 );
             }
         }
 
-        return redirect()->back()->with('success', 'Ayarlar başarıyla kaydedildi.');
+        Cache::forget('flash_deal_widget_products');
+
+        return redirect()->back()->with('success', 'Ayarlar başarıyla kaydedildi ve vitrin kutusu güncellendi.');
     }
 }

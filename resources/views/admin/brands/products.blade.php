@@ -84,7 +84,7 @@
                             <!-- Görsel -->
                             <div class="w-14 h-14 rounded-xl bg-gray-50 border border-gray-200 p-1 flex-shrink-0 flex items-center justify-center overflow-hidden">
                                 @if($product->image_path)
-                                    <img src="{{ asset('storage/' . $product->image_path) }}" alt="{{ $product->name }}" class="max-h-full max-w-full object-contain">
+                                    <img src="{{ $product->image_url }}" alt="{{ $product->name }}" class="max-h-full max-w-full object-contain">
                                 @else
                                     <i class="fas fa-filter text-gray-300 text-lg"></i>
                                 @endif

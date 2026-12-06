@@ -25,9 +25,9 @@ class ImageOptimizerService
     public static function optimizeAndStore(
         UploadedFile $file,
         string $folder = 'products',
-        int $maxWidth = 800,
-        int $maxHeight = 800,
-        int $quality = 85
+        int $maxWidth = 1200,
+        int $maxHeight = 1200,
+        int $quality = 94
     ): string {
         // Yüksek çözünürlüklü görsellerde bellek taşmasını önlemek için geçici yükseltme
         @ini_set('memory_limit', '512M');
@@ -39,53 +39,62 @@ class ImageOptimizerService
 
             $extension = strtolower($file->getClientOriginalExtension());
             $mime = strtolower($file->getMimeType() ?: '');
+            $folder = trim($folder, '/');
+            Storage::disk('public')->makeDirectory($folder);
 
             // SVG veya ICO ise piksel yeniden boyutlandırmaya gerek yok
             if (in_array($extension, ['svg', 'ico']) || in_array($mime, ['image/svg+xml', 'image/x-icon'])) {
-                return $file->store($folder, 'public');
-            }
-
-            // GD Kütüphanesi kontrolü
-            if (! extension_loaded('gd') || ! function_exists('imagecreatetruecolor')) {
-                return $file->store($folder, 'public');
+                return $file->store($folder, 'public') ?: '';
             }
 
             $sourcePath = $file->getRealPath() ?: $file->getPathname();
             if (! $sourcePath || ! file_exists($sourcePath)) {
-                return $file->store($folder, 'public');
+                return $file->store($folder, 'public') ?: '';
             }
 
-            $fileData = @file_get_contents($sourcePath);
-            if (! $fileData) {
-                return $file->store($folder, 'public');
+            // GD Kütüphanesi yoksa (veya HEIC/HEIF geldiyse) Imagick varsa dönüştür, yoksa ham kaydet
+            if (! extension_loaded('gd') || ! function_exists('imagecreatetruecolor') || in_array($extension, ['heic', 'heif'], true) || str_contains($mime, 'heic') || str_contains($mime, 'heif')) {
+                if ($imagickPath = self::optimizeWithImagick($sourcePath, $folder, $maxWidth, $maxHeight, $quality)) {
+                    return $imagickPath;
+                }
+
+                return $file->store($folder, 'public') ?: '';
             }
 
-            // Evrensel Görsel Yükleme (Header imzasına göre JPEG, PNG, GIF, WEBP, BMP vb. otomatik tanır)
-            $sourceImage = function_exists('imagecreatefromstring') ? @imagecreatefromstring($fileData) : null;
-
-            // imagecreatefromstring başarısız olduysa formata özel fonksiyonları dene
-            if (! $sourceImage) {
-                if (str_contains($mime, 'jpeg') || str_contains($mime, 'jpg') || in_array($extension, ['jpg', 'jpeg', 'jfif'])) {
-                    if (function_exists('imagecreatefromjpeg')) {
-                        $sourceImage = @imagecreatefromjpeg($sourcePath);
-                    }
-                } elseif (str_contains($mime, 'png') || $extension === 'png') {
-                    if (function_exists('imagecreatefrompng')) {
-                        $sourceImage = @imagecreatefrompng($sourcePath);
-                    }
-                } elseif (str_contains($mime, 'webp') || $extension === 'webp') {
-                    if (function_exists('imagecreatefromwebp')) {
-                        $sourceImage = @imagecreatefromwebp($sourcePath);
-                    }
-                } elseif (str_contains($mime, 'gif') || $extension === 'gif') {
-                    if (function_exists('imagecreatefromgif')) {
-                        $sourceImage = @imagecreatefromgif($sourcePath);
-                    }
+            // Önce doğrudan disk akışından oku (büyük telefon fotoğraflarında RAM tüketimini yarıya indirir)
+            $sourceImage = null;
+            if (str_contains($mime, 'jpeg') || str_contains($mime, 'jpg') || in_array($extension, ['jpg', 'jpeg', 'jfif'])) {
+                if (function_exists('imagecreatefromjpeg')) {
+                    $sourceImage = @imagecreatefromjpeg($sourcePath);
+                }
+            } elseif (str_contains($mime, 'png') || $extension === 'png') {
+                if (function_exists('imagecreatefrompng')) {
+                    $sourceImage = @imagecreatefrompng($sourcePath);
+                }
+            } elseif (str_contains($mime, 'webp') || $extension === 'webp') {
+                if (function_exists('imagecreatefromwebp')) {
+                    $sourceImage = @imagecreatefromwebp($sourcePath);
+                }
+            } elseif (str_contains($mime, 'gif') || $extension === 'gif') {
+                if (function_exists('imagecreatefromgif')) {
+                    $sourceImage = @imagecreatefromgif($sourcePath);
                 }
             }
 
+            if (! $sourceImage && function_exists('imagecreatefromstring')) {
+                $fileData = @file_get_contents($sourcePath);
+                if ($fileData) {
+                    $sourceImage = @imagecreatefromstring($fileData);
+                }
+                unset($fileData);
+            }
+
             if (! $sourceImage) {
-                return $file->store($folder, 'public');
+                if ($imagickPath = self::optimizeWithImagick($sourcePath, $folder, $maxWidth, $maxHeight, $quality)) {
+                    return $imagickPath;
+                }
+
+                return $file->store($folder, 'public') ?: '';
             }
 
             // Akıllı Telefon EXIF Oryantasyon Düzeltmesi (Telefon yan/ters çekimlerini düzeltir)
@@ -355,5 +364,42 @@ class ImageOptimizerService
             'new_path' => $newRelativePath,
             'saved_kb' => $savedKb,
         ];
+    }
+
+    /**
+     * Imagick kurulu sunucularda HEIC/HEIF ve yüksek megapikselli telefon çekimlerini WebP olarak kaydeder.
+     */
+    private static function optimizeWithImagick(
+        string $sourcePath,
+        string $folder,
+        int $maxWidth,
+        int $maxHeight,
+        int $quality
+    ): ?string {
+        if (! extension_loaded('imagick') || ! class_exists(\Imagick::class)) {
+            return null;
+        }
+
+        try {
+            $imagick = new \Imagick($sourcePath);
+            $imagick->autoOrient();
+            $w = $imagick->getImageWidth();
+            $h = $imagick->getImageHeight();
+            if ($w > $maxWidth || $h > $maxHeight) {
+                $imagick->thumbnailImage($maxWidth, $maxHeight, true);
+            }
+            $imagick->setImageFormat('webp');
+            $imagick->setImageCompressionQuality($quality);
+            $relativePath = trim($folder, '/').'/'.Str::random(40).'.webp';
+            Storage::disk('public')->put($relativePath, $imagick->getImagesBlob());
+            $imagick->clear();
+            $imagick->destroy();
+
+            return Storage::disk('public')->exists($relativePath) ? $relativePath : null;
+        } catch (\Throwable $e) {
+            Log::warning('ImageOptimizer Imagick fallback error: '.$e->getMessage());
+
+            return null;
+        }
     }
 }

@@ -65,9 +65,9 @@
 
                     <div>
                         <label class="block text-xs font-black text-gray-700 mb-1">Marka Logosu / Görseli</label>
-                        @if($brand->image_path)
+                        @if($brand->image_url)
                             <div class="mb-2 w-16 h-16 rounded-xl bg-gray-50 border border-gray-200 p-1 flex items-center justify-center">
-                                <img src="{{ asset('storage/' . $brand->image_path) }}" alt="{{ $brand->name }}" class="max-h-full max-w-full object-contain">
+                                <img src="{{ $brand->image_url }}" alt="{{ $brand->name }}" class="max-h-full max-w-full object-contain">
                             </div>
                         @endif
                         <input type="file" name="image" accept="image/*" 

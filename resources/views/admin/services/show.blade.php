@@ -25,9 +25,9 @@
                     $whatsappMsg .= "\n *Servisiniz ve montajınız başarıyla tamamlanmıştır.*\n"
                                  . " Bir sonraki periyodik filtre bakım vadeniz: *" . now()->addMonths(6)->format('d.m.Y') . "*\n\n";
                 }
-                $whatsappMsg .= "\nBizi tercih ettiğiniz için teşekkür eder, sağlıklı günler dileriz! \n"
-                             . " İletişim: " . ($siteSettings['phone'] ?? '0850 555 55 55') . "\n"
-                             . " https://istanbulsuaritmamarketi.com";
+                $whatsappMsg .= "\nBizi tercih ettiğiniz için teşekkür ederiz! \n"
+                             . " İletişim: " . ($siteSettings['phone'] ?? '0501 379 82 36') . "\n"
+                             . " " . url('/');
                 
                 $whatsappUrl = "https://wa.me/" . $cleanPhone . "?text=" . urlencode($whatsappMsg);
             @endphp

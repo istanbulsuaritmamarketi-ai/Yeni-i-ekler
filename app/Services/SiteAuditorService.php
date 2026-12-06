@@ -631,8 +631,8 @@ class SiteAuditorService
             }
         }
 
-        // 2. Tüm <button> etiketlerini topla
-        preg_match_all('/<button\s+([^>]*?)>(.*?)<\/button>/is', $html, $btnMatches, PREG_SET_ORDER);
+        // 2. Tüm <button> etiketlerini topla (x-show="x > 0" gibi tirnak ici '>' karakterlerinden etkilenmez)
+        preg_match_all('/<button\s+((?:[^>"\']|"[^"]*"|\'[^\']*\')*)>(.*?)<\/button>/is', $html, $btnMatches, PREG_SET_ORDER);
         foreach ($btnMatches as $b) {
             $attrs = $b[1];
             $inner = trim(strip_tags($b[2]));

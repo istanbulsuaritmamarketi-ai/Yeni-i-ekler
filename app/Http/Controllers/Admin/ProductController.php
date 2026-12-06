@@ -11,6 +11,7 @@ use App\Models\ProductImage;
 use App\Services\AiProductService;
 use App\Services\ImageOptimizerService;
 use App\Services\ProductScraperService;
+use App\Support\MediaUrl;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -56,7 +57,7 @@ class ProductController extends Controller
         return view('admin.products.create', compact('categories', 'brands', 'gifts'));
     }
 
-    public function store(Request $request)
+    protected function validateProductPayload(Request $request): void
     {
         $request->validate([
             'category_id' => 'required|exists:categories,id',
@@ -75,9 +76,9 @@ class ProductController extends Controller
             'variants.*.price' => 'nullable|numeric|min:0',
             'variants.*.campaign_price' => 'nullable|numeric|min:0',
             'cost_price' => 'nullable|numeric|min:0',
-            'image' => 'nullable|mimes:jpeg,png,jpg,webp,gif,svg,jfif,avif,bmp|max:25600',
+            'image' => 'nullable|mimes:jpeg,png,jpg,webp,gif,svg,jfif,avif,bmp,heic,heif|max:25600',
             'gallery_images' => 'nullable|array',
-            'gallery_images.*' => 'nullable|mimes:jpeg,png,jpg,webp,gif,svg,jfif,avif,bmp|max:25600',
+            'gallery_images.*' => 'nullable|mimes:jpeg,png,jpg,webp,gif,svg,jfif,avif,bmp,heic,heif|max:25600',
             'warranty_period' => 'nullable|string|max:100',
             'custom_badge' => 'nullable|string|max:50',
             'gift_note' => 'nullable|string|max:255',
@@ -90,11 +91,24 @@ class ProductController extends Controller
             'category_id.required' => 'Lütfen ürün kategorisini seçin.',
             'name.required' => 'Ürün adı zorunludur.',
             'price.required' => 'Ürün satış fiyatı zorunludur.',
-            'image.mimes' => 'Ana görsel yalnızca JPG, PNG, WEBP, GIF, SVG veya AVIF formatında olmalıdır.',
+            'image.uploaded' => 'Ana görsel sunucu yükleme limitini aştığı için alınamadı. Daha küçük bir fotoğraf seçin.',
+            'image.mimes' => 'Ana görsel JPG, PNG, WEBP, GIF, SVG, AVIF veya HEIC formatında olmalıdır.',
             'image.max' => 'Ana görsel boyutu en fazla 25 MB olabilir.',
-            'gallery_images.*.mimes' => 'Galeri görselleri yalnızca JPG, PNG, WEBP, GIF, SVG veya AVIF formatında olmalıdır.',
+            'gallery_images.*.uploaded' => 'Galeri görsellerinden biri sunucu yükleme limitini aştığı için alınamadı.',
+            'gallery_images.*.mimes' => 'Galeri görselleri JPG, PNG, WEBP, GIF, SVG, AVIF veya HEIC formatında olmalıdır.',
             'gallery_images.*.max' => 'Galeri görsellerinin her biri en fazla 25 MB olabilir.',
         ]);
+    }
+
+    public function store(Request $request)
+    {
+        $this->validateProductPayload($request);
+
+        if ($request->hasFile('image') && ! $request->file('image')->isValid()) {
+            return back()->withErrors([
+                'image' => 'Fotoğraf sunucuya aktarılamadı (muhtemelen sunucu upload_max_filesize sınırı aşıldı).',
+            ])->withInput();
+        }
 
         $slug = Str::slug($request->name);
         $originalSlug = $slug;
@@ -133,7 +147,7 @@ class ProductController extends Controller
 
         // 1. Manuel Ana Kapak Görseli Yüklemesi
         if ($request->hasFile('image') && $request->file('image')->isValid()) {
-            $data['image_path'] = ImageOptimizerService::optimizeAndStore($request->file('image'), 'products', 1200, 1200, 85);
+            $data['image_path'] = ImageOptimizerService::optimizeAndStore($request->file('image'), 'products', 1200, 1200, 94);
         } elseif ($request->filled('scraped_image_path')) {
             $data['image_path'] = $request->scraped_image_path;
         }
@@ -158,7 +172,7 @@ class ProductController extends Controller
         if ($request->hasFile('gallery_images')) {
             foreach ($request->file('gallery_images') as $galleryFile) {
                 if ($galleryFile && $galleryFile->isValid()) {
-                    $path = ImageOptimizerService::optimizeAndStore($galleryFile, 'products/gallery', 1200, 1200, 85);
+                    $path = ImageOptimizerService::optimizeAndStore($galleryFile, 'products/gallery', 1200, 1200, 94);
                     if ($path) {
                         $galleryOrder++;
                         ProductImage::create([
@@ -212,43 +226,13 @@ class ProductController extends Controller
 
     public function update(Request $request, Product $product)
     {
-        $request->validate([
-            'category_id' => 'required|exists:categories,id',
-            'brand_id' => 'nullable|exists:brands,id',
-            'brand_ids' => 'nullable|array',
-            'brand_ids.*' => 'exists:brands,id',
-            'name' => 'required|string|max:255',
-            'short_description' => 'nullable|string|max:500',
-            'description' => 'nullable|string',
-            'price' => 'required|numeric|min:0',
-            'campaign_price' => 'nullable|numeric|min:0',
-            'variants' => 'nullable|array',
-            'variants.*.label' => 'nullable|string|max:120',
-            'variants.*.subtitle' => 'nullable|string|max:180',
-            'variants.*.badge' => 'nullable|string|max:60',
-            'variants.*.price' => 'nullable|numeric|min:0',
-            'variants.*.campaign_price' => 'nullable|numeric|min:0',
-            'cost_price' => 'nullable|numeric|min:0',
-            'image' => 'nullable|mimes:jpeg,png,jpg,webp,gif,svg,jfif,avif,bmp|max:25600',
-            'gallery_images' => 'nullable|array',
-            'gallery_images.*' => 'nullable|mimes:jpeg,png,jpg,webp,gif,svg,jfif,avif,bmp|max:25600',
-            'warranty_period' => 'nullable|string|max:100',
-            'custom_badge' => 'nullable|string|max:50',
-            'gift_note' => 'nullable|string|max:255',
-            'gift_ids' => 'nullable|array',
-            'gift_ids.*' => 'exists:gifts,id',
-            'technical_features' => 'nullable|string',
-            'seo_title' => 'nullable|string|max:255',
-            'seo_description' => 'nullable|string',
-        ], [
-            'category_id.required' => 'Lütfen ürün kategorisini seçin.',
-            'name.required' => 'Ürün adı zorunludur.',
-            'price.required' => 'Ürün satış fiyatı zorunludur.',
-            'image.mimes' => 'Ana görsel yalnızca JPG, PNG, WEBP, GIF, SVG veya AVIF formatında olmalıdır.',
-            'image.max' => 'Ana görsel boyutu en fazla 25 MB olabilir.',
-            'gallery_images.*.mimes' => 'Galeri görselleri yalnızca JPG, PNG, WEBP, GIF, SVG veya AVIF formatında olmalıdır.',
-            'gallery_images.*.max' => 'Galeri görsellerinin her biri en fazla 25 MB olabilir.',
-        ]);
+        $this->validateProductPayload($request);
+
+        if ($request->hasFile('image') && ! $request->file('image')->isValid()) {
+            return back()->withErrors([
+                'image' => 'Fotoğraf sunucuya aktarılamadı (muhtemelen sunucu upload_max_filesize sınırı aşıldı).',
+            ])->withInput();
+        }
 
         $slug = Str::slug($request->name);
         if ($slug !== $product->slug) {
@@ -292,18 +276,18 @@ class ProductController extends Controller
             if ($product->image_path && Storage::disk('public')->exists($product->image_path)) {
                 Storage::disk('public')->delete($product->image_path);
             }
-            $data['image_path'] = ImageOptimizerService::optimizeAndStore($request->file('image'), 'products', 1200, 1200, 85);
+            $data['image_path'] = ImageOptimizerService::optimizeAndStore($request->file('image'), 'products', 1200, 1200, 94);
         } elseif ($request->filled('scraped_image_path')) {
             $data['image_path'] = $request->scraped_image_path;
         }
 
         $product->update($data);
 
-        // Uyumlu Marka & Alt Model Eşleştirmesi (Çoklu Seçim)
+        // Marka ilişkisi yalnızca formdan açıkça gönderilirse güncellenir
         if ($request->has('brand_ids')) {
             $product->brands()->sync($request->brand_ids);
-        } else {
-            $product->brands()->sync($request->filled('brand_id') ? [$request->brand_id] : []);
+        } elseif ($request->filled('brand_id')) {
+            $product->brands()->sync([$request->brand_id]);
         }
 
         // Hediye Eşleştirmesi
@@ -318,7 +302,7 @@ class ProductController extends Controller
             $currentMaxOrder = $product->images()->max('sort_order') ?? -1;
             foreach ($request->file('gallery_images') as $galleryFile) {
                 if ($galleryFile && $galleryFile->isValid()) {
-                    $path = ImageOptimizerService::optimizeAndStore($galleryFile, 'products/gallery', 1200, 1200, 85);
+                    $path = ImageOptimizerService::optimizeAndStore($galleryFile, 'products/gallery', 1200, 1200, 94);
                     if ($path) {
                         $currentMaxOrder++;
                         ProductImage::create([
@@ -422,8 +406,8 @@ class ProductController extends Controller
                 return response()->json([
                     'success' => true,
                     'message' => 'Seçilen görsel ana kapak fotoğrafı yapıldı.',
-                    'new_cover_url' => asset('storage/'.$product->image_path),
-                    'swapped_gallery_url' => $oldCover ? asset('storage/'.$oldCover) : null,
+                    'new_cover_url' => $product->image_url,
+                    'swapped_gallery_url' => $oldCover ? MediaUrl::resolve($oldCover) : null,
                     'swapped_gallery_id' => $oldCover ? $image->id : null,
                     'deleted_gallery_id' => $oldCover ? null : $image->id,
                 ]);

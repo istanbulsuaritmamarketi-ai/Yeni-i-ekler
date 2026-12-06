@@ -31,4 +31,15 @@ class SitemapController extends Controller
         return response($robots, 200)
             ->header('Content-Type', 'text/plain');
     }
+
+    public function llms()
+    {
+        $path = public_path('llms.txt');
+        $content = file_exists($path)
+            ? file_get_contents($path)
+            : "# TazeBuketler.com\n\n> Aynı gün taze çiçek & hediye siparişi.\n";
+
+        return response($content, 200)
+            ->header('Content-Type', 'text/plain; charset=UTF-8');
+    }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\MediaUrl;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
@@ -46,6 +47,11 @@ class Brand extends Model
     public function children()
     {
         return $this->hasMany(Brand::class, 'parent_id')->orderBy('sort_order');
+    }
+
+    public function getImageUrlAttribute(): ?string
+    {
+        return MediaUrl::resolve($this->image_path);
     }
 
     public function products()

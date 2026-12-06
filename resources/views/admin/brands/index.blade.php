@@ -43,8 +43,8 @@
                                 <tr class="hover:bg-gray-50/50 transition-colors {{ $brand->parent_id ? 'bg-purple-50/20' : '' }}">
                                     <td class="py-3 px-4">
                                         <div class="w-11 h-11 rounded-xl bg-gray-50 border border-gray-200 flex items-center justify-center overflow-hidden">
-                                            @if($brand->image_path)
-                                                <img src="{{ asset('storage/' . $brand->image_path) }}" alt="{{ $brand->name }}" class="w-full h-full object-contain p-1">
+                                            @if($brand->image_url)
+                                                <img src="{{ $brand->image_url }}" alt="{{ $brand->name }}" class="w-full h-full object-contain p-1">
                                             @else
                                                 <i class="fas {{ $brand->parent_id ? 'fa-code-branch text-purple-400' : 'fa-shield-alt text-blue-500' }} text-base"></i>
                                             @endif

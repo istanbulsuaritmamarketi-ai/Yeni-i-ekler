@@ -1,6 +1,13 @@
+@php
+    $rawProdDesc = trim(preg_replace('/\s+/', ' ', strip_tags((string) ($product->short_description ?: $product->description))));
+    $catLabel = $product->category->name ?? 'Butik Çiçek';
+    $productMetaDesc = mb_strlen($rawProdDesc) >= 120
+        ? Str::limit($rawProdDesc, 158, '')
+        : Str::limit($product->name . ' (' . $catLabel . ') siparişi — TazeBuketler.com ile aynı gün teslimat ve yola çıkmadan fotoğraflı onay garantisiyle hemen gönderin.', 158, '');
+@endphp
 <x-frontend-layout 
     :title="$product->name . ' — TazeBuketler.com'" 
-    :description="Str::limit(strip_tags($product->short_description ?: $product->description), 155)"
+    :description="$productMetaDesc"
     :image="$product->image_url"
     ogType="product">
 
@@ -15,7 +22,7 @@
             'sku' => 'FLW-' . $product->id,
             'brand' => [
                 '@type' => 'Brand',
-                'name' => 'Tazecicekler.com'
+                'name' => 'TazeBuketler.com'
             ],
             'offers' => [
                 '@type' => 'Offer',
@@ -256,18 +263,23 @@
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
                 
                 <!-- SOL SÜTUN: GÖRSEL GALERİSİ -->
-                <div class="lg:col-span-6 space-y-4">
+                <div class="lg:col-span-5 space-y-4">
                     <!-- Büyük Görsel -->
-                    <div class="relative aspect-[4/5] bg-rose-50 rounded-3xl overflow-hidden border border-rose-100 shadow-xl group select-none"
+                    <div class="relative aspect-square max-w-[540px] mx-auto bg-white p-3 sm:p-4 rounded-3xl overflow-hidden border border-slate-200/80 shadow-md select-none"
                          @touchstart="touchStartX = $event.touches[0].clientX"
                          @touchend="if ($event.changedTouches[0].clientX < touchStartX - 40) nextImage(); else if ($event.changedTouches[0].clientX > touchStartX + 40) prevImage();"
                          @keydown.window.arrow-left="prevImage()"
                          @keydown.window.arrow-right="nextImage()">
                         
-                        <img :src="mainImg" 
+                        <img src="{{ $product->image_url }}"
+                             :src="mainImg" 
                              alt="{{ $product->name }}" 
+                             width="540"
+                             height="540"
+                             fetchpriority="high"
+                             decoding="async"
                              @click="lightboxOpen = true"
-                             class="w-full h-full object-cover transition-all duration-300 cursor-zoom-in">
+                             class="w-full h-full object-contain cursor-pointer">
                         
                         <!-- Rozetler -->
                         <div class="absolute top-4 left-4 z-10 flex flex-col gap-2 pointer-events-none">
@@ -321,11 +333,11 @@
                     <template x-if="allImages.length > 1">
                         <div class="flex items-center gap-3 overflow-x-auto no-scrollbar pb-2">
                             <template x-for="(imgUrl, idx) in allImages" :key="idx">
-                                <button type="button" 
+                                    <button type="button" 
                                         @click="currentIndex = idx"
-                                        class="w-20 h-20 rounded-2xl overflow-hidden border-2 transition-all shrink-0 cursor-pointer"
-                                        :class="currentIndex === idx ? 'border-rose-600 ring-2 ring-rose-500/30 opacity-100 scale-102' : 'border-slate-200 opacity-60 hover:opacity-100'">
-                                    <img :src="imgUrl" :alt="'Fotoğraf ' + (idx + 1)" class="w-full h-full object-cover">
+                                        class="w-20 h-20 rounded-2xl overflow-hidden border-2 transition-opacity shrink-0 cursor-pointer bg-white p-1"
+                                        :class="currentIndex === idx ? 'border-rose-600 ring-2 ring-rose-500/30 opacity-100' : 'border-slate-200 opacity-60 hover:opacity-100'">
+                                    <img :src="imgUrl" alt="{{ $product->name }} küçük önizleme" :alt="'Fotoğraf ' + (idx + 1)" width="80" height="80" loading="lazy" decoding="async" class="w-full h-full object-contain">
                                 </button>
                             </template>
                         </div>
@@ -353,7 +365,7 @@
                 </div>
 
                 <!-- SAĞ SÜTUN: BAŞLIK, FİYAT, TESLİMAT ZAMANLAYICI & AKSİYONLAR -->
-                <div class="lg:col-span-6 space-y-6">
+                <div class="lg:col-span-7 space-y-6">
                     
                     <!-- Başlık & Kategori & Puan -->
                     <div>
@@ -433,7 +445,7 @@
                             <div class="flex items-start gap-3">
                                 <i class="fas fa-exclamation-triangle text-amber-600 text-lg mt-0.5"></i>
                                 <div>
-                                    <h3 class="text-sm font-black text-amber-950">Bu Tasarım Geçici Olarak Tükendi</h3>
+                                    <h2 class="text-sm font-black text-amber-950">Bu Tasarım Geçici Olarak Tükendi</h2>
                                     <p class="text-xs text-amber-800 mt-1">Stoklarımız gün içerisinde yenilenmektedir. Dilerseniz hemen aynı gün teslim edilebilen alternatif tasarımları inceleyebilirsiniz.</p>
                                 </div>
                             </div>
@@ -716,24 +728,24 @@
                 <!-- 1. BUKET BİLGİSİ -->
                 <div x-show="activeInfoTab === 'details'" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
                     <div class="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-8 border border-rose-100 shadow-2xs">
-                        <h3 class="text-base font-black text-slate-900 mb-4 flex items-center gap-2">
+                        <h2 class="text-base font-black text-slate-900 mb-4 flex items-center gap-2">
                             <i class="fas fa-info-circle text-rose-600"></i> Çiçek ve Buket Bilgisi
-                        </h3>
+                        </h2>
                         <div class="prose prose-sm text-slate-600 leading-relaxed">
                             {!! $product->description !!}
                         </div>
                         @if($product->technical_features)
                             <div class="mt-6 pt-4 border-t border-slate-100">
-                                <h4 class="text-xs font-black uppercase text-slate-500 mb-2">Teknik Ölçüler &amp; İçerik</h4>
+                                <h3 class="text-xs font-black uppercase text-slate-500 mb-2">Teknik Ölçüler &amp; İçerik</h3>
                                 <pre class="font-sans text-xs text-slate-700 whitespace-pre-wrap leading-relaxed">{{ $product->technical_features }}</pre>
                             </div>
                         @endif
                     </div>
 
                     <div class="lg:col-span-5 bg-gradient-to-br from-emerald-50 to-teal-50 rounded-3xl p-6 sm:p-8 border border-emerald-100 shadow-2xs">
-                        <h3 class="text-base font-black text-emerald-950 mb-4 flex items-center gap-2">
+                        <h2 class="text-base font-black text-emerald-950 mb-4 flex items-center gap-2">
                             <i class="fas fa-seedling text-emerald-600"></i> Çiçek Bakım Kılavuzu (Ömrünü Uzatın)
-                        </h3>
+                        </h2>
                         <div class="space-y-4 text-xs text-emerald-900">
                             <div class="flex items-start gap-3">
                                 <span class="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-black shrink-0">1</span>
@@ -763,9 +775,9 @@
                 <!-- 2. BAKIM KILAVUZU DETAY SEKME -->
                 <div x-show="activeInfoTab === 'care'" x-cloak
                      class="bg-gradient-to-br from-emerald-50 to-teal-50 rounded-3xl p-6 sm:p-8 border border-emerald-100 shadow-2xs space-y-4">
-                    <h3 class="text-base font-black text-emerald-950 flex items-center gap-2">
+                    <h2 class="text-base font-black text-emerald-950 flex items-center gap-2">
                         <i class="fas fa-seedling text-emerald-600"></i> Çiçek Bakım Kılavuzu &amp; Tazelik İpuçları
-                    </h3>
+                    </h2>
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-emerald-900">
                         <div class="p-4 bg-white/80 rounded-2xl border border-emerald-100">
                             <div class="font-black text-emerald-950 mb-1">1. Temiz Vazo &amp; Serin Su</div>
@@ -787,9 +799,9 @@
                      class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-2xs space-y-5">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
                         <div>
-                            <h3 class="text-base font-black text-slate-900 flex items-center gap-2">
+                            <h2 class="text-base font-black text-slate-900 flex items-center gap-2">
                                 <i class="far fa-credit-card text-rose-600"></i> Ödeme &amp; Taksit Seçenekleri
-                            </h3>
+                            </h2>
                             <p class="text-xs text-slate-500 mt-0.5">
                                 Seçili tutar (<strong class="text-slate-800">₺<span x-text="formatMoney(activePrice)"></span></strong>) üzerinden 256-Bit SSL PayTR güvencesiyle taksit seçenekleri:
                             </p>
@@ -830,9 +842,9 @@
                 <div id="alternatif-tasarimlar" class="mt-14 pt-10 border-t border-rose-100">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
                         <div>
-                            <h3 class="text-xl font-black text-slate-900 flex items-center gap-2">
+                            <h2 class="text-xl font-black text-slate-900 flex items-center gap-2">
                                 <i class="fas fa-bolt text-emerald-600"></i> Aynı Gün Teslim Edilebilecek Alternatif Tasarımlar
-                            </h3>
+                            </h2>
                             <p class="text-xs text-slate-500 mt-0.5">Seçtiğiniz tasarım geçici olarak tükendiği için hemen hazırlanabilen en yakın tasarımları seçebilirsiniz.</p>
                         </div>
                         <a href="{{ route('products.index') }}?same_day=1" class="text-xs font-bold text-rose-600 hover:underline">Tüm Aynı Gün Tasarımlar →</a>
@@ -853,9 +865,9 @@
                          x-data="{ ratingFilter: null }">
                         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
                             <div>
-                                <h3 class="text-base font-black text-slate-900 flex items-center gap-2">
+                                <h2 class="text-base font-black text-slate-900 flex items-center gap-2">
                                     <i class="fas fa-star text-amber-400"></i> Müşteri Değerlendirmeleri
-                                </h3>
+                                </h2>
                                 <p class="text-xs text-slate-500 mt-0.5">Yalnızca gerçek müşteri yorumları yönetici onayının ardından yayınlanır.</p>
                             </div>
                             <button type="button" x-show="ratingFilter !== null" x-cloak @click="ratingFilter = null"
@@ -936,7 +948,7 @@
                     <!-- Sağ: Değerlendirme Gönder Formu -->
                     <div class="lg:col-span-5 bg-white rounded-md p-6 sm:p-8 border border-rose-100 shadow-2xs"
                          x-data="{ selectedRating: {{ (int) old('rating', 5) }} }">
-                        <h3 class="text-base font-black text-slate-900 mb-1">Ürünü Değerlendir</h3>
+                        <h2 class="text-base font-black text-slate-900 mb-1">Ürünü Değerlendir</h2>
                         <p class="text-xs text-slate-500 mb-4">Deneyiminizi paylaşın, diğer müşterilerimize yol gösterin.</p>
 
                         @if(session('review_success'))
@@ -1003,7 +1015,7 @@
             @if(isset($relatedProducts) && $relatedProducts->count() > 0)
             <div class="mt-16">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
-                    <h3 class="text-xl font-black text-slate-900">Bunu Beğenenler Bunlara da Baktı</h3>
+                    <h2 class="text-xl font-black text-slate-900">Bunu Beğenenler Bunlara da Baktı</h2>
                     <a href="{{ route('products.index') }}" class="text-xs font-bold text-rose-600 hover:underline">Tümünü Gör →</a>
                 </div>
                 <div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
@@ -1044,7 +1056,7 @@
 
             <!-- Büyük Fotoğraf -->
             <div class="max-w-4xl max-h-[85vh] p-4 flex items-center justify-center">
-                <img :src="mainImg" alt="{{ $product->name }}" class="max-w-full max-h-[80vh] object-contain rounded-2xl shadow-2xl">
+                <img :src="mainImg" alt="{{ $product->name }}" width="850" height="850" loading="lazy" decoding="async" class="max-w-[min(850px,90vw)] max-h-[82vh] bg-white p-3 object-contain rounded-2xl shadow-2xl">
             </div>
 
             <!-- Sayaç -->
@@ -1059,7 +1071,7 @@
                  class="fixed bottom-16 lg:bottom-0 inset-x-0 z-50 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-8px_24px_rgba(15,23,42,0.08)]">
                 <div class="max-w-[1536px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 py-2.5 flex items-center justify-between gap-3">
                     <div class="flex items-center gap-3 min-w-0">
-                        <img src="{{ $product->image_url }}" alt="{{ $product->name }}" class="hidden sm:block w-11 h-11 rounded-md object-contain bg-slate-50 border border-slate-100 shrink-0">
+                        <img src="{{ $product->image_url }}" alt="{{ $product->name }}" width="44" height="44" loading="lazy" decoding="async" class="hidden sm:block w-11 h-11 rounded-md object-contain bg-slate-50 border border-slate-100 shrink-0">
                         <div class="min-w-0">
                             <div class="text-xs sm:text-sm font-black text-slate-900 truncate">{{ $product->name }}</div>
                             <div class="text-[11px] text-slate-500 flex items-center gap-2 truncate">

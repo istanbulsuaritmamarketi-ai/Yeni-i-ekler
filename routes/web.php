@@ -58,6 +58,22 @@ Route::get('/api/search-preview', [ProductController::class, 'searchPreview'])->
 Route::get('/api/products-by-ids', [ProductController::class, 'byIds'])->name('api.productsByIds');
 Route::get('/api/location-search', [ProductController::class, 'locationSearch'])->name('api.locationSearch');
 Route::post('/api/delivery-region', [ProductController::class, 'setDeliveryRegion'])->name('api.setDeliveryRegion');
+Route::get('/medya/{path}', function (string $path) {
+    $root = realpath(storage_path('app/public'));
+    $clean = ltrim(str_replace('\\', '/', $path), '/');
+    if (! $root || $clean === '' || str_contains($clean, '..')) {
+        abort(404);
+    }
+
+    $candidate = realpath($root.DIRECTORY_SEPARATOR.$clean);
+    if (! $candidate || ! str_starts_with($candidate, $root.DIRECTORY_SEPARATOR) || ! is_file($candidate)) {
+        abort(404);
+    }
+
+    return response()->file($candidate, [
+        'Cache-Control' => 'public, max-age=31536000',
+    ]);
+})->where('path', '.*')->name('media.public');
 Route::get('/urun/{slug}', [FrontendController::class, 'product'])->name('product.show');
 Route::get('/sayfa/{slug}', [FrontendController::class, 'page'])->name('page.show');
 Route::get('/hizmet-bolgeleri', [DistrictController::class, 'index'])->name('districts.index');
@@ -84,6 +100,7 @@ Route::post('/cookie-consent/log', [CookieConsentController::class, 'store'])->n
 // SEO XML Sitemap, Robots.txt & Google Merchant Center (Google Alışveriş)
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
 Route::get('/robots.txt', [SitemapController::class, 'robots'])->name('robots');
+Route::get('/llms.txt', [SitemapController::class, 'llms'])->name('llms');
 Route::get('/google-shopping.xml', [FeedController::class, 'googleMerchant'])->name('feed.googleShopping');
 Route::get('/feed/google-merchant.xml', [FeedController::class, 'googleMerchant'])->name('feed.googleMerchant');
 
@@ -153,7 +170,7 @@ Route::middleware('auth')->group(function () {
         Route::get('site-audit', [SiteAuditController::class, 'index'])->name('siteAudit.index');
         Route::resource('projects', App\Http\Controllers\Admin\ProjectController::class);
         Route::delete('categories/{category}/image', [CategoryController::class, 'deleteImage'])->name('categories.image.destroy');
-        Route::resource('categories', CategoryController::class);
+        Route::resource('categories', CategoryController::class)->except(['show']);
 
         // Products & Bulk Excel Import & URL Scraper & Image Management
         Route::patch('products/{product}/toggle', [App\Http\Controllers\Admin\ProductController::class, 'toggle'])->name('products.toggle');
@@ -171,7 +188,7 @@ Route::middleware('auth')->group(function () {
         Route::delete('products/{product}/images/{image}', [App\Http\Controllers\Admin\ProductController::class, 'deleteImage'])->name('products.images.destroy');
         Route::post('products/images/{image}/format-ecommerce', [App\Http\Controllers\Admin\ProductController::class, 'formatExistingGalleryImage'])->name('products.images.formatEcommerce');
         Route::post('products/{product}/images/{image}/set-cover', [App\Http\Controllers\Admin\ProductController::class, 'setCoverImage'])->name('products.images.setCover');
-        Route::resource('products', App\Http\Controllers\Admin\ProductController::class);
+        Route::resource('products', App\Http\Controllers\Admin\ProductController::class)->except(['show']);
 
         // Gifts & Promotions Management
         Route::patch('gifts/{gift}/toggle', [GiftController::class, 'toggle'])->name('gifts.toggle');
@@ -181,18 +198,19 @@ Route::middleware('auth')->group(function () {
         Route::post('regions/toggle-city', [RegionController::class, 'toggleCity'])->name('regions.toggleCity');
         Route::post('regions/toggle-all', [RegionController::class, 'toggleAll'])->name('regions.toggleAll');
         Route::post('regions/express-settings', [RegionController::class, 'saveExpressSettings'])->name('regions.saveExpressSettings');
-        Route::resource('regions', RegionController::class);
+        Route::resource('regions', RegionController::class)->only(['index', 'store', 'update', 'destroy']);
         Route::get('brands/{brand}/products', [BrandController::class, 'manageProducts'])->name('brands.products');
         Route::post('brands/{brand}/products', [BrandController::class, 'syncProducts'])->name('brands.products.sync');
-        Route::resource('brands', BrandController::class);
+        Route::resource('brands', BrandController::class)->except(['show']);
 
         // Orders & Print & Excel Export & Preparation Photo
         Route::match(['get', 'post'], 'orders/toplu-yazdir', [OrderController::class, 'bulkPrint'])->name('orders.bulkPrint');
         Route::get('orders/export/excel', [OrderController::class, 'exportExcel'])->name('orders.export');
+        Route::get('orders/canli-kontrol', [WorkshopController::class, 'checkNewOrders'])->name('orders.checkNewOrders');
         Route::get('orders/{order}/print', [OrderController::class, 'print'])->name('orders.print');
         Route::get('orders/{order}/print-a4', [OrderController::class, 'printA4'])->name('orders.printA4');
         Route::post('orders/{order}/upload-photo', [OrderController::class, 'uploadPhoto'])->name('orders.uploadPhoto');
-        Route::resource('orders', OrderController::class);
+        Route::resource('orders', OrderController::class)->except(['create', 'store']);
 
         // 🌸 Özel Gün Toplu Fiyatlandırma & Snapshot Rollback Motoru
         Route::get('prices', [App\Http\Controllers\Admin\BatchPriceController::class, 'index'])->name('prices.index');
@@ -201,7 +219,7 @@ Route::middleware('auth')->group(function () {
 
         // 🌸 Teslimat Saat Dilimleri Motoru
         Route::patch('slots/{slot}/toggle', [App\Http\Controllers\Admin\DeliveryTimeSlotController::class, 'toggle'])->name('slots.toggle');
-        Route::resource('slots', App\Http\Controllers\Admin\DeliveryTimeSlotController::class);
+        Route::resource('slots', App\Http\Controllers\Admin\DeliveryTimeSlotController::class)->except(['show']);
 
         // 🌸 Modül Aç / Kapa (Feature Flags)
         Route::get('feature-flags', [App\Http\Controllers\Admin\FeatureFlagController::class, 'index'])->name('feature-flags.index');
@@ -209,7 +227,6 @@ Route::middleware('auth')->group(function () {
 
         // 🌸 Çiçekçi Mobil Atölye & Hızlı Kamera Uygulaması
         Route::get('atolye/canli-kontrol', [WorkshopController::class, 'checkNewOrders'])->name('workshop.checkNewOrders');
-        Route::get('orders/canli-kontrol', [WorkshopController::class, 'checkNewOrders'])->name('orders.checkNewOrders');
         Route::get('atolye', [WorkshopController::class, 'index'])->name('workshop.index');
         Route::post('atolye/{order}/foto', [WorkshopController::class, 'uploadPhoto'])->name('workshop.uploadPhoto');
         Route::post('atolye/{order}/durum', [WorkshopController::class, 'updateStatus'])->name('workshop.updateStatus');
@@ -260,6 +277,7 @@ Route::middleware('auth')->group(function () {
         Route::delete('buket-malzemeleri/boyutlar/{size}', [App\Http\Controllers\Admin\BouquetItemController::class, 'destroySize'])->name('bouquet-items.sizes.destroy');
         Route::patch('buket-malzemeleri/boyutlar/{size}/toggle', [App\Http\Controllers\Admin\BouquetItemController::class, 'toggleSize'])->name('bouquet-items.sizes.toggle');
 
+        Route::patch('buket-malzemeleri/fiyat/{type}/{id}', [App\Http\Controllers\Admin\BouquetItemController::class, 'updateQuickPrice'])->name('bouquet-items.quick-price');
         Route::post('buket-malzemeleri/ayarlar', [App\Http\Controllers\Admin\BouquetItemController::class, 'saveSettings'])->name('bouquet-items.settings.save');
 
         // Customers & Excel Export
@@ -300,7 +318,7 @@ Route::middleware('auth')->group(function () {
 
         // Sadece Superadmin erişimi olması gerekenler
         Route::middleware('can:manage-users')->group(function () {
-            Route::resource('users', UserController::class);
+            Route::resource('users', UserController::class)->except(['show']);
             Route::get('activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
         });
 

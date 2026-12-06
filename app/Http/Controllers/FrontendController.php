@@ -15,6 +15,20 @@ class FrontendController extends Controller
 {
     public function category(Request $request, string $slug, CatalogFilterService $filterService)
     {
+        $legacySlugAliases = [
+            'orkide-ve-saksi-cicekleri' => 'orkideler',
+            'vazoda-ve-kutuda-tasarimlar' => 'vazoda-ve-kutuda-cicekler',
+            'mevsim-cicekleri-ve-lilyum' => 'papatya-ve-mevsim-buketleri',
+            'acilis-dugun-ve-celenk' => 'acilis-ve-merasim-celenkleri',
+        ];
+        if (isset($legacySlugAliases[$slug])) {
+            return redirect()->route('category.show', array_merge(['slug' => $legacySlugAliases[$slug]], $request->query()), 301);
+        }
+
+        if (in_array($slug, ['filtre', 'filtreler', 'aritma cihazi', 'aritma-cihazi', 'su-aritma-cihazlari', 'parcalar yardimci', 'yedek-parca-musluk', 'endustriyel-sistemler'], true)) {
+            return redirect()->route('categories.index', [], 301);
+        }
+
         $category = Category::where('slug', $slug)->where('is_active', true)->firstOrFail();
         $categories = Category::where('is_active', true)->orderBy('sort_order')->get();
         $otherCategories = $categories->where('id', '!=', $category->id)->values();
@@ -136,7 +150,10 @@ class FrontendController extends Controller
 
     public function social()
     {
-        return view('social');
+        $siteSettings = \Illuminate\Support\Facades\View::shared('siteSettings')
+            ?? \App\Models\Setting::pluck('value', 'key')->toArray();
+
+        return view('social', compact('siteSettings'));
     }
 
     public function contact()
