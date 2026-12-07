@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\WorkshopController;
 use App\Models\Order;
 use App\Models\Setting;
 use App\Support\MediaUrl;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -195,20 +196,7 @@ class NetgsmWhatsappService
                 ->acceptJson()
                 ->post($this->baseUrl() . '/messages/text', $payload);
 
-            if (! $resp->successful()) {
-                Log::warning('Netgsm WhatsApp metin gönderimi başarısız', [
-                    'to' => $to,
-                    'status' => $resp->status(),
-                    'body' => $resp->body(),
-                ]);
-            }
-
-            return [
-                'ok' => $resp->successful(),
-                'status' => $resp->status(),
-                'body' => $resp->json() ?? $resp->body(),
-                'error' => $resp->successful() ? null : ('HTTP ' . $resp->status()),
-            ];
+            return $this->parseApiResponse($resp, 'Netgsm WhatsApp metin gönderimi', ['to' => $to]);
         } catch (\Throwable $e) {
             Log::warning('Netgsm WhatsApp bağlantı hatası: ' . $e->getMessage());
 
@@ -264,21 +252,10 @@ class NetgsmWhatsappService
                 ->acceptJson()
                 ->post($this->baseUrl() . '/messages/template', $payload);
 
-            if (! $resp->successful()) {
-                Log::warning('Netgsm WhatsApp şablon gönderimi başarısız', [
-                    'to' => $to,
-                    'template' => $templateName,
-                    'status' => $resp->status(),
-                    'body' => $resp->body(),
-                ]);
-            }
-
-            return [
-                'ok' => $resp->successful(),
-                'status' => $resp->status(),
-                'body' => $resp->json() ?? $resp->body(),
-                'error' => $resp->successful() ? null : ('HTTP ' . $resp->status()),
-            ];
+            return $this->parseApiResponse($resp, 'Netgsm WhatsApp şablon gönderimi', [
+                'to' => $to,
+                'template' => $templateName,
+            ]);
         } catch (\Throwable $e) {
             Log::warning('Netgsm WhatsApp şablon bağlantı hatası: ' . $e->getMessage());
 
@@ -323,8 +300,10 @@ class NetgsmWhatsappService
             } else {
                 $payload = [
                     'to' => $to,
-                    'image' => MediaUrl::resolve($storageOrRelativePath),
-                    'caption' => $caption,
+                    'image' => [
+                        'link' => MediaUrl::resolve($storageOrRelativePath),
+                        'caption' => $caption,
+                    ],
                 ];
                 if ($from) {
                     $payload['from'] = $from;
@@ -335,17 +314,62 @@ class NetgsmWhatsappService
                     ->post($this->baseUrl() . '/messages/image', $payload);
             }
 
-            return [
-                'ok' => $resp->successful(),
-                'status' => $resp->status(),
-                'body' => $resp->json() ?? $resp->body(),
-                'error' => $resp->successful() ? null : ('HTTP ' . $resp->status()),
-            ];
+            return $this->parseApiResponse($resp, 'Netgsm WhatsApp görsel gönderimi', ['to' => $to]);
         } catch (\Throwable $e) {
             Log::warning('Netgsm WhatsApp görsel gönderimi hatası: ' . $e->getMessage());
 
             return ['ok' => false, 'status' => null, 'error' => $e->getMessage()];
         }
+    }
+
+    /**
+     * Netgsm API HTTP ve JSON gövde yanıtını tek merkezden çözümler.
+     *
+     * @param  array<string, mixed>  $logContext
+     * @return array<string, mixed>
+     */
+    private function parseApiResponse(Response $resp, string $context, array $logContext = []): array
+    {
+        $json = $resp->json();
+        $rawBody = trim((string) $resp->body());
+        $logicalError = is_array($json) && (
+            ($json['status'] ?? null) === false
+            || ($json['ok'] ?? null) === false
+            || ($json['success'] ?? null) === false
+        );
+
+        $ok = $resp->successful() && ! $logicalError;
+
+        $detailMsg = null;
+        if (is_array($json)) {
+            $rawMsg = $json['messages'] ?? $json['message'] ?? $json['error'] ?? $json['detail'] ?? ($json['data']['message'] ?? null);
+            if (is_scalar($rawMsg) && trim((string) $rawMsg) !== '') {
+                $detailMsg = trim((string) $rawMsg);
+            } elseif (is_array($rawMsg) && ! empty($rawMsg)) {
+                $detailMsg = json_encode($rawMsg, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            }
+        } elseif ($rawBody !== '' && ! $ok) {
+            $detailMsg = mb_substr($rawBody, 0, 220);
+        }
+
+        $messageId = is_array($json)
+            ? ($json['data']['id'] ?? $json['id'] ?? $json['messageId'] ?? null)
+            : null;
+
+        if (! $ok) {
+            Log::warning($context . ' başarısız', array_merge($logContext, [
+                'status' => $resp->status(),
+                'body' => $rawBody,
+            ]));
+        }
+
+        return [
+            'ok' => $ok,
+            'status' => $resp->status(),
+            'id' => is_scalar($messageId) ? (string) $messageId : null,
+            'body' => is_array($json) ? $json : $rawBody,
+            'error' => $ok ? null : ('HTTP ' . $resp->status() . ($detailMsg ? (' — ' . $detailMsg) : '')),
+        ];
     }
 
     /**

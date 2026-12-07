@@ -195,6 +195,13 @@
             </div>
 
             <!-- HATA BİLDİRİMLERİ -->
+            @if (session('error'))
+                <div class="mb-5 p-4 bg-rose-50 border border-rose-200 rounded-md text-xs font-bold text-rose-800 flex items-center gap-2">
+                    <i class="fas fa-exclamation-circle text-rose-600"></i>
+                    <span>{{ session('error') }}</span>
+                </div>
+            @endif
+
             @if ($errors->any())
                 <div class="mb-5 p-4 bg-rose-50 border border-rose-200 rounded-md text-xs text-rose-700">
                     <div class="font-black mb-1">Lütfen aşağıdaki alanları kontrol edin:</div>

@@ -44,8 +44,9 @@ class PayTRController extends Controller
             return response('PAYTR notification failed: bad hash', 400);
         }
 
-        // 2. Siparişi Bul
-        $order = Order::where('order_number', $merchantOid)->first();
+        // 2. Siparişi Bul (Alfanümerik veya eski tireli sipariş numaraları için esnek eşleşme)
+        $order = Order::where('order_number', $merchantOid)->first()
+            ?? Order::whereRaw("REPLACE(order_number, '-', '') = ?", [$merchantOid])->first();
         if (! $order) {
             Log::error('PayTR Callback Sipariş Bulunamadı: '.$merchantOid);
 

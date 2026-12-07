@@ -186,17 +186,20 @@ class SiteAuditorService
             }
 
             // PayTR Kontrolü
-            $paytrMerchantId = env('PAYTR_MERCHANT_ID');
-            if (empty($paytrMerchantId) || $paytrMerchantId === 'XXXXXX') {
+            $paytrMerchantId = Setting::get('paytr_merchant_id') ?: env('PAYTR_MERCHANT_ID');
+            $paytrMerchantKey = Setting::get('paytr_merchant_key') ?: env('PAYTR_MERCHANT_KEY');
+            $paytrMerchantSalt = Setting::get('paytr_merchant_salt') ?: env('PAYTR_MERCHANT_SALT');
+            $paytrActive = Setting::get('paytr_active', '0') === '1' || ! empty(env('PAYTR_MERCHANT_ID'));
+            if (! $paytrActive || empty($paytrMerchantId) || empty($paytrMerchantKey) || empty($paytrMerchantSalt) || $paytrMerchantId === 'XXXXXX') {
                 $warnings[] = [
                     'type' => 'warning',
                     'title' => 'PayTR Sanal POS Anahtarları Test Aşamasında',
-                    'desc' => 'Canlı kredi kartı tahsilatı için PAYTR_MERCHANT_ID ve KEY değerlerinin .env dosyasında dolu olduğundan emin olun.',
-                    'fix_url' => 'https://www.paytr.com/magaza/bilgi',
-                    'fix_text' => 'PayTR Panelini Aç',
+                    'desc' => 'Canlı kredi kartı tahsilatı için PayTR Ödeme Ayarları sayfasında veya .env dosyasında Merchant ID, Key ve Salt değerlerinin dolu olduğundan emin olun.',
+                    'fix_url' => route('admin.marketing.payment'),
+                    'fix_text' => 'PayTR Ayarlarını Aç',
                 ];
             } else {
-                $passed[] = 'PayTR Sanal POS mağaza anahtarı tanımlı.';
+                $passed[] = 'PayTR Sanal POS mağaza anahtarları tanımlı ve aktif.';
             }
 
             // Kupon Sistemi Önerisi

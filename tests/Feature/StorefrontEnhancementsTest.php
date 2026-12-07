@@ -970,6 +970,7 @@ class StorefrontEnhancementsTest extends TestCase
 
         $this->assertStringContainsString('"@type":["Florist","LocalBusiness","Organization"]', $html);
         $this->assertStringContainsString('Merkez Atölye & Adres', $html);
+        $this->assertStringContainsString('<meta name="facebook-domain-verification" content="gyds0mmaz6hne9rtapr6jvqhv0xd9v" />', $html);
         $this->assertStringNotContainsString('style="border-radius: 9999px;"', $html);
 
         preg_match('/<meta\s+name="description"\s+content="([^"]*)"/i', $html, $descMatch);
@@ -1105,6 +1106,29 @@ class StorefrontEnhancementsTest extends TestCase
         });
     }
 
+    public function test_netgsm_whatsapp_catches_logical_false_inside_200_response(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        Setting::set('netgsm_wp_enabled', '1');
+        Setting::set('netgsm_wp_auth_type', 'basic');
+        Setting::set('netgsm_wp_username', '8503001234');
+        Setting::set('netgsm_wp_password', 'gizlisifre');
+
+        Http::fake([
+            'whatsappapi.netgsm.com.tr/*' => Http::response(['status' => false, 'messages' => '24 saat oturumu kapali'], 200),
+        ]);
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.settings.netgsmTest'), [
+                'phone' => '0532 999 88 77',
+            ])
+            ->assertStatus(422)
+            ->assertJson([
+                'ok' => false,
+            ])
+            ->assertSee('24 saat oturumu kapali');
+    }
+
     public function test_product_badges_are_hidden_on_listing_cards_and_shown_inside_product_page(): void
     {
         $product = Product::where('is_active', true)->firstOrFail();
@@ -1201,5 +1225,84 @@ class StorefrontEnhancementsTest extends TestCase
         preg_match('/<nav\b[^>]*>.*?<\/nav>/s', $updatedHomeHtml, $navMatch);
         $this->assertNotEmpty($navMatch[0] ?? '');
         $this->assertStringNotContainsString(route('category.show', 'ozel-gul-seckisi'), $navMatch[0]);
+    }
+
+    public function test_paytr_admin_settings_alphanumeric_checkout_and_verified_callback_flow(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        FeatureFlag::updateOrCreate(['key' => 'online_sales'], ['name' => 'Online Satış', 'is_enabled' => true]);
+
+        // 1. Admin PayTR Ödeme Ayarları sayfasından bilgileri kaydeder
+        $this->actingAs($admin)
+            ->get(route('admin.marketing.payment'))
+            ->assertStatus(200)
+            ->assertSee(url('/paytr/callback'));
+
+        $this->actingAs($admin)
+            ->post(route('admin.marketing.store'), [
+                'paytr_active' => '1',
+                'paytr_test_mode' => '0',
+                'paytr_merchant_id' => ' 123456 ',
+                'paytr_merchant_key' => 'test_key_abc',
+                'paytr_merchant_salt' => 'test_salt_xyz',
+                'paytr_max_installment' => '0',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame('123456', Setting::get('paytr_merchant_id'));
+
+        // 2. Sepet -> PayTR Checkout -> Alfanümerik merchant_oid + PayTR ödeme sayfasına yönlendirme
+        Http::fake([
+            'www.paytr.com/odeme/api/get-token' => Http::response([
+                'status' => 'success',
+                'token' => 'paytrtok123',
+            ], 200),
+        ]);
+
+        $product = Product::where('is_active', true)->where('in_stock', true)->firstOrFail();
+        $region = Region::where('is_active', true)->firstOrFail();
+
+        $this->postJson(route('cart.add', $product->id), ['region_id' => $region->id])->assertStatus(200);
+        $this->post(route('checkout.guest'))->assertRedirect(route('checkout'));
+
+        $this->post(route('checkout.process'), [
+            'customer_name' => 'Kartlı Müşteri',
+            'customer_phone' => '0544 333 22 11',
+            'address' => 'Bağdat Cad. No:12',
+            'region_id' => $region->id,
+            'payment_method' => 'paytr',
+        ])->assertRedirect('https://www.paytr.com/odeme/guvenli/paytrtok123');
+
+        $order = Order::latest('id')->firstOrFail();
+        $this->assertTrue(ctype_alnum($order->order_number), "Expected alphanumeric order_number, got {$order->order_number}");
+
+        Http::assertSent(function ($req) use ($order) {
+            return str_contains($req->url(), 'www.paytr.com/odeme/api/get-token')
+                && ($req['merchant_id'] ?? null) === '123456'
+                && ($req['merchant_oid'] ?? null) === $order->order_number
+                && (int) ($req['no_installment'] ?? 0) === 1
+                && ($req['test_mode'] ?? null) === '0';
+        });
+
+        // 3. Geçersiz hash reddedilmeli
+        $amountKurus = (string) (int) round($order->total_amount * 100);
+        $this->post(route('paytr.callback'), [
+            'merchant_oid' => $order->order_number,
+            'status' => 'success',
+            'total_amount' => $amountKurus,
+            'hash' => 'sahte-imza',
+        ])->assertStatus(400);
+
+        // 4. Geçerli HMAC-SHA256 webhook callback siparişi onaylayıp OK dönmeli
+        $validHash = base64_encode(hash_hmac('sha256', $order->order_number . 'test_salt_xyz' . 'success' . $amountKurus, 'test_key_abc', true));
+
+        $this->post(route('paytr.callback'), [
+            'merchant_oid' => $order->order_number,
+            'status' => 'success',
+            'total_amount' => $amountKurus,
+            'hash' => $validHash,
+        ])->assertStatus(200)->assertSee('OK');
+
+        $this->assertSame('Ödeme Alındı (Onaylandı)', $order->fresh()->status);
     }
 }

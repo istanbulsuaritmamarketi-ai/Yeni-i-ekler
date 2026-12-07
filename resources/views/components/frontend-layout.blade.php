@@ -29,6 +29,10 @@
     <meta name="description" content="{{ $pageDescription }}">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="{{ $canonicalUrl }}">
+    @php $fbDomainVerification = trim((string) ($siteSettings['facebook_domain_verification'] ?? 'gyds0mmaz6hne9rtapr6jvqhv0xd9v')); @endphp
+    @if($fbDomainVerification !== '')
+        <meta name="facebook-domain-verification" content="{{ $fbDomainVerification }}" />
+    @endif
 
     <!-- Favicon & Brand Icons -->
     @php $favVer = file_exists(public_path('favicon.ico')) ? filemtime(public_path('favicon.ico')) : time(); @endphp

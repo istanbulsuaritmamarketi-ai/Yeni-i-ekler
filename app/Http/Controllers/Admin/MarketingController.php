@@ -312,7 +312,7 @@ class MarketingController extends Controller
             if (! in_array($key, $fileKeys)) {
                 Setting::updateOrCreate(
                     ['key' => $key],
-                    ['value' => is_array($value) ? json_encode($value) : $value]
+                    ['value' => is_array($value) ? json_encode($value) : (is_string($value) ? trim($value) : $value)]
                 );
             }
         }

@@ -543,7 +543,8 @@
                                 const data = await res.json();
                                 this.testResult = {
                                     ok: Boolean(data.ok),
-                                    message: data.message || (data.ok ? 'Başarılı' : 'Hata oluştu')
+                                    message: data.message || (data.ok ? 'Başarılı' : 'Hata oluştu'),
+                                    debug: data.debug || ''
                                 };
                             } catch (e) {
                                 this.testResult = { ok: false, message: 'İstek gönderilirken ağ hatası oluştu.' };
@@ -776,8 +777,10 @@
                                 </div>
                                 <div x-show="testResult" x-cloak
                                      :class="testResult?.ok ? 'bg-emerald-100 text-emerald-900 border-emerald-300' : 'bg-rose-100 text-rose-900 border-rose-300'"
-                                     class="p-2.5 rounded-xl border text-[11px] font-bold"
-                                     x-text="testResult?.message"></div>
+                                     class="p-2.5 rounded-xl border text-[11px] font-bold space-y-1">
+                                    <div x-text="testResult?.message"></div>
+                                    <div x-show="testResult?.debug" class="text-[10px] font-mono opacity-80 break-all" x-text="'Netgsm Yanıtı: ' + testResult?.debug"></div>
+                                </div>
                             </div>
                         </div>
                     </div>

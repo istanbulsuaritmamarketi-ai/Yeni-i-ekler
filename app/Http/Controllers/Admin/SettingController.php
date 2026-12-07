@@ -77,17 +77,34 @@ class SettingController extends Controller
         $brandName = Setting::get('site_name', config('app.name', 'TazeBuketler.com'));
         $template = trim((string) $request->input('template', ''));
 
-        $result = $template !== ''
-            ? $whatsapp->sendTemplate($targetPhone, $template, [$brandName, 'TEST-123'])
-            : $whatsapp->sendText(
+        if ($template !== '') {
+            $trackUrl = route('order.track', ['order_number' => 'TEST-1042']);
+            $params = match ($template) {
+                trim((string) Setting::get('netgsm_wp_tpl_order', '')) => ['Test Müşteri', 'TEST-1042', 'Kadıköy', $trackUrl],
+                trim((string) Setting::get('netgsm_wp_tpl_courier', '')) => ['Test Müşteri', 'TEST-1042', 'Test Alıcı', $trackUrl],
+                trim((string) Setting::get('netgsm_wp_tpl_photo', '')) => ['Test Müşteri', 'TEST-1042', $trackUrl],
+                trim((string) Setting::get('netgsm_wp_tpl_delivered', '')) => ['Test Müşteri', 'TEST-1042', 'Test Alıcı'],
+                default => [$brandName, 'TEST-123'],
+            };
+            $result = $whatsapp->sendTemplate($targetPhone, $template, $params);
+        } else {
+            $result = $whatsapp->sendText(
                 $targetPhone,
                 "🌸 {$brandName} Netgsm WhatsApp API test mesajı başarıyla ulaştı! (" . now()->format('d.m.Y H:i') . ')'
             );
+        }
+
+        $debugJson = isset($result['body'])
+            ? (is_string($result['body']) ? $result['body'] : json_encode($result['body'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES))
+            : null;
 
         if ($result['ok']) {
+            $idNote = ! empty($result['id']) ? " (Netgsm Mesaj ID: {$result['id']})" : '';
+
             return response()->json([
                 'ok' => true,
-                'message' => 'Test mesajı Netgsm üzerinden başarıyla gönderildi!',
+                'message' => 'Test mesajı Netgsm tarafından kabul edildi' . $idNote . '!',
+                'debug' => $debugJson,
                 'details' => $result,
             ]);
         }
@@ -95,6 +112,7 @@ class SettingController extends Controller
         return response()->json([
             'ok' => false,
             'message' => 'Netgsm API yanıtı başarısız: ' . ($result['error'] ?? 'Bilinmeyen hata'),
+            'debug' => $debugJson,
             'details' => $result,
         ], 422);
     }

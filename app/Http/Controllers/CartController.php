@@ -558,7 +558,7 @@ class CartController extends Controller
         };
 
         $order = Order::create([
-            'order_number' => 'ORD-'.strtoupper(uniqid()),
+            'order_number' => 'ORD'.strtoupper(uniqid()),
             'customer_id' => $customer->id,
             'customer_name' => $request->customer_name,
             'customer_phone' => $request->customer_phone,
@@ -608,14 +608,21 @@ class CartController extends Controller
         }
 
         // PayTR ile Kredi Kartı Ödemesi
-        if ($isPayTR && config('services.paytr.merchant_id')) {
+        if ($isPayTR) {
             $payTRService = app(PayTRService::class);
-            $paytrResult = $payTRService->createPaymentUrl($order, $cart, $request->ip());
+            if ($payTRService->isEnabled()) {
+                $paytrResult = $payTRService->createPaymentUrl($order, $cart, $request->ip());
 
-            if ($paytrResult['status'] === 'success') {
-                session()->forget(['cart', 'coupon', 'flower_delivery']);
+                if ($paytrResult['status'] === 'success') {
+                    session()->forget(['cart', 'coupon', 'flower_delivery']);
 
-                return redirect()->away($paytrResult['payment_url']);
+                    return redirect()->away($paytrResult['payment_url']);
+                }
+
+                $order->items()->delete();
+                $order->delete();
+
+                return back()->withInput()->with('error', 'PayTR ödeme sayfası başlatılamadı: ' . ($paytrResult['reason'] ?? 'Lütfen bilgilerinizi kontrol edip tekrar deneyin.'));
             }
         }
 
