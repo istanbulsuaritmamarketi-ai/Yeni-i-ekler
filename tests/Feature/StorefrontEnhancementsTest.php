@@ -1404,4 +1404,46 @@ class StorefrontEnhancementsTest extends TestCase
 
         $this->assertSame('mesafeli-satis-sozlesmesi', $page->fresh()->slug);
     }
+
+    public function test_part3_ciceksepeti_catalog_products_are_seeded_with_valid_studio_images_and_prices(): void
+    {
+        $seeder = app(\Database\Seeders\Part3CiceksepetiCatalogSeeder::class);
+        $seeder->run();
+
+        // Tekrar çalıştırıldığında çift kayıt üretmemeli (idempotent)
+        $beforeCount = Product::count();
+        $seeder->run();
+        $this->assertSame($beforeCount, Product::count());
+
+        $samples = [
+            'mor-ambalajli-pembe-husnuyusuf-ve-beyaz-papatyalar' => ['price' => 599.0, 'img' => 'studio-products/s146.webp'],
+            'cenaze-ve-merasime-celenk' => ['price' => 3189.0, 'img' => 'studio-products/s159.webp'],
+            'seramik-vazoda-4-dalli-beyaz-ve-mor-orkide' => ['price' => 2159.0, 'img' => 'studio-products/s192.webp'],
+            'vazoda-25-kirmizi-gul' => ['price' => 1899.0, 'img' => 'studio-products/s223.webp'],
+            'renkli-husnuyusuf-sepeti' => ['price' => 709.0, 'img' => 'studio-products/s226.webp'],
+        ];
+
+        foreach ($samples as $slug => $expected) {
+            $product = Product::where('slug', $slug)->first();
+            $this->assertNotNull($product, "Part3 product missing: {$slug}");
+            $this->assertTrue($product->is_active);
+            $this->assertEquals($expected['price'], (float) $product->price);
+            $this->assertSame($expected['img'], $product->image_path);
+            $this->assertFileExists(public_path('images/' . $expected['img']));
+
+            $this->get(route('product.show', $product->slug))
+                ->assertStatus(200)
+                ->assertSee($product->name);
+        }
+
+        // Tüm 81 Part3 ürün görseli (s146.webp..s226.webp) aktif ve diskte mevcut olmalı
+        for ($n = 146; $n <= 226; $n++) {
+            $imgPath = 'studio-products/s' . $n . '.webp';
+            $p = Product::where('image_path', $imgPath)->first();
+            $this->assertNotNull($p, "Missing Part3 product for {$imgPath}");
+            $this->assertTrue($p->is_active);
+            $this->assertGreaterThan(0, (float) $p->price);
+            $this->assertFileExists(public_path('images/' . $imgPath));
+        }
+    }
 }
