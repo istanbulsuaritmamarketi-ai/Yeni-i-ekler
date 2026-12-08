@@ -142,7 +142,8 @@ class FrontendController extends Controller
 
     public function page($slug)
     {
-        $page = Page::where('slug', $slug)->where('is_active', true)->firstOrFail();
+        $page = Page::resolvePublicPage((string) $slug);
+        abort_if(! $page, 404);
 
         return view('page', compact('page'));
     }

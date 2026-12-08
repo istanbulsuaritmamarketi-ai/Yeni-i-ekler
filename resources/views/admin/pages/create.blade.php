@@ -14,8 +14,18 @@
                         <input type="text" name="title" value="{{ old('title') }}"
                             class="w-full border-gray-300 rounded shadow-sm focus:border-blue-500 focus:ring-blue-500" required
                             placeholder="Örn: Gizlilik Politikası">
-                        <p class="text-xs text-gray-500 mt-1">URL otomatik oluşturulur. Örn: "Gizlilik Politikası" → /sayfa/gizlilik-politikasi</p>
                         @error('title')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">URL Adresi (Slug — Opsiyonel)</label>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-mono text-gray-500">/sayfa/</span>
+                            <input type="text" name="slug" value="{{ old('slug') }}"
+                                class="flex-1 border-gray-300 rounded shadow-sm focus:border-blue-500 focus:ring-blue-500 font-mono text-sm"
+                                placeholder="Bos birakirsaniz basliktan olusur">
+                        </div>
+                        @error('slug')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
                     </div>
 
                     <div class="mb-4">

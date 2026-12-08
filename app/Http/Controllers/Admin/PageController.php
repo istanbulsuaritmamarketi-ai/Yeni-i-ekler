@@ -25,14 +25,22 @@ class PageController extends Controller
     {
         $request->validate([
             'title' => 'required|string|max:255',
+            'slug' => 'nullable|string|max:255|unique:pages,slug',
             'content' => 'required|string',
         ]);
 
+        $baseSlug = Str::slug((string) ($request->input('slug') ?: $request->input('title')));
+        $slug = $baseSlug;
+        $counter = 2;
+        while (Page::where('slug', $slug)->exists()) {
+            $slug = $baseSlug . '-' . $counter++;
+        }
+
         Page::create([
             'title' => $request->title,
-            'slug' => Str::slug($request->title),
+            'slug' => $slug,
             'content' => $request->content,
-            'is_active' => $request->has('is_active'),
+            'is_active' => $request->boolean('is_active', true),
         ]);
 
         return redirect()->route('admin.pages.index')->with('success', 'Sayfa eklendi.');
@@ -47,14 +55,18 @@ class PageController extends Controller
     {
         $request->validate([
             'title' => 'required|string|max:255',
+            'slug' => 'nullable|string|max:255|unique:pages,slug,'.$page->id,
             'content' => 'required|string',
         ]);
 
+        $newSlug = trim((string) $request->input('slug', ''));
+        $resolvedSlug = $newSlug !== '' ? Str::slug($newSlug) : $page->slug;
+
         $page->update([
             'title' => $request->title,
-            'slug' => Str::slug($request->title),
+            'slug' => $resolvedSlug,
             'content' => $request->content,
-            'is_active' => $request->has('is_active'),
+            'is_active' => $request->boolean('is_active'),
         ]);
 
         return redirect()->route('admin.pages.index')->with('success', 'Sayfa güncellendi.');

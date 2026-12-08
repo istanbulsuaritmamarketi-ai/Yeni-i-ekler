@@ -1359,4 +1359,49 @@ class StorefrontEnhancementsTest extends TestCase
 
         $this->assertStringNotContainsString('&lt;h2&gt;', $legalHtml);
     }
+
+    public function test_all_customer_guide_and_legal_links_resolve_and_admin_preserves_slug(): void
+    {
+        // Veritabanı boşken bile Müşteri Rehberi & yasal sayfa slugları 404 vermemeli
+        Page::query()->delete();
+
+        $this->get(route('order.track'))->assertStatus(200);
+        $this->get(route('contact'))->assertStatus(200);
+
+        foreach ([
+            'mesafeli-satis-sozlesmesi',
+            'teslimat-ve-iade-sartlari',
+            'kvkk-aydinlatma-metni',
+            'gizlilik-ve-cerez-politikasi',
+            'gizlilik-politikasi',
+            'teslimat-ve-iade-kosullari',
+        ] as $slug) {
+            $this->get(route('page.show', $slug))
+                ->assertStatus(200)
+                ->assertSee('Yunus Uzar')
+                ->assertSee('tazebuketler@gmail.com');
+        }
+
+        $this->get(route('page.show', 'var-olmayan-sayfa-xyz'))->assertStatus(404);
+
+        // Admin panelden sayfa başlığı güncellendiğinde slug kırılmamalı
+        $admin = User::factory()->create(['is_admin' => true]);
+        $page = Page::create([
+            'title' => 'Mesafeli Satış Sözleşmesi',
+            'slug' => 'mesafeli-satis-sozlesmesi',
+            'content' => '<p>Test sözleşme içeriği</p>',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($admin)
+            ->put(route('admin.pages.update', $page), [
+                'title' => 'Mesafeli Satış ve Hizmet Sözleşmesi Güncel',
+                'slug' => 'mesafeli-satis-sozlesmesi',
+                'content' => '<p>Güncel sözleşme içeriği</p>',
+                'is_active' => '1',
+            ])
+            ->assertRedirect(route('admin.pages.index'));
+
+        $this->assertSame('mesafeli-satis-sozlesmesi', $page->fresh()->slug);
+    }
 }

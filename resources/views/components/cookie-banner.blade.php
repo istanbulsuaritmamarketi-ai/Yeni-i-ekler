@@ -69,7 +69,7 @@
                 <i class="fas fa-shield-alt text-cyan-400 text-base flex-shrink-0"></i>
                 <p class="text-[11px] text-gray-300 leading-snug">
                     Sitemizde yasal çerezler kullanılmaktadır. 
-                    <a href="{{ route('page.show', 'gizlilik-politikasi') }}" class="text-cyan-400 underline hover:text-cyan-300 font-bold">Çerez Politikası</a>
+                    <a href="{{ route('page.show', 'gizlilik-ve-cerez-politikasi') }}" class="text-cyan-400 underline hover:text-cyan-300 font-bold">Çerez Politikası</a>
                 </p>
             </div>
 
