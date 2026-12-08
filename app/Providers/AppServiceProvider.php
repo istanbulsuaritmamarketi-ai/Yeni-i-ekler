@@ -36,12 +36,32 @@ class AppServiceProvider extends ServiceProvider
                 if (Schema::hasTable('settings')) {
                     $settings = Setting::all()->pluck('value', 'key')->toArray();
 
-                    // Eğer telefon veya whatsapp boş veya 555 dummy ise gerçek numarayı ata
-                    if (empty($settings['phone']) || str_contains($settings['phone'], '555 55 55') || str_contains($settings['phone'], '0850')) {
-                        $settings['phone'] = '0501 379 82 36';
+                    // Eğer iletişim bilgileri boş veya eski/deneme değerleriyse resmi mağaza bilgilerini ata
+                    $rawPhone = trim((string) ($settings['phone'] ?? ''));
+                    if ($rawPhone === '' || str_contains($rawPhone, '555 55 55') || $rawPhone === '0501 379 82 36' || $rawPhone === '0850 300 34 34') {
+                        $settings['phone'] = '+90 850 302 06 51';
                     }
-                    if (empty($settings['whatsapp']) || str_contains($settings['whatsapp'], '5555555')) {
-                        $settings['whatsapp'] = '905013798236';
+
+                    $rawWhatsapp = preg_replace('/\D+/', '', (string) ($settings['whatsapp'] ?? ''));
+                    if ($rawWhatsapp === '' || str_contains($rawWhatsapp, '5555555') || $rawWhatsapp === '905013798236') {
+                        $settings['whatsapp'] = '908503020651';
+                    } else {
+                        $settings['whatsapp'] = $rawWhatsapp;
+                    }
+
+                    $rawEmail = trim((string) ($settings['email'] ?? ''));
+                    if ($rawEmail === '' || str_contains($rawEmail, 'yigitdijital') || str_contains($rawEmail, 'destek@tazecicekler') || str_contains($rawEmail, 'destek@tazebuketler')) {
+                        $settings['email'] = 'tazebuketler@gmail.com';
+                    }
+
+                    $rawAddress = trim((string) ($settings['address'] ?? ''));
+                    if ($rawAddress === '' || str_contains($rawAddress, 'Bağdat Caddesi') || str_contains($rawAddress, 'Acıbadem Mah') || str_contains($rawAddress, 'Atatürk Cad')) {
+                        $settings['address'] = 'Sultaniye Mah. Doğan Araslı Blv. No: 152 A, Esenyurt / İstanbul';
+                    }
+
+                    $rawCompany = trim((string) ($settings['company_name'] ?? ''));
+                    if ($rawCompany === '' || $rawCompany === 'TazeBuketler.com' || str_contains($rawCompany, 'Taze Çiçekler') || str_contains($rawCompany, 'Su Arıtma')) {
+                        $settings['company_name'] = 'Yunus Uzar — TazeBuketler.com';
                     }
 
                     $themeKey = $settings['theme_preset'] ?? env('THEME', 'indigo');

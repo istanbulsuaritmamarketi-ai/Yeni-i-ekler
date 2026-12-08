@@ -272,7 +272,7 @@
                         <p class="text-[11px] text-slate-600 leading-relaxed">
                             Sipariş durumunuz, teslimat fotoğrafı onayı veya indirim kuponu kullanımıyla ilgili sorularınız için müşteri hizmetlerimize WhatsApp üzerinden ulaşabilirsiniz.
                         </p>
-                        <a href="https://wa.me/{{ preg_replace('/\D+/', '', $siteSettings['whatsapp'] ?? '905013798236') }}?text={{ urlencode('Merhaba, TazeBuketler.com hesabım ve siparişimle ilgili destek almak istiyorum.') }}" 
+                        <a href="https://wa.me/{{ preg_replace('/\D+/', '', $siteSettings['whatsapp'] ?? '908503020651') }}?text={{ urlencode('Merhaba, TazeBuketler.com hesabım ve siparişimle ilgili destek almak istiyorum.') }}" 
                            target="_blank" 
                            class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black px-4 py-2 rounded-xl shadow-xs transition-colors">
                             <i class="fab fa-whatsapp"></i> WhatsApp Destek Hattı

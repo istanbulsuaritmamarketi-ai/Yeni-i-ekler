@@ -157,7 +157,7 @@
                     <a href="{{ route('products.index') }}" class="flex-1 inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs sm:text-sm py-3.5 px-4 rounded-xl shadow-md transition-all">
                         <i class="fas fa-shopping-bag"></i> Cihazları İncele &amp; Sipariş Ver
                     </a>
-                    <a href="https://wa.me/{{ $siteSettings['whatsapp'] ?? '905555555555' }}?text={{ urlencode('Merhaba, sitenizdeki Damacana Tasarruf Hesaplayıcısını inceledim. Yılda büyük kâr sağlayan uygun su arıtma cihazı için ücretsiz montaj randevusu almak istiyorum.') }}" target="_blank" class="inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm py-3.5 px-4 rounded-xl shadow-md transition-all">
+                    <a href="https://wa.me/{{ $siteSettings['whatsapp'] ?? '908503020651' }}?text={{ urlencode('Merhaba, sitenizdeki Damacana Tasarruf Hesaplayıcısını inceledim. Yılda büyük kâr sağlayan uygun su arıtma cihazı için ücretsiz montaj randevusu almak istiyorum.') }}" target="_blank" class="inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm py-3.5 px-4 rounded-xl shadow-md transition-all">
                         <i class="fab fa-whatsapp text-base"></i> WhatsApp Sipariş
                     </a>
                 </div>

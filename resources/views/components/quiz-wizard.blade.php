@@ -236,7 +236,7 @@
                     </div>
 
                     <div class="flex flex-wrap gap-2 w-full sm:w-auto">
-                        <a :href="'https://wa.me/{{ $siteSettings['whatsapp'] ?? '905555555555' }}?text=' + encodeURIComponent('Merhaba, web sitenizdeki test sonucunda bana önerilen ' + matchedProduct?.name + ' cihazı için kapıda ödemeli ücretsiz montaj randevusu almak istiyorum.')"
+                        <a :href="'https://wa.me/{{ $siteSettings['whatsapp'] ?? '908503020651' }}?text=' + encodeURIComponent('Merhaba, web sitenizdeki test sonucunda bana önerilen ' + matchedProduct?.name + ' cihazı için kapıda ödemeli ücretsiz montaj randevusu almak istiyorum.')"
                            target="_blank"
                            class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black px-4 py-3 rounded-xl shadow transition-colors">
                             <i class="fab fa-whatsapp text-sm"></i> WhatsApp ile Hemen Sipariş Ver

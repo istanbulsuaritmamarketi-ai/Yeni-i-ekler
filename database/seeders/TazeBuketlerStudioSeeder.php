@@ -34,10 +34,13 @@ class TazeBuketlerStudioSeeder extends Seeder
             'site_name' => 'Taze Buketler',
             'site_title' => 'TazeBuketler.com — Aynı Gün Taze Çiçek & Hediye Siparişi',
             'site_slogan' => 'Aynı Gün Hızlı Teslimat & Fotoğraflı Buket Güvencesi',
-            'company_name' => 'TazeBuketler.com',
-            'phone' => '0501 379 82 36',
-            'whatsapp_number' => '0501 379 82 36',
-            'contact_email' => 'destek@tazebuketler.com',
+            'company_name' => 'Yunus Uzar — TazeBuketler.com',
+            'address' => 'Sultaniye Mah. Doğan Araslı Blv. No: 152 A, Esenyurt / İstanbul',
+            'phone' => '+90 850 302 06 51',
+            'whatsapp' => '908503020651',
+            'whatsapp_number' => '+90 850 302 06 51',
+            'email' => 'tazebuketler@gmail.com',
+            'contact_email' => 'tazebuketler@gmail.com',
             'theme_preset' => 'rose',
         ];
         foreach ($settings as $key => $val) {

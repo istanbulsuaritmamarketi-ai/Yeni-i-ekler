@@ -19,9 +19,11 @@
             : 'TazeBuketler.com ile aynı gün taze çiçek ve hediye siparişi verin. Gül buketi, orkide ve papatya çeşitleri fotoğraflı onay garantisiyle hızlı teslim edilir.';
         $canonicalUrl = $canonical ?? url()->current();
         $ogImage = $image ?? asset('images/logo.png');
-        $businessPhone = $siteSettings['phone'] ?? '0850 300 34 34';
-        $businessWhatsapp = $siteSettings['whatsapp'] ?? '905013798236';
-        $businessAddress = trim((string) ($siteSettings['address'] ?? '')) ?: 'Merkez Mah. Atatürk Cad. No: 18, İstanbul Merkez Atölye, Türkiye';
+        $businessPhone = $siteSettings['phone'] ?? '+90 850 302 06 51';
+        $businessWhatsapp = preg_replace('/\D+/', '', (string) ($siteSettings['whatsapp'] ?? '908503020651')) ?: '908503020651';
+        $businessEmail = $siteSettings['email'] ?? 'tazebuketler@gmail.com';
+        $businessCompany = trim((string) ($siteSettings['company_name'] ?? '')) ?: 'Yunus Uzar — TazeBuketler.com';
+        $businessAddress = trim((string) ($siteSettings['address'] ?? '')) ?: 'Sultaniye Mah. Doğan Araslı Blv. No: 152 A, Esenyurt / İstanbul';
         $instagramUrl = $siteSettings['instagram_url'] ?? 'https://instagram.com/tazebuketler';
     @endphp
 
@@ -79,6 +81,7 @@
                     '@type' => ['Florist', 'LocalBusiness', 'Organization'],
                     '@id' => url('/') . '/#organization',
                     'name' => 'TazeBuketler.com',
+                    'legalName' => $businessCompany,
                     'url' => url('/'),
                     'logo' => [
                         '@type' => 'ImageObject',
@@ -86,11 +89,12 @@
                     ],
                     'image' => asset('images/banners/hero-main.webp'),
                     'description' => $pageDescription,
-                    'telephone' => '+905013798236',
+                    'telephone' => '+' . ltrim($businessWhatsapp, '+'),
+                    'email' => $businessEmail,
                     'address' => [
                         '@type' => 'PostalAddress',
                         'streetAddress' => $businessAddress,
-                        'addressLocality' => 'İstanbul',
+                        'addressLocality' => 'Esenyurt',
                         'addressRegion' => 'İstanbul',
                         'addressCountry' => 'TR',
                     ],
@@ -735,10 +739,11 @@
                     <h2 class="text-xs font-black uppercase tracking-widest text-rose-400 mb-4">Müşteri Rehberi</h2>
                     <ul class="space-y-2.5 text-xs text-slate-300 font-medium">
                         <li><a href="{{ route('order.track') }}" class="hover:text-white transition flex items-center gap-2"><i class="fas fa-chevron-right text-[10px] text-rose-500"></i> Canlı Sipariş Takibi</a></li>
-                        <li><a href="{{ route('cart.index') }}" class="hover:text-white transition flex items-center gap-2"><i class="fas fa-chevron-right text-[10px] text-rose-500"></i> Alışveriş Sepetim</a></li>
-                        <li><a href="{{ route('blog.index') }}" class="hover:text-white transition flex items-center gap-2"><i class="fas fa-chevron-right text-[10px] text-rose-500"></i> Çiçek Bakım Kılavuzu</a></li>
+                        <li><a href="{{ route('contact') }}" class="hover:text-white transition flex items-center gap-2"><i class="fas fa-chevron-right text-[10px] text-rose-500"></i> İletişim &amp; Bize Ulaşın</a></li>
                         <li><a href="{{ route('page.show', 'mesafeli-satis-sozlesmesi') }}" class="hover:text-white transition flex items-center gap-2"><i class="fas fa-chevron-right text-[10px] text-rose-500"></i> Mesafeli Satış Sözleşmesi</a></li>
+                        <li><a href="{{ route('page.show', 'teslimat-ve-iade-sartlari') }}" class="hover:text-white transition flex items-center gap-2"><i class="fas fa-chevron-right text-[10px] text-rose-500"></i> Teslimat, İptal &amp; İade Koşulları</a></li>
                         <li><a href="{{ route('page.show', 'kvkk-aydinlatma-metni') }}" class="hover:text-white transition flex items-center gap-2"><i class="fas fa-chevron-right text-[10px] text-rose-500"></i> 6698 KVKK Bilgilendirmesi</a></li>
+                        <li><a href="{{ route('page.show', 'gizlilik-ve-cerez-politikasi') }}" class="hover:text-white transition flex items-center gap-2"><i class="fas fa-chevron-right text-[10px] text-rose-500"></i> Gizlilik &amp; Çerez Politikası</a></li>
                     </ul>
                 </div>
 
@@ -749,15 +754,22 @@
                         <li class="flex items-center gap-3">
                             <span class="w-8 h-8 rounded-xl bg-slate-800 flex items-center justify-center text-rose-400"><i class="fas fa-phone"></i></span>
                             <div>
-                                <span class="text-[10px] text-slate-400 block font-bold">Hızlı Sipariş Hattı</span>
-                                <a href="tel:{{ preg_replace('/\D+/', '', $businessPhone) }}" class="font-extrabold text-white text-sm hover:text-rose-300 transition">{{ $businessPhone }}</a>
+                                <span class="text-[10px] text-slate-400 block font-bold">Müşteri &amp; Sipariş Hattı</span>
+                                <a href="tel:+{{ preg_replace('/\D+/', '', $businessPhone) }}" class="font-extrabold text-white text-sm hover:text-rose-300 transition">{{ $businessPhone }}</a>
                             </div>
                         </li>
                         <li class="flex items-center gap-3">
                             <span class="w-8 h-8 rounded-xl bg-slate-800 flex items-center justify-center text-emerald-400"><i class="fab fa-whatsapp"></i></span>
                             <div>
                                 <span class="text-[10px] text-slate-400 block font-bold">WhatsApp Sipariş</span>
-                                <a href="https://wa.me/{{ $businessWhatsapp }}" target="_blank" rel="noopener" class="font-extrabold text-white text-sm hover:text-emerald-300 transition">0501 379 82 36</a>
+                                <a href="https://wa.me/{{ $businessWhatsapp }}" target="_blank" rel="noopener" class="font-extrabold text-white text-sm hover:text-emerald-300 transition">{{ $businessPhone }}</a>
+                            </div>
+                        </li>
+                        <li class="flex items-center gap-3">
+                            <span class="w-8 h-8 rounded-xl bg-slate-800 flex items-center justify-center text-rose-400"><i class="fas fa-envelope"></i></span>
+                            <div>
+                                <span class="text-[10px] text-slate-400 block font-bold">E-Posta Destek</span>
+                                <a href="mailto:{{ $businessEmail }}" class="font-bold text-white text-xs hover:text-rose-300 transition">{{ $businessEmail }}</a>
                             </div>
                         </li>
                         <li class="flex items-center gap-3">
@@ -770,7 +782,8 @@
                         <li class="flex items-start gap-3">
                             <span class="w-8 h-8 rounded-xl bg-slate-800 flex items-center justify-center text-rose-400 shrink-0"><i class="fas fa-map-marker-alt"></i></span>
                             <div>
-                                <span class="text-[10px] text-slate-400 block font-bold">Merkez Atölye & Adres</span>
+                                <span class="text-[10px] text-slate-400 block font-bold">Merkez Atölye &amp; Adres</span>
+                                <span class="text-[11px] font-bold text-white block">{{ $businessCompany }}</span>
                                 <span class="text-[11px] leading-relaxed text-slate-300">{{ $businessAddress }}</span>
                             </div>
                         </li>
@@ -780,7 +793,7 @@
 
             <!-- Alt Güvenlik & Telif Bandı -->
             <div class="border-t border-slate-800 pt-6 pb-6 lg:pb-0 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
-                <span>&copy; {{ date('Y') }} TazeBuketler.com Tüm hakları saklıdır.</span>
+                <span>&copy; {{ date('Y') }} {{ $businessCompany }} — Tüm hakları saklıdır.</span>
                 <div class="flex items-center gap-3 text-lg text-slate-400">
                     <i class="fab fa-cc-visa" title="Visa"></i>
                     <i class="fab fa-cc-mastercard" title="Mastercard"></i>
@@ -805,7 +818,7 @@
             <i class="fas fa-truck text-base"></i>
             <span class="text-[10px] font-bold">Takip</span>
         </a>
-        <a href="https://wa.me/{{ $siteSettings['whatsapp'] ?? '905013798236' }}" target="_blank" rel="noopener" class="flex flex-col items-center gap-0.5 p-1 text-emerald-700">
+        <a href="https://wa.me/{{ $businessWhatsapp }}" target="_blank" rel="noopener" class="flex flex-col items-center gap-0.5 p-1 text-emerald-700">
             <i class="fab fa-whatsapp text-base"></i>
             <span class="text-[10px] font-bold">Destek</span>
         </a>
@@ -950,7 +963,7 @@
                         <a href="{{ route('cart.index') }}" class="p-2.5 rounded-sm bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 flex items-center gap-2">
                             <i class="fas fa-shopping-bag text-rose-600"></i> Sepetim
                         </a>
-                        <a href="https://wa.me/{{ $siteSettings['whatsapp'] ?? '905013798236' }}" target="_blank" class="p-2.5 rounded-sm bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 flex items-center gap-2">
+                        <a href="https://wa.me/{{ $businessWhatsapp }}" target="_blank" class="p-2.5 rounded-sm bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 flex items-center gap-2">
                             <i class="fab fa-whatsapp text-emerald-600"></i> WhatsApp
                         </a>
                     </div>

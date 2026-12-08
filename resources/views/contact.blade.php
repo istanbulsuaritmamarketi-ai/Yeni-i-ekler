@@ -26,8 +26,9 @@
                                     <i class="fas fa-map-marker-alt"></i>
                                 </div>
                                 <div>
-                                    <strong class="block text-slate-800 font-extrabold text-xs">Atölye &amp; Sevkiyat Merkezi:</strong>
-                                    <span class="text-slate-600 text-xs">{{ $siteSettings['address'] ?? 'Acıbadem Mah. Çiçek Sok. No:14 Kadıköy, İstanbul' }}</span>
+                                    <strong class="block text-slate-800 font-extrabold text-xs">Yetkili &amp; Merkez Adres:</strong>
+                                    <span class="block text-slate-900 font-black text-xs mt-0.5">{{ $siteSettings['company_name'] ?? 'Yunus Uzar — TazeBuketler.com' }}</span>
+                                    <span class="text-slate-600 text-xs">{{ $siteSettings['address'] ?? 'Sultaniye Mah. Doğan Araslı Blv. No: 152 A, Esenyurt / İstanbul' }}</span>
                                 </div>
                             </li>
                             <li class="flex items-start gap-3.5">
@@ -36,7 +37,8 @@
                                 </div>
                                 <div>
                                     <strong class="block text-slate-800 font-extrabold text-xs">Müşteri Destek Hattı:</strong>
-                                    <a href="tel:{{ $siteSettings['phone'] ?? '0850 300 34 34' }}" class="text-rose-600 hover:text-rose-700 font-bold text-xs">{{ $siteSettings['phone'] ?? '0850 300 34 34' }}</a>
+                                    @php $contactPhone = $siteSettings['phone'] ?? '+90 850 302 06 51'; @endphp
+                                    <a href="tel:+{{ preg_replace('/\D+/', '', $contactPhone) }}" class="text-rose-600 hover:text-rose-700 font-bold text-xs">{{ $contactPhone }}</a>
                                     <div class="text-[10px] text-slate-400 mt-0.5">Haftanın 7 günü 08:30 - 22:00</div>
                                 </div>
                             </li>
@@ -46,7 +48,7 @@
                                 </div>
                                 <div>
                                     <strong class="block text-slate-800 font-extrabold text-xs">WhatsApp Çiçek Danışmanı:</strong>
-                                    <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $siteSettings['whatsapp'] ?? '905013798236') }}" target="_blank" class="text-emerald-600 hover:text-emerald-700 font-bold text-xs">{{ $siteSettings['whatsapp'] ?? '0501 379 82 36' }}</a>
+                                    <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $siteSettings['whatsapp'] ?? '908503020651') }}" target="_blank" class="text-emerald-600 hover:text-emerald-700 font-bold text-xs">{{ $contactPhone }}</a>
                                     <div class="text-[10px] text-slate-400 mt-0.5">Anında fotoğraf ve sipariş desteği</div>
                                 </div>
                             </li>
@@ -56,7 +58,7 @@
                                 </div>
                                 <div>
                                     <strong class="block text-slate-800 font-extrabold text-xs">E-Posta:</strong>
-                                    <a href="mailto:{{ $siteSettings['email'] ?? 'destek@tazebuketler.com' }}" class="text-rose-600 hover:text-rose-700 font-bold text-xs">{{ $siteSettings['email'] ?? 'destek@tazebuketler.com' }}</a>
+                                    <a href="mailto:{{ $siteSettings['email'] ?? 'tazebuketler@gmail.com' }}" class="text-rose-600 hover:text-rose-700 font-bold text-xs">{{ $siteSettings['email'] ?? 'tazebuketler@gmail.com' }}</a>
                                 </div>
                             </li>
                         </ul>

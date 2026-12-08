@@ -12,6 +12,7 @@ use App\Models\Customer;
 use App\Models\FeatureFlag;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\Page;
 use App\Models\Product;
 use App\Models\Region;
 use App\Models\Review;
@@ -969,7 +970,7 @@ class StorefrontEnhancementsTest extends TestCase
         $html = $home->getContent();
 
         $this->assertStringContainsString('"@type":["Florist","LocalBusiness","Organization"]', $html);
-        $this->assertStringContainsString('Merkez Atölye & Adres', $html);
+        $this->assertStringContainsString('Merkez Atölye &amp; Adres', $html);
         $this->assertStringContainsString('<meta name="facebook-domain-verification" content="gyds0mmaz6hne9rtapr6jvqhv0xd9v" />', $html);
         $this->assertStringNotContainsString('style="border-radius: 9999px;"', $html);
 
@@ -1304,5 +1305,58 @@ class StorefrontEnhancementsTest extends TestCase
         ])->assertStatus(200)->assertSee('OK');
 
         $this->assertSame('Ödeme Alındı (Onaylandı)', $order->fresh()->status);
+    }
+
+    public function test_real_contact_details_and_legal_pages_render_without_dummy_fallbacks(): void
+    {
+        Setting::set('company_name', 'Yunus Uzar — TazeBuketler.com');
+        Setting::set('address', 'Sultaniye Mah. Doğan Araslı Blv. No: 152 A, Esenyurt / İstanbul');
+        Setting::set('phone', '+90 850 302 06 51');
+        Setting::set('whatsapp', '908503020651');
+        Setting::set('email', 'tazebuketler@gmail.com');
+
+        $homeHtml = $this->get(route('home'))
+            ->assertStatus(200)
+            ->assertSee('Yunus Uzar')
+            ->assertSee('Sultaniye Mah. Doğan Araslı Blv. No: 152 A, Esenyurt / İstanbul')
+            ->assertSee('+90 850 302 06 51')
+            ->assertSee('tazebuketler@gmail.com')
+            ->assertSee('wa.me/908503020651', false)
+            ->assertDontSee('0501 379 82 36')
+            ->assertDontSee('905555555555')
+            ->assertDontSee('info@yigitdijital.com')
+            ->assertDontSee('Bağdat Caddesi')
+            ->getContent();
+
+        $this->assertStringContainsString('tel:+908503020651', $homeHtml);
+
+        $this->get(route('contact'))
+            ->assertStatus(200)
+            ->assertSee('Yunus Uzar')
+            ->assertSee('Sultaniye Mah. Doğan Araslı Blv. No: 152 A, Esenyurt / İstanbul')
+            ->assertSee('+90 850 302 06 51')
+            ->assertSee('tazebuketler@gmail.com')
+            ->assertDontSee('destek@tazebuketler.com')
+            ->assertDontSee('0850 300 34 34');
+
+        // Yasal sayfalar HTML etiketlerini çiğ basmamalı ve satıcı iletişim bilgilerini içermeli
+        Page::updateOrCreate(
+            ['slug' => 'mesafeli-satis-sozlesmesi'],
+            [
+                'title' => 'Mesafeli Satış ve Hizmet Sözleşmesi',
+                'content' => '<h2>Madde 1 - Taraflar</h2><p>İşbu sözleşme Yunus Uzar (TazeBuketler.com) ile Alıcı arasında düzenlenmiştir.</p>',
+                'is_active' => true,
+            ]
+        );
+
+        $legalHtml = $this->get(route('page.show', 'mesafeli-satis-sozlesmesi'))
+            ->assertStatus(200)
+            ->assertSee('Yunus Uzar')
+            ->assertSee('Sultaniye Mah. Doğan Araslı Blv. No: 152 A, Esenyurt / İstanbul')
+            ->assertSee('+90 850 302 06 51')
+            ->assertSee('tazebuketler@gmail.com')
+            ->getContent();
+
+        $this->assertStringNotContainsString('&lt;h2&gt;', $legalHtml);
     }
 }
