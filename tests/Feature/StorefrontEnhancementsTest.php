@@ -290,7 +290,7 @@ class StorefrontEnhancementsTest extends TestCase
             'region_id' => $region->id,
             'delivery_date' => now()->format('Y-m-d'),
             'delivery_time_slot' => '12:00 - 15:00',
-            'payment_method' => 'havale',
+            'payment_method' => 'paytr',
         ]);
 
         $orderResp->assertRedirect();
@@ -1057,7 +1057,7 @@ class StorefrontEnhancementsTest extends TestCase
             'customer_phone' => '0544 222 33 44',
             'address' => 'Test Cad. No:5',
             'region_id' => $region->id,
-            'payment_method' => 'havale',
+            'payment_method' => 'paytr',
         ])->assertRedirect();
 
         $order = Order::latest('id')->firstOrFail();
@@ -1445,5 +1445,119 @@ class StorefrontEnhancementsTest extends TestCase
             $this->assertGreaterThan(0, (float) $p->price);
             $this->assertFileExists(public_path('images/' . $imgPath));
         }
+    }
+
+    public function test_checkout_and_storefront_only_allow_paytr_and_hide_havale_eft(): void
+    {
+        FeatureFlag::updateOrCreate(['key' => 'online_sales'], ['name' => 'Online Satış', 'is_enabled' => true]);
+        $product = Product::where('is_active', true)->where('in_stock', true)->firstOrFail();
+        $region = Region::where('is_active', true)->firstOrFail();
+
+        $this->postJson(route('cart.add', $product->id), ['region_id' => $region->id])->assertStatus(200);
+
+        // Kapı ekranı ve ürün detayı Havale/EFT metinlerini göstermemeli
+        $this->get(route('checkout.gate'))
+            ->assertStatus(200)
+            ->assertSee('PayTR')
+            ->assertDontSee('Havale/EFT')
+            ->assertDontSee('Havale / EFT');
+
+        $this->get(route('product.show', $product->slug))
+            ->assertStatus(200)
+            ->assertSee('PayTR 3D Secure')
+            ->assertDontSee('Havale / EFT')
+            ->assertDontSee('Kapıda Ödeme');
+
+        $this->get(route('page.show', 'mesafeli-satis-sozlesmesi'))
+            ->assertStatus(200)
+            ->assertSee('PayTR')
+            ->assertDontSee('Havale/EFT');
+
+        $this->post(route('checkout.guest'))->assertRedirect(route('checkout'));
+
+        // Checkout sayfasında sadece PayTR görünmeli, Havale / EFT bulunmamalı
+        $this->get(route('checkout'))
+            ->assertStatus(200)
+            ->assertSee('Kredi / Banka Kartı (PayTR)')
+            ->assertSee('PayTR 256-Bit SSL Güvenli Ödeme Ekranı')
+            ->assertDontSee('Havale / EFT')
+            ->assertDontSee('Banka Havalesi');
+
+        // Havale / EFT veya kapıda ödeme POST isteği reddedilmeli ve sipariş oluşturmamalı
+        $beforeCount = Order::count();
+        foreach (['havale', 'cash', 'cod'] as $disabledMethod) {
+            $this->post(route('checkout.process'), [
+                'customer_name' => 'Deneme Kullanıcı',
+                'customer_phone' => '05321234567',
+                'address' => 'Test Sokak No:1',
+                'region_id' => $region->id,
+                'payment_method' => $disabledMethod,
+            ])->assertSessionHasErrors('payment_method');
+        }
+        $this->assertSame($beforeCount, Order::count());
+    }
+
+    public function test_admin_can_customize_popular_showcase_products_order_title_and_visibility(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true, 'role' => 'admin']);
+
+        $this->actingAs($admin)
+            ->get(route('admin.marketing.popularShowcase'))
+            ->assertStatus(200)
+            ->assertSee('Popüler Çiçek Tasarımları Vitrini')
+            ->assertSee('Katalogdan Ara & Vitrine Ekle');
+
+        // Varsayılan dengeli seçki ilk 10 kartta açılış/cenaze çelenklerini öne yığmamalı
+        $defaultResolved = \App\Services\PopularShowcaseService::resolveProducts(
+            fn () => Product::where('is_active', true)->with('category'),
+            []
+        );
+        $this->assertCount(10, $defaultResolved);
+        $this->assertTrue(
+            $defaultResolved->every(fn ($p) => ($p->category->slug ?? '') !== 'acilis-ve-merasim-celenkleri')
+        );
+
+        // Yönetici 3 özel ürünü istediği sırayla vitrine ekler ve başlığı değiştirir
+        $chosen = Product::where('is_active', true)->take(3)->get();
+        $orderedIds = [$chosen[2]->id, $chosen[0]->id, $chosen[1]->id];
+
+        $this->actingAs($admin)
+            ->post(route('admin.marketing.popularShowcase.store'), [
+                'popular_showcase_active' => '1',
+                'popular_showcase_eyebrow' => 'Atölye Seçkisi',
+                'popular_showcase_title' => 'Yunus Bey Özel Koleksiyonu',
+                'popular_showcase_count' => 3,
+                'popular_showcase_slots' => $orderedIds,
+            ])
+            ->assertRedirect(route('admin.marketing.popularShowcase'));
+
+        $homeHtml = $this->get(route('home'))
+            ->assertStatus(200)
+            ->assertSee('Atölye Seçkisi')
+            ->assertSee('Yunus Bey Özel Koleksiyonu')
+            ->getContent();
+
+        $posFirst = strpos($homeHtml, $chosen[2]->name);
+        $posSecond = strpos($homeHtml, $chosen[0]->name);
+        $posThird = strpos($homeHtml, $chosen[1]->name);
+        $this->assertNotFalse($posFirst);
+        $this->assertNotFalse($posSecond);
+        $this->assertNotFalse($posThird);
+        $this->assertTrue($posFirst < $posSecond && $posSecond < $posThird);
+
+        // Vitrin kapatıldığında ana sayfada gizlenmeli
+        $this->actingAs($admin)
+            ->post(route('admin.marketing.popularShowcase.store'), [
+                'popular_showcase_active' => '0',
+                'popular_showcase_eyebrow' => 'Atölye Seçkisi',
+                'popular_showcase_title' => 'Yunus Bey Özel Koleksiyonu',
+                'popular_showcase_count' => 3,
+                'popular_showcase_slots' => $orderedIds,
+            ])
+            ->assertRedirect(route('admin.marketing.popularShowcase'));
+
+        $this->get(route('home'))
+            ->assertStatus(200)
+            ->assertDontSee('Yunus Bey Özel Koleksiyonu');
     }
 }

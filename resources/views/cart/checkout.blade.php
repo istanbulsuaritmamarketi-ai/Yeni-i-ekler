@@ -107,7 +107,7 @@
 
             // Ödeme & Kurye
             deliveryType: @js(old('delivery_type', 'standard')),
-            paymentMethod: @js(old('payment_method', 'paytr')),
+            paymentMethod: 'paytr',
             expressActive: {{ $expressCourierActive ? 'true' : 'false' }},
             expressFee: {{ (float) $expressCourierFee }},
             subtotal: {{ (float) $subtotal }},
@@ -188,7 +188,7 @@
                                  :class="step === 'payment' ? 'text-rose-600' : 'text-slate-400'">
                                 2. Ödeme
                             </div>
-                            <div class="text-[11px] text-slate-400 hidden sm:block">Kredi Kartı veya Havale / EFT</div>
+                            <div class="text-[11px] text-slate-400 hidden sm:block">PayTR 3D Secure Kart Ödemesi</div>
                         </div>
                     </button>
                 </div>
@@ -510,42 +510,22 @@
                                 </div>
                             @endif
 
-                            <!-- ÖDEME YÖNTEMİ SEKMELERİ -->
+                            <!-- ÖDEME YÖNTEMİ -->
                             <div class="bg-white border border-slate-200 rounded-md p-5 sm:p-6 shadow-2xs space-y-5">
                                 <h2 class="text-base sm:text-lg font-black text-slate-900 pb-3 border-b border-slate-100">Ödeme Yöntemi</h2>
 
-                                <div class="grid grid-cols-2 gap-3">
-                                    <button type="button" @click="paymentMethod = 'paytr'"
-                                            class="py-3.5 px-4 border-2 rounded-sm font-black text-xs sm:text-sm transition cursor-pointer flex items-center justify-center gap-2"
-                                            :class="paymentMethod === 'paytr' ? 'border-rose-600 bg-rose-50 text-rose-700' : 'border-slate-200 text-slate-600 hover:bg-slate-50'">
-                                        <i class="fas fa-credit-card"></i>
-                                        <span>Kredi Kartı (PayTR)</span>
-                                    </button>
-                                    <button type="button" @click="paymentMethod = 'havale'"
-                                            class="py-3.5 px-4 border-2 rounded-sm font-black text-xs sm:text-sm transition cursor-pointer flex items-center justify-center gap-2"
-                                            :class="paymentMethod === 'havale' ? 'border-rose-600 bg-rose-50 text-rose-700' : 'border-slate-200 text-slate-600 hover:bg-slate-50'">
-                                        <i class="fas fa-university"></i>
-                                        <span>Havale / EFT</span>
-                                    </button>
+                                <div class="w-full py-3.5 px-4 border-2 border-rose-600 bg-rose-50 text-rose-700 rounded-sm font-black text-xs sm:text-sm flex items-center justify-center gap-2">
+                                    <i class="fas fa-credit-card"></i>
+                                    <span>Kredi / Banka Kartı (PayTR)</span>
                                 </div>
 
-                                <div x-show="paymentMethod === 'paytr'" class="p-4 bg-slate-50 border border-slate-200 rounded-sm space-y-2">
+                                <div class="p-4 bg-slate-50 border border-slate-200 rounded-sm space-y-2">
                                     <div class="flex items-center gap-2 text-xs font-black text-slate-800">
                                         <i class="fas fa-shield-alt text-emerald-600"></i>
                                         <span>PayTR 256-Bit SSL Güvenli Ödeme Ekranı</span>
                                     </div>
                                     <p class="text-xs text-slate-600 leading-relaxed">
                                         Sağ taraftaki <strong>"Ödeme Yap"</strong> butonuna tıkladığınızda tüm banka ve kredi kartlarıyla (3D Secure / Taksit seçenekleriyle) güvenli ödeme sayfasına yönlendirileceksiniz.
-                                    </p>
-                                </div>
-
-                                <div x-show="paymentMethod === 'havale'" x-cloak class="p-4 bg-emerald-50/50 border border-emerald-200 rounded-sm space-y-2">
-                                    <div class="flex items-center gap-2 text-xs font-black text-emerald-900">
-                                        <i class="fas fa-university text-emerald-700"></i>
-                                        <span>Banka Havalesi / EFT ile Ödeme</span>
-                                    </div>
-                                    <p class="text-xs text-slate-700 leading-relaxed">
-                                        Siparişinizi onayladıktan sonra ekranda görüntülenecek sipariş numaranızı Havale / EFT açıklama kısmına yazarak ödemenizi tamamlayabilirsiniz.
                                     </p>
                                 </div>
 
@@ -583,7 +563,7 @@
                             <button type="submit" x-show="step === 'payment'" x-cloak
                                     class="w-full py-3.5 px-5 bg-emerald-700 hover:bg-emerald-800 text-white font-black text-sm rounded-xl transition cursor-pointer flex items-center justify-center gap-2 shadow-sm">
                                 <i class="fas fa-lock text-xs"></i>
-                                <span x-text="paymentMethod === 'paytr' ? 'Ödeme Yap' : 'Siparişi Tamamla'"></span>
+                                <span>Ödeme Yap</span>
                             </button>
 
                             <div class="flex items-center justify-between pt-1">

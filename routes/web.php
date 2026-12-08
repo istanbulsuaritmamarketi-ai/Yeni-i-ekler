@@ -304,6 +304,8 @@ Route::middleware('auth')->group(function () {
         Route::resource('banners', BannerController::class)->except('show');
 
         // Pazarlama & Satış Araçları (Özel Ayrı Sayfalar)
+        Route::get('marketing/popular-showcase', [MarketingController::class, 'popularShowcase'])->name('marketing.popularShowcase');
+        Route::post('marketing/popular-showcase', [MarketingController::class, 'updatePopularShowcase'])->name('marketing.popularShowcase.store');
         Route::get('marketing/flash-deal', [MarketingController::class, 'flashDeal'])->name('marketing.flashDeal');
         Route::get('marketing/quiz', [MarketingController::class, 'quiz'])->name('marketing.quiz');
         Route::get('marketing/wheel', [MarketingController::class, 'wheel'])->name('marketing.wheel');

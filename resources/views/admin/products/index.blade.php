@@ -9,6 +9,12 @@
             </div>
             
             <div class="flex flex-wrap items-center gap-2.5" x-data="{ showImportModal: false }">
+                <!-- Popüler Vitrin Düzenleyici -->
+                <a href="{{ route('admin.marketing.popularShowcase') }}" 
+                   class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs py-2.5 px-4 rounded-xl shadow-xs transition-colors flex items-center gap-2">
+                    <i class="fas fa-fire text-xs"></i> Popüler Vitrini Düzenle
+                </a>
+
                 <!-- Linkten Ürün Çek -->
                 <a href="{{ route('admin.products.create') }}" 
                    class="bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs py-2.5 px-4 rounded-xl shadow-xs transition-colors flex items-center gap-2"

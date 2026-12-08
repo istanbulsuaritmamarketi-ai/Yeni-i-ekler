@@ -38,7 +38,7 @@
                 <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-4">
                     <a href="{{ route('checkout') }}" 
                        class="w-full sm:w-auto px-8 py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-black text-xs rounded-2xl shadow-lg transition-all transform active:scale-95 flex items-center justify-center gap-2">
-                        <i class="fas fa-redo"></i> Tekrar Dene / Kapıda Ödemeye Geç
+                        <i class="fas fa-redo"></i> Ödemeyi Tekrar Dene
                     </a>
 
                     <a href="https://wa.me/{{ preg_replace('/\D+/', '', $siteSettings['whatsapp'] ?? '908503020651') }}?text=Merhaba,%20{{ $order->order_number }}%20numaralı%20siparişimde%20kredi%20kartı%20ödemesinde%20hata%20aldım.%20Yardımcı%20olur%20musunuz?" 

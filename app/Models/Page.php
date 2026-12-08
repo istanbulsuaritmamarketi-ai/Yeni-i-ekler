@@ -59,7 +59,7 @@ class Page extends Model
                 'title' => 'Mesafeli Satış ve Hizmet Sözleşmesi',
                 'content' => '<h2>Madde 1 - Taraflar</h2><p>İşbu sözleşme, TazeBuketler.com internet sitesi üzerinden sipariş oluşturan ALICI ile SATICI (Yunus Uzar - TazeBuketler.com) arasında 6502 sayılı Tüketicinin Korunması Hakkında Kanun ve Mesafeli Sözleşmeler Yönetmeliği uyarınca elektronik ortamda akdedilmiştir.</p>'
                     . '<h2>Madde 2 - Sözleşmenin Konusu</h2><p>ALICI\'nın elektronik ortamda siparişini verdiği taze çiçek, aranjman veya hediye ürünlerinin satışı, hazırlanması, alıcıya teslimi ve tarafların hak ve yükümlülüklerini kapsar.</p>'
-                    . '<h2>Madde 3 - Ödeme ve Teslimat</h2><p>Ödeme PayTR güvenli ödeme altyapısı ile kredi/banka kartı veya Havale/EFT seçenekleriyle gerçekleştirilir. Sipariş onayının ardından seçilen tarih ve saat aralığında teslimat süreci başlatılır.</p>'
+                    . '<h2>Madde 3 - Ödeme ve Teslimat</h2><p>Ödeme PayTR güvenli ödeme altyapısı üzerinden 3D Secure korumalı kredi veya banka kartı seçenekleriyle gerçekleştirilir. Sipariş onayının ardından seçilen tarih ve saat aralığında teslimat süreci başlatılır.</p>'
                     . "\n" . $seller,
             ],
             'teslimat-ve-iade-sartlari' => [

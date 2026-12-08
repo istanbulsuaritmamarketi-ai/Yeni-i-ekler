@@ -834,8 +834,8 @@
                     </div>
 
                     <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-center gap-2.5">
-                        <i class="fas fa-university text-emerald-700"></i>
-                        <span><strong>Havale / EFT:</strong> Ödeme adımında banka hesabına komisyonsuz tek çekim havale seçeneği ile siparişinizi oluşturabilirsiniz.</span>
+                        <i class="fas fa-shield-alt text-emerald-700"></i>
+                        <span><strong>PayTR 3D Secure Güvencesi:</strong> Ödeme adımında tüm kredi ve banka kartlarıyla tek çekim veya vade farksız/uygun taksitlerle güvenle ödeyebilirsiniz.</span>
                     </div>
                 </div>
             </div>

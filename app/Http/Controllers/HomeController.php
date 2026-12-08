@@ -8,6 +8,7 @@ use App\Models\Faq;
 use App\Models\Product;
 use App\Models\Project;
 use App\Models\Setting;
+use App\Services\PopularShowcaseService;
 use Illuminate\Http\Request;
 
 class HomeController extends Controller
@@ -74,17 +75,27 @@ class HomeController extends Controller
             ->withCount('approvedReviews as approved_reviews_count')
             ->withAvg('approvedReviews as approved_reviews_avg', 'rating');
 
-        $productQuery = $baseProductQuery()->latest();
+        $settings = Setting::all()->pluck('value', 'key')->toArray();
+
+        $popularShowcaseActive = ($settings[PopularShowcaseService::SETTING_ACTIVE] ?? '1') === '1';
+        $popularShowcaseEyebrow = trim((string) ($settings[PopularShowcaseService::SETTING_EYEBROW] ?? 'Öne Çıkanlar')) ?: 'Öne Çıkanlar';
+        $popularShowcaseTitle = trim((string) ($settings[PopularShowcaseService::SETTING_TITLE] ?? 'Popüler Çiçek Tasarımları')) ?: 'Popüler Çiçek Tasarımları';
+
         if ($request->filled('search')) {
             $searchTerm = $request->search;
-            $productQuery->where(function ($q) use ($searchTerm) {
-                $q->where('name', 'like', '%'.$searchTerm.'%')
-                    ->orWhere('short_description', 'like', '%'.$searchTerm.'%');
-            });
+            $featuredProducts = $baseProductQuery()
+                ->where(function ($q) use ($searchTerm) {
+                    $q->where('name', 'like', '%'.$searchTerm.'%')
+                        ->orWhere('short_description', 'like', '%'.$searchTerm.'%');
+                })
+                ->latest()
+                ->take(PopularShowcaseService::sanitizeCount($settings[PopularShowcaseService::SETTING_COUNT] ?? 10))
+                ->get();
+        } elseif ($popularShowcaseActive) {
+            $featuredProducts = PopularShowcaseService::resolveProducts($baseProductQuery, $settings);
+        } else {
+            $featuredProducts = collect();
         }
-        $featuredProducts = $productQuery->take(10)->get();
-
-        $settings = Setting::all()->pluck('value', 'key');
 
         $banners = Banner::where('is_active', true)->orderBy('order')->get();
         $faqs = Faq::where('is_active', true)->orderBy('sort_order')->get();
@@ -132,7 +143,7 @@ class HomeController extends Controller
         $googleReviewsTotal = $settings['google_reviews_total_count'] ?? '486';
         $googleMapsUrl = $settings['google_maps_url'] ?? 'https://maps.google.com';
 
-        return view('welcome', compact('categories', 'homeCat1', 'homeCat2', 'categoryShowcases', 'featuredProducts', 'banners', 'faqs', 'featuredProjects', 'siteMatrix', 'siteMode', 'upsellGifts', 'districts', 'sameDayFlowers', 'googleReviews', 'googleRating', 'googleReviewsTotal', 'googleMapsUrl'));
+        return view('welcome', compact('categories', 'homeCat1', 'homeCat2', 'categoryShowcases', 'featuredProducts', 'popularShowcaseActive', 'popularShowcaseEyebrow', 'popularShowcaseTitle', 'banners', 'faqs', 'featuredProjects', 'siteMatrix', 'siteMode', 'upsellGifts', 'districts', 'sameDayFlowers', 'googleReviews', 'googleRating', 'googleReviewsTotal', 'googleMapsUrl'));
     }
 
     private function defaultFloralFaqs(): array

@@ -89,6 +89,10 @@
             Pazarlama &amp; Sosyal Kanıt
         </div>
 
+        <x-sidebar-link :href="route('admin.marketing.popularShowcase')" :active="request()->routeIs('admin.marketing.popularShowcase*')" icon="fas fa-fire">
+            Popüler Tasarımlar Vitrini
+        </x-sidebar-link>
+
         <x-sidebar-link :href="route('admin.marketing.flashDeal')" :active="request()->routeIs('admin.marketing.flashDeal')" icon="fas fa-bolt">
             Taze İndirim Kutusu
         </x-sidebar-link>

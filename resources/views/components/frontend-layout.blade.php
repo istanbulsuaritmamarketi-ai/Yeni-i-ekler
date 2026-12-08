@@ -694,7 +694,7 @@
                     </div>
                     <div>
                         <div class="font-black text-sm text-white">256-Bit SSL Güvenli Ödeme</div>
-                        <p class="text-[11px] text-slate-400 mt-0.5">PayTR 3D Secure ve Kapıda Ödeme</p>
+                        <p class="text-[11px] text-slate-400 mt-0.5">PayTR 3D Secure &amp; Taksitli Kart Ödemesi</p>
                     </div>
                 </div>
             </div>

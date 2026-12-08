@@ -53,26 +53,28 @@
         </div>
     </section>
 
-    <!-- 3. ÖNE ÇIKAN ÇİÇEK TASARIMLARI (2-5 Sütun Grid) -->
-    <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 py-6 sm:py-8 w-full overflow-hidden">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
-            <div>
-                <div class="inline-flex items-center gap-1.5 text-[11px] font-black text-rose-600 uppercase tracking-wider mb-0.5">
-                    <i class="fas fa-fire"></i> Öne Çıkanlar
+    @if(($popularShowcaseActive ?? true) && $featuredProducts->isNotEmpty())
+        <!-- 3. ÖNE ÇIKAN ÇİÇEK TASARIMLARI (2-5 Sütun Grid) -->
+        <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 py-6 sm:py-8 w-full overflow-hidden">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+                <div>
+                    <div class="inline-flex items-center gap-1.5 text-[11px] font-black text-rose-600 uppercase tracking-wider mb-0.5">
+                        <i class="fas fa-fire"></i> {{ $popularShowcaseEyebrow ?? 'Öne Çıkanlar' }}
+                    </div>
+                    <h2 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">{{ $popularShowcaseTitle ?? 'Popüler Çiçek Tasarımları' }}</h2>
                 </div>
-                <h2 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">Popüler Çiçek Tasarımları</h2>
+                <a href="{{ route('products.index') }}" class="text-xs font-black text-rose-600 hover:underline flex items-center gap-1 self-start sm:self-auto">
+                    Tümünü Gör <i class="fas fa-arrow-right text-[10px]"></i>
+                </a>
             </div>
-            <a href="{{ route('products.index') }}" class="text-xs font-black text-rose-600 hover:underline flex items-center gap-1 self-start sm:self-auto">
-                Tümünü Gör <i class="fas fa-arrow-right text-[10px]"></i>
-            </a>
-        </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-5">
-            @foreach($featuredProducts->take(10) as $prod)
-                <x-product-card :product="$prod" />
-            @endforeach
-        </div>
-    </section>
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-5">
+                @foreach($featuredProducts as $prod)
+                    <x-product-card :product="$prod" />
+                @endforeach
+            </div>
+        </section>
+    @endif
 
     <!-- 3.5 ÇİÇEKSEPETİ STİLİ 2'Lİ GENİŞ YAŞAM KAMPANYA BANNERLARI -->
     @php

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Category;
 use App\Models\CookieConsent;
 use App\Models\Coupon;
 use App\Models\Order;
@@ -10,6 +11,7 @@ use App\Models\Product;
 use App\Models\ProductImage;
 use App\Models\Setting;
 use App\Services\ImageOptimizerService;
+use App\Services\PopularShowcaseService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -44,6 +46,92 @@ class MarketingController extends Controller
         $selectedIds = array_values(array_slice(array_filter(array_map('intval', $selectedIds)), 0, $slideCount));
 
         return view('admin.marketing.flash-deal', compact('settings', 'products', 'selectedIds', 'slideCount'));
+    }
+
+    /**
+     * 🌸 Ana Sayfa "Popüler Çiçek Tasarımları" Vitrin Yönetimi
+     */
+    public function popularShowcase()
+    {
+        $settings = Setting::all()->pluck('value', 'key')->toArray();
+        $showcaseCount = PopularShowcaseService::sanitizeCount($settings[PopularShowcaseService::SETTING_COUNT] ?? 10);
+        $categories = Category::where('is_active', true)->orderBy('sort_order')->get();
+        $products = Product::where('is_active', true)
+            ->with('category')
+            ->orderBy('name')
+            ->get();
+
+        $configuredIds = PopularShowcaseService::extractConfiguredIds($settings);
+        $hasCustomSelection = ! empty($configuredIds);
+        $selectedIds = $hasCustomSelection
+            ? array_slice($configuredIds, 0, $showcaseCount)
+            : PopularShowcaseService::resolveProducts(
+                fn () => Product::where('is_active', true)->with('category'),
+                $settings
+            )->pluck('id')->all();
+
+        $balancedPresetIds = PopularShowcaseService::pickBalancedDefaults(
+            fn () => Product::where('is_active', true)->with('category'),
+            20
+        )->pluck('id')->all();
+
+        return view('admin.marketing.popular-showcase', compact(
+            'settings',
+            'categories',
+            'products',
+            'selectedIds',
+            'showcaseCount',
+            'hasCustomSelection',
+            'balancedPresetIds'
+        ));
+    }
+
+    /**
+     * Ana Sayfa Popüler Çiçek Tasarımları Vitrinini Kaydet
+     */
+    public function updatePopularShowcase(Request $request)
+    {
+        $validated = $request->validate([
+            'popular_showcase_active' => 'nullable|in:0,1',
+            'popular_showcase_eyebrow' => 'nullable|string|max:60',
+            'popular_showcase_title' => 'nullable|string|max:120',
+            'popular_showcase_count' => 'nullable|integer|min:1|max:20',
+            'popular_showcase_slots' => 'nullable|array',
+        ]);
+
+        $count = PopularShowcaseService::sanitizeCount($validated['popular_showcase_count'] ?? 10);
+        $rawSlots = $validated['popular_showcase_slots'] ?? [];
+
+        $candidateIds = collect($rawSlots)
+            ->map(fn ($id) => (int) $id)
+            ->filter(fn (int $id) => $id > 0)
+            ->unique()
+            ->values();
+
+        $validActiveIds = Product::where('is_active', true)
+            ->whereIn('id', $candidateIds)
+            ->pluck('id')
+            ->flip();
+
+        $orderedIds = $candidateIds
+            ->filter(fn (int $id) => $validActiveIds->has($id))
+            ->take($count)
+            ->values()
+            ->all();
+
+        $eyebrow = trim((string) ($validated['popular_showcase_eyebrow'] ?? '')) ?: 'Öne Çıkanlar';
+        $title = trim((string) ($validated['popular_showcase_title'] ?? '')) ?: 'Popüler Çiçek Tasarımları';
+        $active = ($validated['popular_showcase_active'] ?? '1') === '1' ? '1' : '0';
+
+        Setting::updateOrCreate(['key' => PopularShowcaseService::SETTING_ACTIVE], ['value' => $active]);
+        Setting::updateOrCreate(['key' => PopularShowcaseService::SETTING_EYEBROW], ['value' => $eyebrow]);
+        Setting::updateOrCreate(['key' => PopularShowcaseService::SETTING_TITLE], ['value' => $title]);
+        Setting::updateOrCreate(['key' => PopularShowcaseService::SETTING_COUNT], ['value' => (string) $count]);
+        Setting::updateOrCreate(['key' => PopularShowcaseService::SETTING_IDS], ['value' => json_encode($orderedIds)]);
+
+        return redirect()
+            ->route('admin.marketing.popularShowcase')
+            ->with('success', 'Popüler Çiçek Tasarımları vitrini güncellendi ve ana sayfaya yansıtıldı.');
     }
 
     /**

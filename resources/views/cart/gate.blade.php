@@ -38,7 +38,7 @@
                             </li>
                             <li class="flex items-center gap-2">
                                 <i class="fas fa-check text-emerald-600 text-[11px]"></i>
-                                <span>256-bit SSL korumalı PayTR veya Havale/EFT seçeneği</span>
+                                <span>256-bit SSL korumalı PayTR ile güvenli kart &amp; taksit ödemesi</span>
                             </li>
                         </ul>
                     </div>

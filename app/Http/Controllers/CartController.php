@@ -408,7 +408,7 @@ class CartController extends Controller
             'card_note' => 'nullable|string|max:1000',
             'delivery_type' => 'nullable|string|in:standard,express',
             'is_express_courier' => 'nullable|boolean',
-            'payment_method' => 'nullable|string|in:paytr,havale,cash,cod',
+            'payment_method' => 'nullable|string|in:paytr',
             'selected_gifts' => 'nullable|array',
             'selected_gifts.*' => 'integer|exists:gifts,id',
             'billing_type' => 'nullable|string|in:individual,corporate',
@@ -549,13 +549,9 @@ class CartController extends Controller
         $selectedRegion = Region::find($request->region_id);
         $districtName = $selectedRegion ? $selectedRegion->name : null;
 
-        $paymentMethod = $request->input('payment_method', 'paytr');
-        $isPayTR = $paymentMethod === 'paytr';
-        $orderStatus = match ($paymentMethod) {
-            'paytr' => 'Ödeme Bekliyor (PayTR)',
-            'havale' => 'Ödeme Bekliyor (Havale/EFT)',
-            default => 'Sipariş alındı',
-        };
+        $paymentMethod = 'paytr';
+        $isPayTR = true;
+        $orderStatus = 'Ödeme Bekliyor (PayTR)';
 
         $order = Order::create([
             'order_number' => 'ORD'.strtoupper(uniqid()),
