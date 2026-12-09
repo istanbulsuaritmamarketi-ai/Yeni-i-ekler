@@ -522,6 +522,17 @@ class CartController extends Controller
         }
 
         $utmData = session('utm_data', []);
+        if (empty($utmData) && $request->filled('tb_attribution')) {
+            $clientAttr = json_decode((string) $request->input('tb_attribution'), true);
+            if (is_array($clientAttr)) {
+                $utmData = $clientAttr;
+            }
+        }
+        $landingChannel = $utmData['landing_channel'] ?? \App\Services\TrackingService::classifyChannel(
+            $utmData,
+            parse_url((string) $request->headers->get('referer'), PHP_URL_HOST) ?: null,
+            $request->getHost()
+        );
         $flowerSession = session('flower_delivery', []);
 
         $resolvedSchedule = DeliveryScheduleService::resolveDefaultSchedule(
@@ -612,6 +623,9 @@ class CartController extends Controller
             'utm_medium' => $utmData['utm_medium'] ?? null,
             'utm_campaign' => $utmData['utm_campaign'] ?? null,
             'utm_content' => $utmData['utm_content'] ?? null,
+            'gclid' => $utmData['gclid'] ?? ($utmData['wbraid'] ?? ($utmData['gbraid'] ?? null)),
+            'utm_term' => $utmData['utm_term'] ?? null,
+            'landing_channel' => $landingChannel,
             'customer_ip' => $request->ip(),
             'customer_user_agent' => $request->userAgent(),
             'kvkk_accepted_at' => now(),
@@ -667,6 +681,8 @@ class CartController extends Controller
 
     public function success(Order $order)
     {
+        $order->loadMissing('items.product');
+
         return view('cart.success', compact('order'));
     }
 

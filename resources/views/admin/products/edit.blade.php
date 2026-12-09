@@ -969,6 +969,8 @@
                         </div>
                     </div>
 
+                    @include('admin.products._merchant-center-card', ['product' => $product])
+
                     <!-- Kaydet Butonları -->
                     <div class="flex items-center justify-end gap-3 border-t border-gray-100 pt-6">
                         <a class="px-5 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-2xl transition-colors" href="{{ route('admin.products.index') }}">İptal</a>

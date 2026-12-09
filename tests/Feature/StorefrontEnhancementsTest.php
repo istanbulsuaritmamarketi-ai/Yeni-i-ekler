@@ -1930,4 +1930,161 @@ class StorefrontEnhancementsTest extends TestCase
             \App\Http\Middleware\GuestPageCache::flushAll();
         }
     }
+
+    public function test_google_tag_conversion_labels_analytics_collector_ads_profit_and_merchant_center(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+
+        // Legacy Google Tag ID must NOT render unless explicitly configured by owner
+        $cleanHtml = $this->get('/')->assertStatus(200)->getContent();
+        $this->assertStringNotContainsString('AW-307666873', $cleanHtml);
+        $this->assertStringNotContainsString('googletagmanager.com/gtag/js', $cleanHtml);
+
+        // 1. Save Google Tag, Conversion Labels, Verification, and GA4 in Admin SEO page
+        $this->actingAs($admin)
+            ->post(route('admin.marketing.store'), [
+                'google_ads_id' => 'AW-999111222',
+                'google_analytics_id' => 'G-TAZE123456',
+                'google_ads_purchase_label' => 'PurChAsE999',
+                'google_ads_whatsapp_label' => 'AW-999111222/WaClIcK888',
+                'google_ads_phone_label' => 'PhOnE777',
+                'google_verification' => '<meta name="google-site-verification" content="verify-tok-123" />',
+            ])
+            ->assertRedirect();
+
+        $homeHtml = $this->get('/')->assertStatus(200)->getContent();
+        $this->assertStringContainsString('googletagmanager.com/gtag/js?id=G-TAZE123456', $homeHtml);
+        $this->assertStringContainsString('AW-999111222', $homeHtml);
+        $this->assertSame('AW-999111222/PurChAsE999', \App\Services\TrackingService::formatConversionTarget('AW-999111222', 'PurChAsE999'));
+        $this->assertSame('AW-999111222/WaClIcK888', \App\Services\TrackingService::formatConversionTarget('AW-999111222', 'AW-999111222/WaClIcK888'));
+        $this->assertStringContainsString('PurChAsE999', $homeHtml);
+        $this->assertStringContainsString('WaClIcK888', $homeHtml);
+        $this->assertStringContainsString('PhOnE777', $homeHtml);
+        $this->assertStringContainsString('<meta name="google-site-verification" content="verify-tok-123">', $homeHtml);
+
+        // Product page emits view_item and add_to_cart tracking
+        $product = Product::where('is_active', true)->orderByDesc('id')->firstOrFail();
+        $productHtml = $this->get(route('product.show', $product->slug))->assertStatus(200)->getContent();
+        $this->assertStringContainsString("gtag('event', 'view_item'", $productHtml);
+        $this->assertStringContainsString("gtag('event', 'add_to_cart'", $productHtml);
+
+        // Order success page emits single-fire purchase + conversion
+        $region = Region::firstOrFail();
+        $order = Order::create([
+            'order_number' => 'ORDTAGTEST1',
+            'region_id' => $region->id,
+            'customer_name' => 'Test Alıcı',
+            'customer_phone' => '05551234567',
+            'address' => 'Test Adres Esenyurt',
+            'total_amount' => 1290.00,
+            'total_cost' => 600.00,
+            'status' => 'Ödeme Alındı (Onaylandı)',
+            'payment_method' => 'paytr',
+            'landing_channel' => 'google_ads',
+            'gclid' => 'EAIaIQobChMI_test_1',
+            'utm_source' => 'google',
+            'utm_medium' => 'cpc',
+            'utm_campaign' => 'istanbul-gul',
+        ]);
+        $successHtml = $this->get(route('cart.success', $order->order_number))->assertStatus(200)->getContent();
+        $this->assertStringContainsString("gtag('event', 'purchase'", $successHtml);
+        $this->assertStringContainsString('ORDTAGTEST1', $successHtml);
+        $this->assertStringContainsString('tb_tracked_purchase_', $successHtml);
+
+        // 2. First-party Analytics Collector: Organic + Google Ads + Deduplicated Purchase + Bot skip
+        $this->postJson(route('api.analytics.collect'), [
+            'event_type' => 'pageview',
+            'path' => '/kategori/gul-buketleri',
+            'referrer' => 'https://www.google.com/search?q=gul+buketi',
+            'visitor_id' => 'vis_org_1',
+            'session_key' => 'ses_org_1',
+        ])->assertStatus(200)->assertJson(['ok' => true, 'channel' => 'organic']);
+
+        $this->postJson(route('api.analytics.collect'), [
+            'event_type' => 'pageview',
+            'path' => '/',
+            'visitor_id' => 'vis_ads_1',
+            'session_key' => 'ses_ads_1',
+            'attribution' => [
+                'gclid' => 'EAIaIQobChMI_test_1',
+                'utm_source' => 'google',
+                'utm_medium' => 'cpc',
+                'utm_campaign' => 'istanbul-gul',
+            ],
+        ])->assertStatus(200)->assertJson(['ok' => true, 'channel' => 'google_ads']);
+
+        $this->postJson(route('api.analytics.collect'), [
+            'event_type' => 'purchase',
+            'order_number' => 'ORDTAGTEST1',
+            'value' => 1290,
+            'visitor_id' => 'vis_ads_1',
+            'session_key' => 'ses_ads_1',
+            'attribution' => ['gclid' => 'EAIaIQobChMI_test_1', 'utm_campaign' => 'istanbul-gul'],
+        ])->assertStatus(200)->assertJson(['ok' => true]);
+
+        $this->postJson(route('api.analytics.collect'), [
+            'event_type' => 'purchase',
+            'order_number' => 'ORDTAGTEST1',
+            'value' => 1290,
+            'visitor_id' => 'vis_ads_1',
+            'session_key' => 'ses_ads_1',
+        ])->assertStatus(200)->assertJson(['ok' => true, 'deduplicated' => true]);
+
+        $this->assertSame(
+            1,
+            \App\Models\SiteAnalyticsEvent::where('event_type', 'purchase')->where('order_number', 'ORDTAGTEST1')->count()
+        );
+
+        // 3. Admin Analytics & Ads Profit & Merchant Center Panels
+        $this->actingAs($admin)
+            ->get(route('admin.marketing.analytics'))
+            ->assertStatus(200)
+            ->assertSee('Organik Giriş Nedir')
+            ->assertSee('/kategori/gul-buketleri')
+            ->assertSee('Haftalık');
+
+        $this->actingAs($admin)
+            ->post(route('admin.marketing.ads.spend.store'), [
+                'spend_date' => now()->toDateString(),
+                'platform' => 'google_ads',
+                'campaign_name' => 'istanbul-gul',
+                'amount' => 300,
+                'clicks_reported' => 25,
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($admin)
+            ->get(route('admin.marketing.ads'))
+            ->assertStatus(200)
+            ->assertSee('istanbul-gul')
+            ->assertSee('Negatif Anahtar Kelime Listesi')
+            ->assertSee('1.290');
+
+        // 4. Google Merchant Center Toggle & XML Feed
+        $hiddenProduct = Product::where('is_active', true)->orderByDesc('id')->skip(1)->firstOrFail();
+        $product->update(['merchant_title' => 'Özel Shopping Gül Buketi Başlık']);
+        $this->actingAs($admin)
+            ->post(route('admin.marketing.merchant.toggle', $hiddenProduct))
+            ->assertRedirect();
+
+        $this->assertFalse((bool) $hiddenProduct->fresh()->show_in_merchant);
+
+        $feedXml = $this->get(route('feed.googleMerchant'))
+            ->assertStatus(200)
+            ->getContent();
+        $this->assertStringContainsString('Özel Shopping Gül Buketi Başlık', $feedXml);
+        $this->assertStringNotContainsString(route('product.show', $hiddenProduct->slug), $feedXml);
+
+        $this->actingAs($admin)
+            ->get(route('admin.marketing.merchant'))
+            ->assertStatus(200)
+            ->assertSee($hiddenProduct->name)
+            ->assertSee('Özel Shopping Gül Buketi Başlık');
+
+        $this->actingAs($admin)
+            ->get(route('admin.products.edit', $product))
+            ->assertStatus(200)
+            ->assertSee('Google Merchant Center')
+            ->assertSee('show_in_merchant');
+    }
 }

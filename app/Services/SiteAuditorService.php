@@ -71,14 +71,14 @@ class SiteAuditorService
         }
 
         // Google Ads / Analytics Kontrolü
-        $googleAdsId = $siteSettings['google_ads_id'] ?? env('GOOGLE_ADS_ID');
+        $googleAdsId = $siteSettings['google_ads_id'] ?? ($siteSettings['google_analytics_id'] ?? ($siteSettings['gtm_id'] ?? env('GOOGLE_ADS_ID')));
         if (empty($googleAdsId)) {
             $ideas[] = [
                 'type' => 'idea',
-                'title' => 'Google Ads / Analytics Dönüşüm Kodu Tanımlanmamış',
-                'desc' => 'Google Ads ID tanımlanırsa WhatsApp ve telefon aramaları anında otomatik reklama sayılır, reklam bütçenizi %30 optimize eder.',
-                'fix_url' => route('admin.settings.index'),
-                'fix_text' => 'Google Ads ID Gir',
+                'title' => 'Google Tag (Ads / GA4 / GTM) Kodu Tanımlanmamış',
+                'desc' => 'Google Ads / GA4 / GTM ID tanımlanırsa satın alma, sepet, WhatsApp ve telefon aramaları anında ölçülür.',
+                'fix_url' => route('admin.marketing.seo'),
+                'fix_text' => 'Google Tag Gir',
             ];
         } else {
             $passed[] = 'Google Ads / Analytics dönüşüm takibi aktif: '.$googleAdsId;

@@ -87,6 +87,9 @@ class ProductController extends Controller
             'technical_features' => 'nullable|string',
             'seo_title' => 'nullable|string|max:255',
             'seo_description' => 'nullable|string',
+            'merchant_title' => 'nullable|string|max:150',
+            'merchant_category' => 'nullable|string|max:255',
+            'merchant_custom_label' => 'nullable|string|max:100',
         ], [
             'category_id.required' => 'Lütfen ürün kategorisini seçin.',
             'name.required' => 'Ürün adı zorunludur.',
@@ -98,6 +101,46 @@ class ProductController extends Controller
             'gallery_images.*.mimes' => 'Galeri görselleri JPG, PNG, WEBP, GIF, SVG, AVIF veya HEIC formatında olmalıdır.',
             'gallery_images.*.max' => 'Galeri görsellerinin her biri en fazla 25 MB olabilir.',
         ]);
+    }
+
+    /**
+     * Build shared product attributes array from create/update payload.
+     */
+    private function extractProductPayload(Request $request, string $slug, bool $isUpdate = false): array
+    {
+        $data = [
+            'category_id' => $request->category_id,
+            'brand_id' => $request->brand_id,
+            'name' => $request->name,
+            'slug' => $slug,
+            'short_description' => $request->short_description,
+            'description' => $request->description,
+            'price' => $request->price,
+            'campaign_price' => $request->campaign_price,
+            'cost_price' => $request->cost_price,
+            'is_active' => $request->has('is_active'),
+            'show_in_merchant' => $request->has('show_in_merchant'),
+            'in_stock' => $request->has('in_stock'),
+            'same_day_delivery' => $request->has('same_day_delivery'),
+            'has_free_installation' => $request->has('has_free_installation'),
+            'warranty_period' => $request->warranty_period ?: '2 Yıl Garanti',
+            'has_cash_on_delivery' => $request->has('has_cash_on_delivery'),
+            'custom_badge' => $request->custom_badge,
+            'has_gift' => $request->has('has_gift'),
+            'gift_note' => $request->gift_note,
+            'technical_features' => $request->technical_features,
+            'seo_title' => $request->seo_title,
+            'seo_description' => $request->seo_description,
+            'merchant_title' => $request->merchant_title,
+            'merchant_category' => $request->merchant_category ?: '680',
+            'merchant_custom_label' => $request->merchant_custom_label,
+        ];
+
+        if ($request->boolean('variants_submitted') || $request->has('variants')) {
+            $data['variants'] = $this->extractVariants($request);
+        }
+
+        return $data;
     }
 
     public function store(Request $request)
@@ -117,33 +160,7 @@ class ProductController extends Controller
             $slug = "{$originalSlug}-".++$count;
         }
 
-        $data = [
-            'category_id' => $request->category_id,
-            'brand_id' => $request->brand_id,
-            'name' => $request->name,
-            'slug' => $slug,
-            'short_description' => $request->short_description,
-            'description' => $request->description,
-            'price' => $request->price,
-            'campaign_price' => $request->campaign_price,
-            'cost_price' => $request->cost_price,
-            'is_active' => $request->has('is_active'),
-            'in_stock' => $request->has('in_stock'),
-            'same_day_delivery' => $request->has('same_day_delivery'),
-            'has_free_installation' => $request->has('has_free_installation'),
-            'warranty_period' => $request->warranty_period ?: '2 Yıl Garanti',
-            'has_cash_on_delivery' => $request->has('has_cash_on_delivery'),
-            'custom_badge' => $request->custom_badge,
-            'has_gift' => $request->has('has_gift'),
-            'gift_note' => $request->gift_note,
-            'technical_features' => $request->technical_features,
-            'seo_title' => $request->seo_title,
-            'seo_description' => $request->seo_description,
-        ];
-
-        if ($request->boolean('variants_submitted') || $request->has('variants')) {
-            $data['variants'] = $this->extractVariants($request);
-        }
+        $data = $this->extractProductPayload($request, $slug);
 
         // 1. Manuel Ana Kapak Görseli Yüklemesi
         if ($request->hasFile('image') && $request->file('image')->isValid()) {
@@ -243,33 +260,7 @@ class ProductController extends Controller
             }
         }
 
-        $data = [
-            'category_id' => $request->category_id,
-            'brand_id' => $request->brand_id,
-            'name' => $request->name,
-            'slug' => $slug,
-            'short_description' => $request->short_description,
-            'description' => $request->description,
-            'price' => $request->price,
-            'campaign_price' => $request->campaign_price,
-            'cost_price' => $request->cost_price,
-            'is_active' => $request->has('is_active'),
-            'in_stock' => $request->has('in_stock'),
-            'same_day_delivery' => $request->has('same_day_delivery'),
-            'has_free_installation' => $request->has('has_free_installation'),
-            'warranty_period' => $request->warranty_period ?: '2 Yıl Garanti',
-            'has_cash_on_delivery' => $request->has('has_cash_on_delivery'),
-            'custom_badge' => $request->custom_badge,
-            'has_gift' => $request->has('has_gift'),
-            'gift_note' => $request->gift_note,
-            'technical_features' => $request->technical_features,
-            'seo_title' => $request->seo_title,
-            'seo_description' => $request->seo_description,
-        ];
-
-        if ($request->boolean('variants_submitted') || $request->has('variants')) {
-            $data['variants'] = $this->extractVariants($request);
-        }
+        $data = $this->extractProductPayload($request, $slug, true);
 
         // 1. Manuel Ana Kapak Görseli Değiştirme
         if ($request->hasFile('image') && $request->file('image')->isValid()) {

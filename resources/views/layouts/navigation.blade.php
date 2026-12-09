@@ -117,6 +117,27 @@
             Müşteri Listesi
         </x-sidebar-link>
 
+        {{-- 4.5 REKLAM, ANALİTİK & GOOGLE --}}
+        <div class="px-3 py-1.5 mt-3 text-[10px] font-bold text-emerald-300/60 uppercase tracking-wider">
+            Reklam, Analitik &amp; Google
+        </div>
+
+        <x-sidebar-link :href="route('admin.marketing.analytics')" :active="request()->routeIs('admin.marketing.analytics')" icon="fas fa-chart-line">
+            Analitik &amp; Trafik Rehberi
+        </x-sidebar-link>
+
+        <x-sidebar-link :href="route('admin.marketing.ads')" :active="request()->routeIs('admin.marketing.ads*')" icon="fas fa-bullhorn">
+            Google Ads &amp; Reklamlar
+        </x-sidebar-link>
+
+        <x-sidebar-link :href="route('admin.marketing.merchant')" :active="request()->routeIs('admin.marketing.merchant*')" icon="fas fa-shopping-bag">
+            Google Merchant Center
+        </x-sidebar-link>
+
+        <x-sidebar-link :href="route('admin.marketing.seo')" :active="request()->routeIs('admin.marketing.seo')" icon="fas fa-tags">
+            Google Tag, Etiket &amp; SEO
+        </x-sidebar-link>
+
         {{-- 5. SİSTEM & AYARLAR --}}
         <div class="px-3 py-1.5 mt-3 text-[10px] font-bold text-emerald-300/60 uppercase tracking-wider">
             Sistem &amp; Altyapı

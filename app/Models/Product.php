@@ -24,6 +24,7 @@ class Product extends Model
         'cost_price',
         'image_path',
         'is_active',
+        'show_in_merchant',
         'in_stock',
         'same_day_delivery',
         'has_free_installation',
@@ -35,6 +36,9 @@ class Product extends Model
         'technical_features',
         'seo_title',
         'seo_description',
+        'merchant_title',
+        'merchant_category',
+        'merchant_custom_label',
     ];
 
     protected $casts = [
@@ -43,6 +47,7 @@ class Product extends Model
         'variants' => 'array',
         'cost_price' => 'decimal:2',
         'is_active' => 'boolean',
+        'show_in_merchant' => 'boolean',
         'in_stock' => 'boolean',
         'same_day_delivery' => 'boolean',
         'has_free_installation' => 'boolean',

@@ -28,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->validateCsrfTokens(except: [
             'paytr/callback',
             'logout',
+            'api/analytics/collect',
         ]);
 
         $middleware->alias([

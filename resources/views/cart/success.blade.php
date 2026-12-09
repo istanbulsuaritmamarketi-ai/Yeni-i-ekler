@@ -90,4 +90,58 @@
             </div>
         </div>
     </div>
+
+    @php
+        $purchaseItems = $order->items->map(function ($item) {
+            return [
+                'item_id' => $item->product_id ? ('FLW-' . $item->product_id) : 'CUSTOM',
+                'item_name' => $item->product->name ?? 'Çiçek Siparişi',
+                'price' => (float) $item->unit_price,
+                'quantity' => (int) $item->quantity,
+            ];
+        })->values()->all();
+    @endphp
+    @push('scripts')
+    <script>
+        (function () {
+            var orderNo = @js($order->order_number);
+            var totalVal = {{ (float) $order->total_amount }};
+            var shippingVal = {{ (float) ($order->delivery_fee ?? 0) }};
+            var itemsPayload = @js($purchaseItems);
+            var dedupeKey = 'tb_tracked_purchase_' + orderNo;
+            var alreadySent = false;
+            try { alreadySent = localStorage.getItem(dedupeKey) === '1'; } catch (e) {}
+
+            if (!alreadySent) {
+                if (typeof window.gtag === 'function') {
+                    window.gtag('event', 'purchase', {
+                        transaction_id: orderNo,
+                        value: totalVal,
+                        shipping: shippingVal,
+                        currency: 'TRY',
+                        items: itemsPayload
+                    });
+                    var purchaseConv = window.tbTagConfig?.conversions?.purchase;
+                    if (purchaseConv) {
+                        window.gtag('event', 'conversion', {
+                            send_to: purchaseConv,
+                            value: totalVal,
+                            currency: 'TRY',
+                            transaction_id: orderNo
+                        });
+                    }
+                }
+                if (typeof window.fbq === 'function') {
+                    window.fbq('track', 'Purchase', { value: totalVal, currency: 'TRY' });
+                }
+                setTimeout(function () {
+                    if (typeof window.tbTrack === 'function') {
+                        window.tbTrack('purchase', { order_number: orderNo, value: totalVal });
+                    }
+                }, 250);
+                try { localStorage.setItem(dedupeKey, '1'); } catch (e) {}
+            }
+        })();
+    </script>
+    @endpush
 </x-frontend-layout>

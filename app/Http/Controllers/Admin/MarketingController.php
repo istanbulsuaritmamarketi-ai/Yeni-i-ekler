@@ -412,7 +412,8 @@ class MarketingController extends Controller
         }
 
         Cache::forget('flash_deal_widget_products');
+        \App\Http\Middleware\GuestPageCache::flushAll();
 
-        return redirect()->back()->with('success', 'Ayarlar başarıyla kaydedildi ve vitrin kutusu güncellendi.');
+        return redirect()->back()->with('success', 'Ayarlar başarıyla kaydedildi ve ön yüz önbelleği güncellendi.');
     }
 }

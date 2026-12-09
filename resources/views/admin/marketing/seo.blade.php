@@ -224,21 +224,102 @@
 
                 </div>
 
-                <!-- 4. DOĞRULAMA & ANALİTİK KODLARI -->
+                <!-- 4. GOOGLE TAG (ADS / GA4 / GTM), DÖNÜŞÜM ETİKETLERİ & DOĞRULAMA -->
                 <div class="bg-white rounded-3xl p-6 sm:p-8 border border-gray-200/80 shadow-sm space-y-6 mt-6">
-                    
-                    <div class="border-b border-gray-100 pb-4">
-                        <h3 class="text-base font-black text-gray-900 flex items-center gap-2">
-                            <i class="fas fa-chart-line text-purple-600"></i> Arama Motoru Konsolları &amp; Analitik Kodları
-                        </h3>
-                        <p class="text-xs text-gray-500 mt-1">Google Search Console, Google Analytics (GA4) ve Meta Pixel takip kodları.</p>
+
+                    <div class="border-b border-gray-100 pb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <div>
+                            <h3 class="text-base font-black text-gray-900 flex items-center gap-2">
+                                <i class="fas fa-tags text-purple-600"></i> Google Tag, Dönüşüm Etiketleri &amp; Doğrulama
+                            </h3>
+                            <p class="text-xs text-gray-500 mt-1">Google Ads (`AW-...`), Google Analytics (`G-...`), GTM, Meta Pixel ve arama motoru doğrulama kodları otomatik vitrine bağlanır.</p>
+                        </div>
+                        <a href="https://tagassistant.google.com/" target="_blank"
+                           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-bold shrink-0">
+                            <i class="fab fa-google"></i> Tag Assistant ile Test Et <i class="fas fa-external-link-alt text-[10px]"></i>
+                        </a>
                     </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200 text-xs text-indigo-950 space-y-1.5">
+                        <div class="font-black flex items-center gap-2">
+                            <i class="fas fa-info-circle text-indigo-600"></i> Google Tag Etiketi Nasıl Çalışır?
+                        </div>
+                        <p class="leading-relaxed">
+                            Buraya <strong>Google Ads ID</strong> (ör. <code class="px-1 py-0.5 bg-white rounded">AW-XXXXXXXXXX</code>) veya <strong>GA4 ID</strong> (<code class="px-1 py-0.5 bg-white rounded">G-...</code>) girdiğinizde, tüm sayfalara hız dostu (<code class="px-1 py-0.5 bg-white rounded">async</code>) Google etiketi yerleşir.
+                            Ürün görüntüleme (<code class="px-1 py-0.5 bg-white rounded">view_item</code>), sepete ekleme (<code class="px-1 py-0.5 bg-white rounded">add_to_cart</code>), ödeme (<code class="px-1 py-0.5 bg-white rounded">begin_checkout</code>), sipariş tamamlama (<code class="px-1 py-0.5 bg-white rounded">purchase</code>) ve WhatsApp/telefon tıklamaları otomatik gönderilir.
+                        </p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
                         <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Google Console Kodu</label>
+                            <label class="block text-xs font-bold text-gray-800 mb-1">Google Ads Tag ID</label>
+                            <input type="text" name="google_ads_id" value="{{ $settings['google_ads_id'] ?? '' }}"
+                                   class="shadow-sm border border-gray-300 rounded-2xl w-full py-2 px-3 text-gray-900 text-xs font-mono" placeholder="AW-XXXXXXXXXX">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-800 mb-1">Google Analytics ID (GA4)</label>
+                            <input type="text" name="google_analytics_id" value="{{ $settings['google_analytics_id'] ?? '' }}"
+                                   class="shadow-sm border border-gray-300 rounded-2xl w-full py-2 px-3 text-gray-900 text-xs font-mono" placeholder="G-XXXXXXXXXX">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-800 mb-1">Google Tag Manager (Opsiyonel)</label>
+                            <input type="text" name="gtm_id" value="{{ $settings['gtm_id'] ?? '' }}"
+                                   class="shadow-sm border border-gray-300 rounded-2xl w-full py-2 px-3 text-gray-900 text-xs font-mono" placeholder="GTM-XXXXXXX">
+                            <span class="text-[10px] text-gray-400">Doluysa `gtag.js` yerine GTM yüklenir.</span>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-800 mb-1">Meta Pixel ID (Facebook Ads)</label>
+                            <input type="text" name="meta_pixel_id" value="{{ $settings['meta_pixel_id'] ?? '' }}"
+                                   class="shadow-sm border border-gray-300 rounded-2xl w-full py-2 px-3 text-gray-900 text-xs font-mono" placeholder="123456789012345">
+                        </div>
+                    </div>
+
+                    <!-- Google Ads Conversion Labels -->
+                    <div class="p-5 bg-emerald-50/60 border border-emerald-200 rounded-2xl space-y-4">
+                        <div>
+                            <h4 class="text-xs font-black text-emerald-950 flex items-center gap-1.5">
+                                <i class="fas fa-bullseye text-emerald-600"></i> Google Ads Dönüşüm Etiketleri (Conversion Labels)
+                            </h4>
+                            <p class="text-[11px] text-emerald-800 mt-0.5">
+                                Google Ads Panel &gt; Hedefler &gt; Dönüşümler altında oluşturduğunuz etiketlerin sadece <code class="bg-white px-1 rounded">/</code> sonrası kısmını (veya tam <code class="bg-white px-1 rounded">AW-.../Etiket</code> kodunu) yapıştırın.
+                            </p>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-gray-800 mb-1">Satın Alma Etiketi (Purchase — EN ÖNEMLİ)</label>
+                                <input type="text" name="google_ads_purchase_label" value="{{ $settings['google_ads_purchase_label'] ?? '' }}"
+                                       class="shadow-sm border border-emerald-300 bg-white rounded-2xl w-full py-2 px-3 text-gray-900 text-xs font-mono" placeholder="Örn: xYz1AbCdEfGhIjK">
+                                <span class="text-[10px] text-gray-500">Sipariş tamamlanınca tutar (TRY) ile birlikte gönderilir.</span>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-gray-800 mb-1">WhatsApp Tıklama Etiketi</label>
+                                <input type="text" name="google_ads_whatsapp_label" value="{{ $settings['google_ads_whatsapp_label'] ?? '' }}"
+                                       class="shadow-sm border border-gray-300 bg-white rounded-2xl w-full py-2 px-3 text-gray-900 text-xs font-mono" placeholder="Örn: wP987ZyXwVu">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-gray-800 mb-1">Telefon Arama (tel:) Etiketi</label>
+                                <input type="text" name="google_ads_phone_label" value="{{ $settings['google_ads_phone_label'] ?? '' }}"
+                                       class="shadow-sm border border-gray-300 bg-white rounded-2xl w-full py-2 px-3 text-gray-900 text-xs font-mono" placeholder="Örn: tL456PoIuYt">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-gray-800 mb-1">Sepete Ekleme Etiketi (İsteğe Bağlı)</label>
+                                <input type="text" name="google_ads_add_to_cart_label" value="{{ $settings['google_ads_add_to_cart_label'] ?? '' }}"
+                                       class="shadow-sm border border-gray-300 bg-white rounded-2xl w-full py-2 px-3 text-gray-900 text-xs font-mono" placeholder="Örn: aTc123QrSt">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-gray-800 mb-1">Ödemeye Geçiş Etiketi (İsteğe Bağlı)</label>
+                                <input type="text" name="google_ads_begin_checkout_label" value="{{ $settings['google_ads_begin_checkout_label'] ?? '' }}"
+                                       class="shadow-sm border border-gray-300 bg-white rounded-2xl w-full py-2 px-3 text-gray-900 text-xs font-mono" placeholder="Örn: bChk999Xy">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-gray-100">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">Google Search Console Doğrulama Kodu</label>
                             <input type="text" name="google_verification" value="{{ $settings['google_verification'] ?? '' }}"
-                                   class="shadow-sm border border-gray-300 rounded-2xl w-full py-2 px-3 text-gray-900 text-xs font-mono" placeholder="google-site-verification">
+                                   class="shadow-sm border border-gray-300 rounded-2xl w-full py-2 px-3 text-gray-900 text-xs font-mono" placeholder="Meta content değeri veya tam tag">
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-gray-700 mb-1">Yandex Webmaster Kodu</label>
@@ -252,29 +333,16 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-gray-100">
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Google Analytics ID (GA4)</label>
-                            <input type="text" name="google_analytics_id" value="{{ $settings['google_analytics_id'] ?? '' }}"
-                                   class="shadow-sm border border-gray-300 rounded-2xl w-full py-2 px-3 text-gray-900 text-xs font-mono" placeholder="G-XXXXXXXXXX">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Meta Pixel ID (Facebook Ads)</label>
-                            <input type="text" name="meta_pixel_id" value="{{ $settings['meta_pixel_id'] ?? '' }}"
-                                   class="shadow-sm border border-gray-300 rounded-2xl w-full py-2 px-3 text-gray-900 text-xs font-mono" placeholder="123456789012345">
-                        </div>
-                    </div>
-
                     <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Özel Header Scriptleri (&lt;head&gt; içine - Google Tag Manager 1. Kod)</label>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Özel Header Scriptleri (&lt;head&gt; içine)</label>
                         <textarea name="header_scripts" rows="3"
-                                  class="shadow-sm border border-gray-300 rounded-2xl w-full py-2 px-3 text-gray-900 text-xs font-mono" placeholder="<!-- Google Tag Manager (head) veya özel takip kodları -->">{{ $settings['header_scripts'] ?? '' }}</textarea>
+                                  class="shadow-sm border border-gray-300 rounded-2xl w-full py-2 px-3 text-gray-900 text-xs font-mono" placeholder="<!-- Ek takip veya doğrulama kodları -->">{{ $settings['header_scripts'] ?? '' }}</textarea>
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Özel Body Scriptleri (&lt;body&gt; hemen başına - Google Tag Manager 2. Kod)</label>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Özel Body Scriptleri (&lt;body&gt; hemen başına)</label>
                         <textarea name="body_scripts" rows="3"
-                                  class="shadow-sm border border-gray-300 rounded-2xl w-full py-2 px-3 text-gray-900 text-xs font-mono" placeholder="<!-- Google Tag Manager (noscript) veya canlı chat kodları -->">{{ $settings['body_scripts'] ?? '' }}</textarea>
+                                  class="shadow-sm border border-gray-300 rounded-2xl w-full py-2 px-3 text-gray-900 text-xs font-mono" placeholder="<!-- Özel scriptler -->">{{ $settings['body_scripts'] ?? '' }}</textarea>
                     </div>
 
                 </div>

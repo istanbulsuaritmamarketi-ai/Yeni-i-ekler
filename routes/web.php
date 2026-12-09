@@ -58,6 +58,7 @@ Route::get('/api/search-preview', [ProductController::class, 'searchPreview'])->
 Route::get('/api/products-by-ids', [ProductController::class, 'byIds'])->name('api.productsByIds');
 Route::get('/api/location-search', [ProductController::class, 'locationSearch'])->name('api.locationSearch');
 Route::post('/api/delivery-region', [ProductController::class, 'setDeliveryRegion'])->name('api.setDeliveryRegion');
+Route::post('/api/analytics/collect', [App\Http\Controllers\AnalyticsController::class, 'collect'])->name('api.analytics.collect');
 Route::get('/medya/{path}', function (string $path) {
     $root = realpath(storage_path('app/public'));
     $clean = ltrim(str_replace('\\', '/', $path), '/');
@@ -326,6 +327,14 @@ Route::middleware('auth')->group(function () {
         Route::get('marketing/performance', [MarketingController::class, 'performance'])->name('marketing.performance');
         Route::post('marketing/performance/clear-cache', [MarketingController::class, 'clearCache'])->name('marketing.performance.clearCache');
         Route::post('marketing/store', [MarketingController::class, 'store'])->name('marketing.store');
+
+        // Analitik, Google Ads Reklam Yönetimi & Merchant Center
+        Route::get('marketing/analytics', [App\Http\Controllers\Admin\AnalyticsController::class, 'analytics'])->name('marketing.analytics');
+        Route::get('marketing/ads', [App\Http\Controllers\Admin\AnalyticsController::class, 'ads'])->name('marketing.ads');
+        Route::post('marketing/ads/spend', [App\Http\Controllers\Admin\AnalyticsController::class, 'storeAdSpend'])->name('marketing.ads.spend.store');
+        Route::delete('marketing/ads/spend/{spend}', [App\Http\Controllers\Admin\AnalyticsController::class, 'destroyAdSpend'])->name('marketing.ads.spend.destroy');
+        Route::get('marketing/merchant', [App\Http\Controllers\Admin\AnalyticsController::class, 'merchant'])->name('marketing.merchant');
+        Route::post('marketing/merchant/{product}/toggle', [App\Http\Controllers\Admin\AnalyticsController::class, 'toggleMerchantProduct'])->name('marketing.merchant.toggle');
 
         Route::get('settings', [SettingController::class, 'index'])->name('settings.index');
         Route::post('settings', [SettingController::class, 'store'])->name('settings.store');

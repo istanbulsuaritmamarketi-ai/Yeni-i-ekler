@@ -256,6 +256,7 @@
             <!-- ANA SİPARİŞ FORMU -->
             <form action="{{ route('checkout.process') }}" method="POST" id="main-checkout-form">
                 @csrf
+                <input type="hidden" name="tb_attribution" id="tb-attribution-input" value="">
                 <input type="hidden" name="billing_type" :value="corporateBilling ? 'corporate' : 'individual'">
                 <input type="hidden" name="card_occasion" :value="cardOccasion">
                 <input type="hidden" name="card_note" :value="cardNote">
@@ -835,4 +836,31 @@
         </div>
 
     </div>
+
+    @push('scripts')
+    <script>
+        (function () {
+            var attrInput = document.getElementById('tb-attribution-input');
+            if (attrInput && window.tbAttr) {
+                try { attrInput.value = JSON.stringify(window.tbAttr.get() || {}); } catch (e) {}
+            }
+            var checkoutVal = {{ (float) $subtotal }};
+            if (typeof window.gtag === 'function') {
+                window.gtag('event', 'begin_checkout', { currency: 'TRY', value: checkoutVal });
+                var chkConv = window.tbTagConfig?.conversions?.begin_checkout;
+                if (chkConv) {
+                    window.gtag('event', 'conversion', { send_to: chkConv, value: checkoutVal, currency: 'TRY' });
+                }
+            }
+            if (typeof window.fbq === 'function') {
+                window.fbq('track', 'InitiateCheckout', { value: checkoutVal, currency: 'TRY' });
+            }
+            setTimeout(function () {
+                if (typeof window.tbTrack === 'function') {
+                    window.tbTrack('begin_checkout', { value: checkoutVal });
+                }
+            }, 350);
+        })();
+    </script>
+    @endpush
 </x-frontend-layout>

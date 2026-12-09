@@ -251,6 +251,25 @@
                      this.deliverySummaryCollapsed = false;
                      this.deliveryError = 'Seçilen teslimat tarihi veya saat aralığı kapanmıştır. Lütfen açık bir saat aralığı seçiniz.';
                      this.$nextTick(() => this.$refs.deliveryWrapper?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+                     return;
+                 }
+                 if (typeof window.tbTrack === 'function') {
+                     window.tbTrack('add_to_cart', { product_id: {{ $product->id }}, value: Number(this.activePrice || {{ (float) $product->effective_price }}) });
+                 }
+                 if (typeof window.gtag === 'function') {
+                     var atcPrice = Number(this.activePrice || {{ (float) $product->effective_price }});
+                     window.gtag('event', 'add_to_cart', {
+                         currency: 'TRY',
+                         value: atcPrice,
+                         items: [{ item_id: 'FLW-{{ $product->id }}', item_name: @js($product->name), item_category: @js($catLabel), price: atcPrice, quantity: 1 }]
+                     });
+                     var atcConv = window.tbTagConfig?.conversions?.add_to_cart;
+                     if (atcConv) {
+                         window.gtag('event', 'conversion', { send_to: atcConv, value: atcPrice, currency: 'TRY' });
+                     }
+                 }
+                 if (typeof window.fbq === 'function') {
+                     window.fbq('track', 'AddToCart', { content_ids: ['FLW-{{ $product->id }}'], content_type: 'product', value: Number(this.activePrice || {{ (float) $product->effective_price }}), currency: 'TRY' });
                  }
              },
              init() {
@@ -1153,5 +1172,35 @@
         @endif
 
     </div>
+
+    @push('scripts')
+    <script>
+        (function () {
+            var prodPrice = {{ (float) $product->effective_price }};
+            var payload = {
+                currency: 'TRY',
+                value: prodPrice,
+                items: [{
+                    item_id: 'FLW-{{ $product->id }}',
+                    item_name: @js($product->name),
+                    item_category: @js($catLabel),
+                    price: prodPrice,
+                    quantity: 1
+                }]
+            };
+            if (typeof window.gtag === 'function') {
+                window.gtag('event', 'view_item', payload);
+            }
+            if (typeof window.fbq === 'function') {
+                window.fbq('track', 'ViewContent', { content_ids: ['FLW-{{ $product->id }}'], content_type: 'product', value: prodPrice, currency: 'TRY' });
+            }
+            setTimeout(function () {
+                if (typeof window.tbTrack === 'function') {
+                    window.tbTrack('view_item', { product_id: {{ $product->id }}, value: prodPrice });
+                }
+            }, 350);
+        })();
+    </script>
+    @endpush
 
 </x-frontend-layout>

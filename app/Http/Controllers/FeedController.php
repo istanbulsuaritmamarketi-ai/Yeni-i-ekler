@@ -14,8 +14,12 @@ class FeedController extends Controller
     public function googleMerchant(): Response
     {
         $products = Product::where('is_active', true)
+            ->where(function ($q): void {
+                $q->where('show_in_merchant', true)
+                    ->orWhereNull('show_in_merchant');
+            })
             ->with(['category', 'images'])
-            ->orderBy('id', 'desc')
+            ->orderByDesc('id')
             ->get();
 
         $settings = Setting::all()->pluck('value', 'key')->toArray();
@@ -24,7 +28,7 @@ class FeedController extends Controller
 
         return response($xml, 200, [
             'Content-Type' => 'application/xml; charset=utf-8',
-            'Cache-Control' => 'public, max-age=3600',
+            'Cache-Control' => 'public, max-age=1800',
         ]);
     }
 }

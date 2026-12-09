@@ -25,12 +25,39 @@
         $businessCompany = trim((string) ($siteSettings['company_name'] ?? '')) ?: 'Yunus Uzar — TazeBuketler.com';
         $businessAddress = trim((string) ($siteSettings['address'] ?? '')) ?: 'Sultaniye Mah. Doğan Araslı Blv. No: 152 A, Esenyurt / İstanbul';
         $instagramUrl = $siteSettings['instagram_url'] ?? 'https://instagram.com/tazebuketler';
+
+        $googleVerification = \App\Services\TrackingService::sanitizeMetaToken($siteSettings['google_verification'] ?? null);
+        $yandexVerification = \App\Services\TrackingService::sanitizeMetaToken($siteSettings['yandex_verification'] ?? null);
+        $bingVerification = \App\Services\TrackingService::sanitizeMetaToken($siteSettings['bing_verification'] ?? null);
+
+        $googleAdsId = trim((string) (array_key_exists('google_ads_id', $siteSettings ?? []) ? ($siteSettings['google_ads_id'] ?? '') : env('GOOGLE_ADS_ID', '')));
+        $ga4Id = trim((string) ($siteSettings['google_analytics_id'] ?? ''));
+        $gtmId = trim((string) ($siteSettings['gtm_id'] ?? ''));
+        $metaPixelId = preg_replace('/\D+/', '', (string) ($siteSettings['meta_pixel_id'] ?? ''));
+        $headerScripts = (string) ($siteSettings['header_scripts'] ?? '');
+        $bodyScripts = (string) ($siteSettings['body_scripts'] ?? '');
+
+        $adsConvPurchase = \App\Services\TrackingService::formatConversionTarget($googleAdsId, $siteSettings['google_ads_purchase_label'] ?? null);
+        $adsConvAddToCart = \App\Services\TrackingService::formatConversionTarget($googleAdsId, $siteSettings['google_ads_add_to_cart_label'] ?? null);
+        $adsConvBeginCheckout = \App\Services\TrackingService::formatConversionTarget($googleAdsId, $siteSettings['google_ads_begin_checkout_label'] ?? null);
+        $adsConvWhatsapp = \App\Services\TrackingService::formatConversionTarget($googleAdsId, $siteSettings['google_ads_whatsapp_label'] ?? null);
+        $adsConvPhone = \App\Services\TrackingService::formatConversionTarget($googleAdsId, $siteSettings['google_ads_phone_label'] ?? null);
+        $primaryGtagId = $ga4Id !== '' ? $ga4Id : $googleAdsId;
     @endphp
 
     <title>{{ $pageTitle }}</title>
     <meta name="description" content="{{ $pageDescription }}">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="{{ $canonicalUrl }}">
+    @if($googleVerification)
+        <meta name="google-site-verification" content="{{ $googleVerification }}">
+    @endif
+    @if($yandexVerification)
+        <meta name="yandex-verification" content="{{ $yandexVerification }}">
+    @endif
+    @if($bingVerification)
+        <meta name="msvalidate.01" content="{{ $bingVerification }}">
+    @endif
     @php $fbDomainVerification = trim((string) ($siteSettings['facebook_domain_verification'] ?? 'gyds0mmaz6hne9rtapr6jvqhv0xd9v')); @endphp
     @if($fbDomainVerification !== '')
         <meta name="facebook-domain-verification" content="{{ $fbDomainVerification }}" />
@@ -180,6 +207,50 @@
     @else
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     @endif
+
+    <!-- Google Tag (gtag.js / GTM), Meta Pixel & Dönüşüm Yapılandırması -->
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        window.tbTagConfig = @js([
+            'adsId' => $googleAdsId,
+            'ga4Id' => $ga4Id,
+            'gtmId' => $gtmId,
+            'pixelId' => $metaPixelId,
+            'collectUrl' => route('api.analytics.collect'),
+            'conversions' => [
+                'purchase' => $adsConvPurchase,
+                'add_to_cart' => $adsConvAddToCart,
+                'begin_checkout' => $adsConvBeginCheckout,
+                'whatsapp' => $adsConvWhatsapp,
+                'phone' => $adsConvPhone,
+            ],
+        ]);
+    </script>
+    @if($gtmId !== '')
+        <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+encodeURIComponent(i)+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer',@js($gtmId));</script>
+    @elseif($primaryGtagId !== '')
+        <script async src="https://www.googletagmanager.com/gtag/js?id={{ urlencode($primaryGtagId) }}"></script>
+        <script>
+            gtag('js', new Date());
+            @if($ga4Id !== '')
+                gtag('config', @js($ga4Id));
+            @endif
+            @if($googleAdsId !== '' && $googleAdsId !== $ga4Id)
+                gtag('config', @js($googleAdsId), { 'allow_enhanced_conversions': true });
+            @endif
+        </script>
+    @endif
+    @if($metaPixelId !== '')
+        <script>
+            !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+            fbq('init', @js($metaPixelId));
+            fbq('track', 'PageView');
+        </script>
+    @endif
+    @if(trim($headerScripts) !== '')
+        {!! $headerScripts !!}
+    @endif
 </head>
 <body class="font-sans antialiased text-slate-800 bg-[#fbf9fa] flex flex-col min-h-screen overflow-x-hidden w-full max-w-full pb-16 lg:pb-0"
       x-data="{
@@ -235,6 +306,12 @@
           'district' => session('flower_delivery.district'),
       ]))"
       @click.away="searchOpen = false">
+    @if($gtmId !== '')
+        <noscript><iframe src="https://www.googletagmanager.com/ns.html?id={{ urlencode($gtmId) }}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+    @endif
+    @if(trim($bodyScripts) !== '')
+        {!! $bodyScripts !!}
+    @endif
 
     <!-- EN ÜST NANE YEŞİLİ DUYURU ŞERİDİ -->
     <div x-show="promoBanner" class="bg-emerald-100/90 border-b border-emerald-200 text-emerald-950 text-[11px] sm:text-xs font-bold px-3 py-2 relative z-40">
@@ -1081,6 +1158,129 @@
     @if(request()->routeIs('home', 'products.index', 'category.show'))
         <x-flash-deal-widget />
     @endif
+
+    <!-- Birinci Taraf Analitik, Organik/Reklam İlişkilendirme ve WhatsApp/Telefon Dönüşüm Dinleyici -->
+    <script>
+        (function () {
+            if (window.tbAnalyticsInitialized) return;
+            window.tbAnalyticsInitialized = true;
+
+            var VID_KEY = 'tb_vid_v1';
+            var SID_KEY = 'tb_sid_v1';
+            var ATTR_KEY = 'tb_attr_v1';
+
+            function randId(prefix) {
+                return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 9);
+            }
+
+            function getVisitorId() {
+                try {
+                    var vid = localStorage.getItem(VID_KEY);
+                    if (!vid) { vid = randId('v'); localStorage.setItem(VID_KEY, vid); }
+                    return vid;
+                } catch (e) { return randId('v'); }
+            }
+
+            function getSessionKey() {
+                try {
+                    var sid = sessionStorage.getItem(SID_KEY);
+                    if (!sid) { sid = randId('s'); sessionStorage.setItem(SID_KEY, sid); }
+                    return sid;
+                } catch (e) { return randId('s'); }
+            }
+
+            function readUrlAttribution() {
+                var qs = new URLSearchParams(window.location.search || '');
+                var keys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'gclid', 'wbraid', 'gbraid', 'fbclid'];
+                var found = {};
+                var hasAny = false;
+                keys.forEach(function (k) {
+                    var v = qs.get(k);
+                    if (v && v.trim() !== '') { found[k] = v.trim().slice(0, 190); hasAny = true; }
+                });
+                if (hasAny) {
+                    found.referrer = document.referrer || '';
+                    found.landing_path = window.location.pathname || '/';
+                    try {
+                        sessionStorage.setItem(ATTR_KEY, JSON.stringify(found));
+                        localStorage.setItem(ATTR_KEY + '_last', JSON.stringify(found));
+                    } catch (e) {}
+                    return found;
+                }
+                try {
+                    var saved = sessionStorage.getItem(ATTR_KEY) || localStorage.getItem(ATTR_KEY + '_last');
+                    if (saved) return JSON.parse(saved) || {};
+                } catch (e) {}
+                return document.referrer ? { referrer: document.referrer } : {};
+            }
+
+            var currentAttr = readUrlAttribution();
+            window.tbAttr = {
+                get: function () { return currentAttr || {}; }
+            };
+
+            window.tbTrack = function (eventType, extra) {
+                try {
+                    var cfg = window.tbTagConfig || {};
+                    if (!cfg.collectUrl) return;
+                    var payload = Object.assign({
+                        event_type: eventType || 'pageview',
+                        path: window.location.pathname || '/',
+                        page_title: (document.title || '').slice(0, 240),
+                        referrer: document.referrer || (currentAttr.referrer || ''),
+                        visitor_id: getVisitorId(),
+                        session_key: getSessionKey(),
+                        attribution: currentAttr || {}
+                    }, extra || {});
+
+                    var body = JSON.stringify(payload);
+                    if (navigator.sendBeacon && body.length < 16000) {
+                        var blob = new Blob([body], { type: 'application/json' });
+                        navigator.sendBeacon(cfg.collectUrl, blob);
+                    } else {
+                        fetch(cfg.collectUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                            body: body,
+                            keepalive: true
+                        }).catch(function () {});
+                    }
+                } catch (e) {}
+            };
+
+            var scheduleView = window.requestIdleCallback || function (cb) { setTimeout(cb, 250); };
+            scheduleView(function () { window.tbTrack('pageview'); });
+
+            document.addEventListener('click', function (e) {
+                var link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+                if (!link) return;
+                var href = (link.getAttribute('href') || '').trim();
+                var cfg = window.tbTagConfig || {};
+                var conv = cfg.conversions || {};
+
+                if (href.indexOf('wa.me/') !== -1 || href.indexOf('whatsapp.com/') !== -1) {
+                    window.tbTrack('whatsapp_click', { path: window.location.pathname || '/' });
+                    if (typeof window.gtag === 'function') {
+                        window.gtag('event', 'contact', { method: 'whatsapp', page_location: window.location.href });
+                        if (conv.whatsapp) {
+                            window.gtag('event', 'conversion', { send_to: conv.whatsapp });
+                        }
+                    }
+                    if (typeof window.fbq === 'function') { window.fbq('track', 'Contact'); }
+                } else if (href.indexOf('tel:') === 0) {
+                    window.tbTrack('phone_click', { path: window.location.pathname || '/' });
+                    if (typeof window.gtag === 'function') {
+                        window.gtag('event', 'contact', { method: 'phone', page_location: window.location.href });
+                        if (conv.phone) {
+                            window.gtag('event', 'conversion', { send_to: conv.phone });
+                        }
+                    }
+                    if (typeof window.fbq === 'function') { window.fbq('track', 'Contact'); }
+                }
+            }, { passive: true });
+        })();
+    </script>
+    @stack('scripts')
 
 </body>
 </html>
