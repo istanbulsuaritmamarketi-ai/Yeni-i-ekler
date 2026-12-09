@@ -61,15 +61,11 @@
     <meta name="twitter:description" content="{{ $pageDescription }}">
     <meta name="twitter:image" content="{{ $ogImage }}">
 
-    <!-- Self-Hosted Türkçe Figtree Fontları (0 harici Google Font isteği) & Asenkron İkonlar -->
+    <!-- Self-Hosted Türkçe Figtree & Hafif FontAwesome İkonları (0 3. Parti İsteği) -->
     <link rel="preload" as="font" type="font/woff2" href="/fonts/figtree-latin-400.woff2" crossorigin>
     <link rel="preload" as="font" type="font/woff2" href="/fonts/figtree-latin-700.woff2" crossorigin>
     <link rel="preload" as="font" type="font/woff2" href="/fonts/figtree-latin-ext-400.woff2" crossorigin>
-    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'">
-    <noscript>
-        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    </noscript>
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/fa/fa-solid-900.woff2?v=651sub" crossorigin>
     @stack('head')
 
     <!-- Global Organization, LocalBusiness (Florist) & WebSite Schema.org JSON-LD -->
@@ -156,7 +152,34 @@
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     </style>
 
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @php
+        $useViteHot = is_file(public_path('hot'));
+        $viteCssInline = null;
+        $viteJsSrc = null;
+        if (! $useViteHot && is_file(public_path('build/manifest.json'))) {
+            $manifest = json_decode((string) @file_get_contents(public_path('build/manifest.json')), true) ?: [];
+            $cssRel = $manifest['resources/css/app.css']['file'] ?? null;
+            $jsRel = $manifest['resources/js/app.js']['file'] ?? null;
+            if ($cssRel && is_file(public_path('build/' . $cssRel))) {
+                $viteCssInline = @file_get_contents(public_path('build/' . $cssRel));
+            }
+            if ($jsRel && is_file(public_path('build/' . $jsRel))) {
+                $viteJsSrc = '/build/' . $jsRel;
+            }
+        }
+        $faSubsetCss = is_file(public_path('css/fa-subset.min.css'))
+            ? @file_get_contents(public_path('css/fa-subset.min.css'))
+            : null;
+    @endphp
+    @if($faSubsetCss)
+        <style>{!! $faSubsetCss !!}</style>
+    @endif
+    @if(! $useViteHot && $viteCssInline && $viteJsSrc)
+        <style>{!! $viteCssInline !!}</style>
+        <script type="module" src="{{ $viteJsSrc }}"></script>
+    @else
+        @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @endif
 </head>
 <body class="font-sans antialiased text-slate-800 bg-[#fbf9fa] flex flex-col min-h-screen overflow-x-hidden w-full max-w-full pb-16 lg:pb-0"
       x-data="{
@@ -706,12 +729,12 @@
         </div>
 
         <div class="max-w-[1720px] mx-auto pt-14 pb-10 px-4 sm:px-6 lg:px-8 xl:px-12">
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-10 mb-12">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8 lg:gap-10 mb-12">
                 <!-- Col 1: Brand & Hakkımızda -->
-                <div>
-                    <div class="flex items-center gap-2.5 mb-4">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2.5 mb-4 min-w-0">
                         <img src="{{ $headerLogoSrc }}" alt="" aria-hidden="true" width="40" height="40" loading="lazy" decoding="async" class="w-10 h-10 rounded-2xl shadow-md border border-slate-700 shrink-0 object-contain">
-                        <span class="text-2xl font-black text-white tracking-tight">Taze<span class="text-rose-500 font-extrabold italic">Buketler</span><span class="text-emerald-400 text-lg">.com</span></span>
+                        <span class="text-lg xl:text-xl font-black text-white tracking-tight whitespace-nowrap">Taze<span class="text-rose-500 font-extrabold italic">Buketler</span><span class="text-emerald-400 text-sm xl:text-base">.com</span></span>
                     </div>
                     <p class="text-slate-300 text-xs sm:text-sm leading-relaxed">
                         TazeBuketler.com, sevdiklerinize en taze duyguları ulaştırmak için taze mezat çiçekleri, özenli el bağlama buketler ve fotoğraflı teslimat güvencesi sunar.

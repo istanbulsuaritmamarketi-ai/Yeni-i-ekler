@@ -4,6 +4,18 @@ namespace App\Support;
 
 class MediaUrl
 {
+    /** @var array<string, ?string> */
+    protected static array $resolveMemo = [];
+
+    /** @var array<string, ?string> */
+    protected static array $variantMemo = [];
+
+    public static function clearMemo(): void
+    {
+        self::$resolveMemo = [];
+        self::$variantMemo = [];
+    }
+
     /**
      * Resolve a stored media path across storage, public images, and web roots with filemtime cache-busting.
      */
@@ -16,6 +28,11 @@ class MediaUrl
 
         if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
             return $path;
+        }
+
+        $memoKey = $path.'|'.($fallback ?? '');
+        if (array_key_exists($memoKey, self::$resolveMemo)) {
+            return self::$resolveMemo[$memoKey];
         }
 
         $cleanPath = ltrim($path, '/');
@@ -31,7 +48,7 @@ class MediaUrl
             if (is_file($fullPath)) {
                 $version = @filemtime($fullPath);
 
-                return asset($relative).($version ? '?v='.$version : '');
+                return self::$resolveMemo[$memoKey] = asset($relative).($version ? '?v='.$version : '');
             }
         }
 
@@ -43,14 +60,14 @@ class MediaUrl
                 ? route('media.public', ['path' => $cleanPath])
                 : url('/medya/'.$cleanPath);
 
-            return $url.($version ? '?v='.$version : '');
+            return self::$resolveMemo[$memoKey] = $url.($version ? '?v='.$version : '');
         }
 
         $legacyStorage = public_path('storage/'.$cleanPath);
         if (is_file($legacyStorage)) {
             $version = @filemtime($legacyStorage);
 
-            return asset('storage/'.$cleanPath).($version ? '?v='.$version : '');
+            return self::$resolveMemo[$memoKey] = asset('storage/'.$cleanPath).($version ? '?v='.$version : '');
         }
 
         return $fallback ? asset($fallback) : null;
@@ -64,6 +81,11 @@ class MediaUrl
         $raw = trim((string) $pathOrUrl);
         if ($raw === '') {
             return $fallback ? asset($fallback) : null;
+        }
+
+        $memoKey = $raw.'|'.$width.'|'.($fallback ?? '');
+        if (array_key_exists($memoKey, self::$variantMemo)) {
+            return self::$variantMemo[$memoKey];
         }
 
         $pathOnly = $raw;
@@ -89,11 +111,11 @@ class MediaUrl
             if (is_file($thumbFull)) {
                 $version = @filemtime($thumbFull);
 
-                return asset($thumbRel).($version ? '?v='.$version : '');
+                return self::$variantMemo[$memoKey] = asset($thumbRel).($version ? '?v='.$version : '');
             }
         }
 
-        return self::resolve($pathOrUrl, $fallback);
+        return self::$variantMemo[$memoKey] = self::resolve($pathOrUrl, $fallback);
     }
 
     /**

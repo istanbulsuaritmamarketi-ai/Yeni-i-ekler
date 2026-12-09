@@ -30,81 +30,105 @@ class AppServiceProvider extends ServiceProvider
             return '/'.ltrim($path, '/');
         });
 
-        // Share settings globally to all views (Konsol komutlarını kilitlememesi için try-catch ile korunur)
-        try {
-            if (!app()->runningInConsole() || app()->runningUnitTests()) {
-                if (Schema::hasTable('settings')) {
-                    $settings = Setting::all()->pluck('value', 'key')->toArray();
+        // Cache invalidation: clear guest page cache & storefront caches whenever catalog/CMS data changes
+        foreach ([
+            \App\Models\Banner::class,
+            \App\Models\Category::class,
+            \App\Models\Faq::class,
+            \App\Models\FeatureFlag::class,
+            \App\Models\Gift::class,
+            \App\Models\Page::class,
+            \App\Models\Product::class,
+            \App\Models\ProductImage::class,
+            \App\Models\Region::class,
+            \App\Models\Review::class,
+            \App\Models\Setting::class,
+        ] as $cacheModel) {
+            $cacheModel::saved(fn () => \App\Http\Middleware\GuestPageCache::flushAll());
+            $cacheModel::deleted(fn () => \App\Http\Middleware\GuestPageCache::flushAll());
+        }
 
-                    // Eğer iletişim bilgileri boş veya eski/deneme değerleriyse resmi mağaza bilgilerini ata
-                    $rawPhone = trim((string) ($settings['phone'] ?? ''));
-                    if ($rawPhone === '' || str_contains($rawPhone, '555 55 55') || $rawPhone === '0501 379 82 36' || $rawPhone === '0850 300 34 34') {
-                        $settings['phone'] = '+90 850 302 06 51';
-                    }
+        // Lazy View::composer tied strictly to current Request object so multi-request test suites always get fresh data while GuestPageCache hits run 0 queries
+        $lastRequestObjId = null;
+        View::composer('*', function () use (&$lastRequestObjId): void {
+            $reqObjId = app()->bound('request') ? spl_object_id(request()) : null;
+            if ($reqObjId !== null && $lastRequestObjId === $reqObjId) {
+                return;
+            }
+            $lastRequestObjId = $reqObjId;
 
-                    $rawWhatsapp = preg_replace('/\D+/', '', (string) ($settings['whatsapp'] ?? ''));
-                    if ($rawWhatsapp === '' || str_contains($rawWhatsapp, '5555555') || $rawWhatsapp === '905013798236') {
-                        $settings['whatsapp'] = '908503020651';
-                    } else {
-                        $settings['whatsapp'] = $rawWhatsapp;
-                    }
+            try {
+                if (app()->runningInConsole() && ! app()->runningUnitTests()) {
+                    return;
+                }
 
-                    $rawEmail = trim((string) ($settings['email'] ?? ''));
-                    if ($rawEmail === '' || str_contains($rawEmail, 'yigitdijital') || str_contains($rawEmail, 'destek@tazecicekler') || str_contains($rawEmail, 'destek@tazebuketler')) {
-                        $settings['email'] = 'tazebuketler@gmail.com';
-                    }
+                $resolveSettings = function (): array {
+                    $settings = [];
+                    if (Schema::hasTable('settings')) {
+                        $settings = Setting::all()->pluck('value', 'key')->toArray();
 
-                    $rawAddress = trim((string) ($settings['address'] ?? ''));
-                    if ($rawAddress === '' || str_contains($rawAddress, 'Bağdat Caddesi') || str_contains($rawAddress, 'Acıbadem Mah') || str_contains($rawAddress, 'Atatürk Cad')) {
-                        $settings['address'] = 'Sultaniye Mah. Doğan Araslı Blv. No: 152 A, Esenyurt / İstanbul';
-                    }
+                        // Eğer iletişim bilgileri boş veya eski/deneme değerleriyse resmi mağaza bilgilerini ata
+                        $rawPhone = trim((string) ($settings['phone'] ?? ''));
+                        if ($rawPhone === '' || str_contains($rawPhone, '555 55 55') || $rawPhone === '0501 379 82 36' || $rawPhone === '0850 300 34 34') {
+                            $settings['phone'] = '+90 850 302 06 51';
+                        }
 
-                    $rawCompany = trim((string) ($settings['company_name'] ?? ''));
-                    if ($rawCompany === '' || $rawCompany === 'TazeBuketler.com' || str_contains($rawCompany, 'Taze Çiçekler') || str_contains($rawCompany, 'Su Arıtma')) {
-                        $settings['company_name'] = 'Yunus Uzar — TazeBuketler.com';
+                        $rawWhatsapp = preg_replace('/\D+/', '', (string) ($settings['whatsapp'] ?? ''));
+                        if ($rawWhatsapp === '' || str_contains($rawWhatsapp, '5555555') || $rawWhatsapp === '905013798236') {
+                            $settings['whatsapp'] = '908503020651';
+                        } else {
+                            $settings['whatsapp'] = $rawWhatsapp;
+                        }
+
+                        $rawEmail = trim((string) ($settings['email'] ?? ''));
+                        if ($rawEmail === '' || str_contains($rawEmail, 'yigitdijital') || str_contains($rawEmail, 'destek@tazecicekler') || str_contains($rawEmail, 'destek@tazebuketler')) {
+                            $settings['email'] = 'tazebuketler@gmail.com';
+                        }
+
+                        $rawAddress = trim((string) ($settings['address'] ?? ''));
+                        if ($rawAddress === '' || str_contains($rawAddress, 'Bağdat Caddesi') || str_contains($rawAddress, 'Acıbadem Mah') || str_contains($rawAddress, 'Atatürk Cad')) {
+                            $settings['address'] = 'Sultaniye Mah. Doğan Araslı Blv. No: 152 A, Esenyurt / İstanbul';
+                        }
+
+                        $rawCompany = trim((string) ($settings['company_name'] ?? ''));
+                        if ($rawCompany === '' || $rawCompany === 'TazeBuketler.com' || str_contains($rawCompany, 'Taze Çiçekler') || str_contains($rawCompany, 'Su Arıtma')) {
+                            $settings['company_name'] = 'Yunus Uzar — TazeBuketler.com';
+                        }
                     }
 
                     $themeKey = $settings['theme_preset'] ?? env('THEME', 'indigo');
                     $themePalette = config("theme.palettes.{$themeKey}", config('theme.palettes.indigo'));
 
-                    View::share('siteSettings', $settings);
-                    View::share('siteMode', env('SITE_MODE', 'core'));
-                    View::share('currentTheme', $themePalette);
-                    View::share('currentThemeKey', $themeKey);
+                    return [
+                        'siteSettings' => $settings,
+                        'themeKey' => $themeKey,
+                        'themePalette' => $themePalette,
+                    ];
+                };
 
-                    if (Schema::hasTable('regions')) {
-                        $turkeyLocations = \Illuminate\Support\Facades\Cache::remember('turkey_locations_all', 86400, function () {
-                            return \App\Models\Region::where('is_active', true)
-                                ->orderBy('city')
-                                ->orderBy('name')
-                                ->get(['id', 'city', 'name'])
-                                ->groupBy('city')
-                                ->map(fn($districts) => $districts->pluck('name', 'id')->toArray())
-                                ->toArray();
-                        });
-                        View::share('turkeyLocations', $turkeyLocations);
-                    }
+                $bootData = app()->runningUnitTests()
+                    ? $resolveSettings()
+                    : \Illuminate\Support\Facades\Cache::remember('tb_boot_settings_v2', 300, $resolveSettings);
 
-                    if (Schema::hasTable('categories')) {
-                        $navCategories = Category::where('is_active', true)
-                            ->withCount(['products' => fn ($q) => $q->where('is_active', true)])
-                            ->orderBy('sort_order')
-                            ->orderBy('id')
-                            ->get();
-                        View::share('navCategories', $navCategories);
-                    }
-                } else {
-                    $themeKey = env('THEME', 'indigo');
-                    $themePalette = config("theme.palettes.{$themeKey}", config('theme.palettes.indigo'));
-
-                    View::share('siteMode', env('SITE_MODE', 'core'));
-                    View::share('currentTheme', $themePalette);
-                    View::share('currentThemeKey', $themeKey);
+                if (! empty($bootData['siteSettings'])) {
+                    View::share('siteSettings', $bootData['siteSettings']);
                 }
+                View::share('siteMode', env('SITE_MODE', 'core'));
+                View::share('currentTheme', $bootData['themePalette']);
+                View::share('currentThemeKey', $bootData['themeKey']);
+
+                if (Schema::hasTable('categories')) {
+                    $navCategories = Category::where('is_active', true)
+                        ->withCount(['products' => fn ($q) => $q->where('is_active', true)])
+                        ->orderBy('sort_order')
+                        ->orderBy('id')
+                        ->get();
+                    View::share('navCategories', $navCategories);
+                }
+            } catch (\Throwable $e) {
+                // Veritabanı henüz oluşmamış veya bağlantı yapılandırılmamışsa artisan komutlarını kesintiye uğratma
             }
-        } catch (\Throwable $e) {
-            // Veritabanı henüz oluşmamış veya bağlantı yapılandırılmamışsa artisan komutlarını kesintiye uğratma
-        }
+        });
 
         if (app()->environment('production')) {
             URL::forceScheme('https');

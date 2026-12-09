@@ -1887,4 +1887,47 @@ class StorefrontEnhancementsTest extends TestCase
             ->assertSee('villain-order-sound.js', false)
             ->assertSee('siparis-geldi-villain.mp3', false);
     }
+
+    public function test_soft_pastel_banners_inline_css_local_icons_ard_and_guest_page_cache(): void
+    {
+        \App\Http\Middleware\GuestPageCache::flushAll();
+
+        $home = $this->get('/')
+            ->assertStatus(200)
+            ->assertDontSee('from-slate-950/85', false)
+            ->assertDontSee('from-slate-950/90', false)
+            ->assertDontSee('cdnjs.cloudflare.com', false)
+            ->assertSee('fa-solid-900.woff2?v=651sub', false)
+            ->assertSee('-320.webp', false)
+            ->assertSee('bg-[#FDF0F4]', false);
+
+        $html = $home->getContent();
+        $this->assertStringNotContainsString('<link rel="stylesheet" href="/build/assets/', $html);
+        $this->assertStringNotContainsString('__TB_CSRF_TOKEN__', $html);
+
+        $this->get('/.well-known/ard.json')
+            ->assertStatus(200)
+            ->assertJsonStructure(['specVersion', 'entries']);
+
+        \App\Http\Middleware\GuestPageCache::$enabledInTests = true;
+        try {
+            $miss = $this->get('/iletisim');
+            $miss->assertStatus(200);
+            $this->assertSame('MISS', $miss->headers->get('X-Page-Cache'));
+            $this->assertStringNotContainsString('__TB_CSRF_TOKEN__', $miss->getContent());
+
+            $hit = $this->get('/iletisim');
+            $hit->assertStatus(200);
+            $this->assertSame('HIT', $hit->headers->get('X-Page-Cache'));
+            $this->assertStringNotContainsString('__TB_CSRF_TOKEN__', $hit->getContent());
+
+            \App\Http\Middleware\GuestPageCache::flushAll();
+            $afterFlush = $this->get('/iletisim');
+            $afterFlush->assertStatus(200);
+            $this->assertSame('MISS', $afterFlush->headers->get('X-Page-Cache'));
+        } finally {
+            \App\Http\Middleware\GuestPageCache::$enabledInTests = false;
+            \App\Http\Middleware\GuestPageCache::flushAll();
+        }
+    }
 }

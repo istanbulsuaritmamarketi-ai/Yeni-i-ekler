@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\GuestPageCache;
 use App\Http\Middleware\IsAdmin;
 use App\Http\Middleware\UtmTracking;
 use Illuminate\Foundation\Application;
@@ -21,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->web(append: [
             UtmTracking::class,
+            GuestPageCache::class,
         ]);
 
         $middleware->validateCsrfTokens(except: [

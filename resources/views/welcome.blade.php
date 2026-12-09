@@ -1,5 +1,5 @@
 @php
-    $heroBannerModel = \App\Models\Banner::where('is_active', true)->where('position', 'grid_7')->first();
+    $heroBannerModel = isset($banners) ? $banners->firstWhere('position', 'grid_7') : \App\Models\Banner::where('is_active', true)->where('position', 'grid_7')->first();
     $heroPreloadAttrs = \App\Models\Banner::responsiveAttributes($heroBannerModel, 'images/banners/hero-main.webp', [600, 900], 1280);
 @endphp
 @push('head')
@@ -8,7 +8,7 @@
 <x-frontend-layout>
 
     <!-- 1. KAMPANYA & ÖNE ÇIKANLAR BANNER VİTRİNİ -->
-    <x-hero-banner-grid />
+    <x-hero-banner-grid :banners="$banners ?? null" />
 
     <!-- 2. PASTEL ARKA PLANLI HIZLI KATEGORİ ŞERİDİ (Çiçeksepeti Stili) -->
     <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 pt-2 pb-5 w-full overflow-hidden">
@@ -83,52 +83,52 @@
         </section>
     @endif
 
-    <!-- 3.5 ÇİÇEKSEPETİ STİLİ 2'Lİ GENİŞ YAŞAM KAMPANYA BANNERLARI -->
+    <!-- 3.5 ÇİÇEKSEPETİ STİLİ 2'Lİ AYDINLIK PASTEL KAMPANYA BANNERLARI -->
     @php
         $b6 = $banners->firstWhere('position', 'grid_6');
         $b6Attrs = \App\Models\Banner::responsiveAttributes($b6, 'images/banners/promo-dogumgunu.webp', [480, 720], 1280);
         $colVazodaAttrs = \App\Models\Banner::responsiveAttributes(null, 'images/banners/col-vazoda.webp', [480, 720], 1280);
     @endphp
     <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 py-4 w-full overflow-hidden">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 items-stretch">
             <a href="{{ $b6->link_url ?? route('products.index', ['search' => 'Doğum Günü']) }}"
-               class="relative rounded-2xl overflow-hidden min-h-[195px] sm:h-[225px] group block border border-slate-200/70 surface-soft">
+               class="relative rounded-2xl overflow-hidden min-h-[212px] sm:min-h-[238px] group flex flex-col bg-[#FFF8EE] border border-amber-200/75 surface-soft">
                 <img src="{{ $b6Attrs['src'] }}"
                      @if($b6Attrs['srcset']) srcset="{{ $b6Attrs['srcset'] }}" sizes="(max-width: 767px) calc(100vw - 24px), 48vw" @endif
                      alt="{{ $b6->title ?? 'Doğum Günü & Kutlama Buketleri' }}"
-                     width="640" height="225" loading="lazy" decoding="async"
-                     class="w-full h-full object-cover object-center">
-                <div class="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-950/45 to-transparent"></div>
-                <div class="absolute inset-0 p-5 sm:p-6 flex flex-col justify-between max-w-md">
+                     width="640" height="220" loading="lazy" decoding="async"
+                     class="absolute inset-0 w-full h-full object-cover object-right transition-transform duration-500 group-hover:scale-[1.02]">
+                <div class="absolute inset-y-0 left-0 w-[64%] sm:w-[58%] bg-gradient-to-r from-[#FFF8EE] via-[#FFF8EE]/90 sm:via-[#FFF8EE]/78 to-transparent pointer-events-none"></div>
+                <div class="relative z-10 flex-1 p-5 sm:p-6 flex flex-col justify-between gap-3 max-w-[60%] sm:max-w-[56%]">
                     <div>
                         <span class="inline-block px-3 py-0.5 bg-emerald-700 text-white text-[10px] font-black uppercase rounded-full">AYNI GÜN TESLİMAT</span>
-                        <h2 class="text-lg sm:text-xl font-black text-white leading-tight mt-2 line-clamp-2">{{ $b6->title ?? 'Doğum Günü & Kutlama Buketleri' }}</h2>
-                        <p class="text-xs text-slate-200 mt-1 line-clamp-1">{{ $b6->subtitle ?? 'Sevdiklerinize neşe dolu taze renkler gönderin.' }}</p>
+                        <h2 class="text-lg sm:text-xl font-black text-slate-900 leading-tight mt-2 line-clamp-2">{{ $b6->title ?? 'Doğum Günü & Kutlama Buketleri' }}</h2>
+                        <p class="text-xs text-slate-700 font-medium mt-1 line-clamp-2">{{ $b6->subtitle ?? 'Sevdiklerinize neşe dolu taze renkler gönderin.' }}</p>
                     </div>
-                    <span class="text-xs font-black text-rose-300 group-hover:text-white inline-flex items-center gap-1.5 transition">
+                    <span class="text-xs font-black text-rose-700 group-hover:text-rose-900 inline-flex items-center gap-1.5 transition">
                         <span>{{ $b6->button_text ?? 'Seçimi Gör' }}</span>
-                        <i class="fas fa-arrow-right text-[10px]"></i>
+                        <i class="fas fa-arrow-right text-[10px] group-hover:translate-x-1 transition-transform"></i>
                     </span>
                 </div>
             </a>
 
             <a href="{{ route('category.show', 'vazoda-ve-kutuda-cicekler') }}"
-               class="relative rounded-2xl overflow-hidden min-h-[195px] sm:h-[225px] group block border border-slate-200/70 surface-soft">
+               class="relative rounded-2xl overflow-hidden min-h-[212px] sm:min-h-[238px] group flex flex-col bg-[#FFF3F6] border border-rose-200/75 surface-soft">
                 <img src="{{ $colVazodaAttrs['src'] }}"
                      @if($colVazodaAttrs['srcset']) srcset="{{ $colVazodaAttrs['srcset'] }}" sizes="(max-width: 767px) calc(100vw - 24px), 48vw" @endif
                      alt="Özel Vazoda & Hediye Aranjmanları"
-                     width="640" height="225" loading="lazy" decoding="async"
-                     class="w-full h-full object-cover object-center">
-                <div class="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-950/45 to-transparent"></div>
-                <div class="absolute inset-0 p-5 sm:p-6 flex flex-col justify-between max-w-md">
+                     width="640" height="220" loading="lazy" decoding="async"
+                     class="absolute inset-0 w-full h-full object-cover object-[76%_center] transition-transform duration-500 group-hover:scale-[1.02]">
+                <div class="absolute inset-y-0 left-0 w-[64%] sm:w-[58%] bg-gradient-to-r from-[#FFF3F6] via-[#FFF3F6]/90 sm:via-[#FFF3F6]/80 to-transparent pointer-events-none"></div>
+                <div class="relative z-10 flex-1 p-5 sm:p-6 flex flex-col justify-between gap-3 max-w-[60%] sm:max-w-[56%]">
                     <div>
                         <span class="inline-block px-3 py-0.5 bg-rose-600 text-white text-[10px] font-black uppercase rounded-full">ATÖLYE TASARIMLARI</span>
-                        <h2 class="text-lg sm:text-xl font-black text-white leading-tight mt-2 line-clamp-2">Vazoda Zarif Tasarımlar</h2>
-                        <p class="text-xs text-slate-200 mt-1 line-clamp-1">Cam vazoda uzun ömürlü gül, papatya ve lilyum aranjmanları.</p>
+                        <h2 class="text-lg sm:text-xl font-black text-slate-900 leading-tight mt-2 line-clamp-2">Vazoda Zarif Tasarımlar</h2>
+                        <p class="text-xs text-slate-700 font-medium mt-1 line-clamp-2">Cam vazoda uzun ömürlü gül, papatya ve lilyum aranjmanları.</p>
                     </div>
-                    <span class="text-xs font-black text-emerald-300 group-hover:text-white inline-flex items-center gap-1.5 transition">
+                    <span class="text-xs font-black text-emerald-800 group-hover:text-emerald-950 inline-flex items-center gap-1.5 transition">
                         <span>Aranjmanları İncele</span>
-                        <i class="fas fa-arrow-right text-[10px]"></i>
+                        <i class="fas fa-arrow-right text-[10px] group-hover:translate-x-1 transition-transform"></i>
                     </span>
                 </div>
             </a>
@@ -262,8 +262,8 @@
                     </a>
                 </div>
 
-                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-5">
-                    @foreach($catShowcase->products->take(5) as $catProd)
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+                    @foreach($catShowcase->products->take(4) as $catProd)
                         <x-product-card :product="$catProd" :category-label="$catShowcase->name" />
                     @endforeach
                 </div>
@@ -271,7 +271,7 @@
         @endforeach
     @endif
 
-    <!-- 6.5 DÖNÜŞÜMLÜ 3'LÜ GÖNDERİM AMACI YAŞAM BANNERLARI -->
+    <!-- 6.5 DÖNÜŞÜMLÜ 3'LÜ SOFT PASTEL GÖNDERİM AMACI BANNERLARI -->
     @php
         $occBanners = [
             [
@@ -279,7 +279,9 @@
                 'url' => route('products.index', ['occasions' => ['ask']]),
                 'alt' => 'Sevgiliye & Yıldönümü Çiçekleri',
                 'badge' => 'Aşk &amp; Yıldönümü',
-                'badge_color' => 'text-rose-200',
+                'bg' => 'bg-[#FDF0F4] border-rose-200/75',
+                'grad' => 'from-[#FDF0F4] via-[#FDF0F4]/90 to-transparent',
+                'badge_color' => 'text-rose-700',
                 'title' => 'Sevgiliye Kırmızı Güller',
             ],
             [
@@ -287,37 +289,44 @@
                 'url' => route('products.index', ['occasions' => ['yeni-is']]),
                 'alt' => 'Yeni İş & Terfi Orkideleri',
                 'badge' => 'Ofis &amp; Kutlama',
-                'badge_color' => 'text-emerald-200',
-                'title' => 'Yeni İş &amp; Terfi Orkideleri',
+                'bg' => 'bg-[#EFF8F3] border-emerald-200/75',
+                'grad' => 'from-[#EFF8F3] via-[#EFF8F3]/90 to-transparent',
+                'badge_color' => 'text-emerald-800',
+                'title' => 'Yeni İş & Terfi Orkideleri',
             ],
             [
                 'attrs' => \App\Models\Banner::responsiveAttributes(null, 'images/banners/col-buketler.webp', [480, 720], 1280),
                 'url' => route('products.index', ['occasions' => ['gecmis-olsun']]),
                 'alt' => 'Geçmiş Olsun & Moral Buketleri',
                 'badge' => 'Moral &amp; Tebessüm',
-                'badge_color' => 'text-amber-200',
+                'bg' => 'bg-[#F3EEFE] border-purple-200/75',
+                'grad' => 'from-[#EFE8FD] via-[#EFE8FD]/90 to-transparent',
+                'badge_color' => 'text-purple-800',
                 'title' => 'Geçmiş Olsun Buketleri',
             ],
         ];
     @endphp
     <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 py-4 w-full overflow-hidden">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-stretch">
             @foreach ($occBanners as $ob)
                 <a href="{{ $ob['url'] }}"
-                   class="relative rounded-2xl overflow-hidden h-[155px] sm:h-[175px] group block border border-slate-200/70 surface-soft surface-soft-hover">
+                   class="relative rounded-2xl overflow-hidden min-h-[155px] sm:min-h-[175px] group flex flex-col border {{ $ob['bg'] }} surface-soft surface-soft-hover">
                     <img src="{{ $ob['attrs']['src'] }}"
                          srcset="{{ $ob['attrs']['srcset'] }}"
                          sizes="(max-width: 639px) 94vw, (max-width: 1279px) 32vw, 540px"
                          alt="{{ $ob['alt'] }}"
                          width="440" height="175" loading="lazy" decoding="async"
-                         class="w-full h-full object-cover object-center">
-                    <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/40 to-transparent"></div>
-                    <div class="absolute inset-x-0 bottom-0 p-4 flex items-end justify-between gap-2">
+                         class="absolute inset-0 w-full h-full object-cover object-right transition-transform duration-500 group-hover:scale-[1.03]">
+                    <div class="absolute inset-y-0 left-0 w-[64%] sm:w-[58%] bg-gradient-to-r {{ $ob['grad'] }} pointer-events-none"></div>
+                    <div class="relative z-10 flex-1 p-4 sm:p-5 flex flex-col justify-between gap-3 max-w-[62%]">
                         <div>
                             <span class="text-[10px] font-black uppercase {{ $ob['badge_color'] }} block">{!! $ob['badge'] !!}</span>
-                            <h2 class="text-base sm:text-lg font-black text-white">{{ $ob['title'] }}</h2>
+                            <h2 class="text-base sm:text-lg font-black text-slate-900 leading-tight mt-0.5">{{ $ob['title'] }}</h2>
                         </div>
-                        <i class="fas fa-arrow-right text-white text-xs group-hover:translate-x-1 transition-transform" aria-hidden="true"></i>
+                        <span class="inline-flex items-center gap-1.5 text-xs font-black text-slate-800 group-hover:text-rose-700 transition">
+                            <span>Keşfet</span>
+                            <i class="fas fa-arrow-right text-[10px] group-hover:translate-x-1 transition-transform" aria-hidden="true"></i>
+                        </span>
                     </div>
                 </a>
             @endforeach

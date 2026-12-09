@@ -97,10 +97,19 @@ Route::get('/proje/{slug}', [ProjectController::class, 'show'])->name('projects.
 // KVKK Çerez Rıza Kaydı (Public Endpoint)
 Route::post('/cookie-consent/log', [CookieConsentController::class, 'store'])->name('cookieConsent.store');
 
-// SEO XML Sitemap, Robots.txt & Google Merchant Center (Google Alışveriş)
+// SEO XML Sitemap, Robots.txt, ARD & Google Merchant Center (Google Alışveriş)
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
 Route::get('/robots.txt', [SitemapController::class, 'robots'])->name('robots');
 Route::get('/llms.txt', [SitemapController::class, 'llms'])->name('llms');
+Route::get('/.well-known/ard.json', function () {
+    $file = public_path('.well-known/ard.json');
+    $json = is_file($file) ? @file_get_contents($file) : '{"specVersion":"0.91","entries":[]}';
+
+    return response($json ?: '{"specVersion":"0.91","entries":[]}', 200, [
+        'Content-Type' => 'application/json; charset=utf-8',
+        'Cache-Control' => 'public, max-age=86400',
+    ]);
+})->name('wellknown.ard');
 Route::get('/google-shopping.xml', [FeedController::class, 'googleMerchant'])->name('feed.googleShopping');
 Route::get('/feed/google-merchant.xml', [FeedController::class, 'googleMerchant'])->name('feed.googleMerchant');
 

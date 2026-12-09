@@ -114,24 +114,24 @@ class Product extends Model
     }
 
     /**
-     * Responsive 480w default src and srcset for product cards.
+     * Responsive 320w default src and srcset ([320, 480]) for sharp mobile & desktop product cards.
      */
     public function getFeaturedCardSrcAttribute(): string
     {
-        return MediaUrl::variant($this->featured_image_url, 480, 'images/placeholder-flower.svg?v=2')
+        return MediaUrl::variant($this->featured_image_url, 320, 'images/placeholder-flower.svg?v=2')
             ?: $this->featured_image_url;
     }
 
     public function getFeaturedCardSrcsetAttribute(): string
     {
-        return MediaUrl::srcset($this->featured_image_url, [480], 1000);
+        return MediaUrl::srcset($this->featured_image_url, [320, 480], 1000);
     }
 
     public function getSecondaryCardSrcAttribute(): ?string
     {
         $sec = $this->secondary_image_url;
 
-        return $sec ? MediaUrl::variant($sec, 480) : null;
+        return $sec ? MediaUrl::variant($sec, 320) : null;
     }
 
     /**

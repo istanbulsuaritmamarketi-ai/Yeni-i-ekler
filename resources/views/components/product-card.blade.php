@@ -30,20 +30,22 @@
        @if($hoverImgUrl) @mouseenter.once="hoverLoaded = true" @touchstart.passive.once="hoverLoaded = true" @endif
        class="relative block w-full aspect-square bg-white overflow-hidden">
         <img src="{{ $primaryImgUrl }}"
-             @if($primarySrcset) srcset="{{ $primarySrcset }}" sizes="(max-width: 639px) 46vw, (max-width: 1023px) 31vw, 290px" @endif
+             @if($primarySrcset) srcset="{{ $primarySrcset }}" sizes="(max-width: 639px) 44vw, (max-width: 1023px) 30vw, 290px" @endif
              alt="{{ $product->name }}"
-             width="400"
-             height="400"
+             width="320"
+             height="320"
              loading="lazy"
              decoding="async"
              class="w-full h-full block {{ $primaryIsLifestyle ? 'object-cover scale-[1.01]' : 'object-contain p-2' }} transition-opacity duration-300 {{ $hoverImgUrl ? 'group-hover:opacity-0' : '' }}">
         @if($hoverImgUrl)
-            <img :src="hoverLoaded ? @js($hoverImgUrl) : null"
-                 alt="{{ $primaryIsLifestyle ? $product->name . ' beyaz arka plan stüdyo kesimi' : $product->name . ' stüdyo çekimi' }}"
-                 width="400"
-                 height="400"
-                 decoding="async"
-                 class="absolute inset-0 w-full h-full block {{ $primaryIsLifestyle ? 'bg-white object-contain p-2' : 'object-cover scale-[1.01]' }} opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
+            <template x-if="hoverLoaded">
+                <img src="{{ $hoverImgUrl }}"
+                     alt="{{ $primaryIsLifestyle ? $product->name . ' beyaz arka plan stüdyo kesimi' : $product->name . ' stüdyo çekimi' }}"
+                     width="320"
+                     height="320"
+                     decoding="async"
+                     class="absolute inset-0 w-full h-full block {{ $primaryIsLifestyle ? 'bg-white object-contain p-2' : 'object-cover scale-[1.01]' }} opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
+            </template>
         @endif
     </a>
 
