@@ -116,7 +116,7 @@ class OrderController extends Controller
     public function uploadPhoto(Request $request, Order $order)
     {
         $request->validate([
-            'preparation_photo' => 'required|image|mimes:jpeg,png,jpg,webp|max:12288',
+            'preparation_photo' => 'required|file|mimes:jpeg,png,jpg,webp|max:15360',
         ]);
 
         if ($request->hasFile('preparation_photo')) {
@@ -134,7 +134,7 @@ class OrderController extends Controller
         }
 
         return redirect()->route('admin.orders.show', $order)
-            ->with('success', '🌸 Atölye hazırlık fotoğrafı başarıyla yüklendi ve canlı sipariş takip sayfasına yansıtıldı.');
+            ->with('success', '🌸 Atölye hazırlık fotoğrafı yüklendi ve gönderici takip sayfasına yansıtıldı.');
     }
 
     public function print(Request $request, Order $order)

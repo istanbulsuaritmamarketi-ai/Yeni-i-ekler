@@ -261,7 +261,7 @@ class StorefrontEnhancementsTest extends TestCase
             'variant_key' => 'vip-51-gul',
             'price' => 1, // Sahte istemci fiyatı yok sayılmalı
             'region_id' => $region->id,
-            'delivery_date' => now()->format('Y-m-d'),
+            'delivery_date' => now()->addDay()->format('Y-m-d'),
             'delivery_time_slot' => '12:00-15:00',
         ]);
 
@@ -288,7 +288,7 @@ class StorefrontEnhancementsTest extends TestCase
             'recipient_institution' => 'Acıbadem Hastanesi Kardiyoloji',
             'address' => 'Bağdat Cad. No: 12 Kat: 3',
             'region_id' => $region->id,
-            'delivery_date' => now()->format('Y-m-d'),
+            'delivery_date' => now()->addDay()->format('Y-m-d'),
             'delivery_time_slot' => '12:00 - 15:00',
             'payment_method' => 'paytr',
         ]);
@@ -303,15 +303,17 @@ class StorefrontEnhancementsTest extends TestCase
 
     public function test_custom_bouquet_atelier_respects_empty_state_online_sales_ribbon_price_and_card_note(): void
     {
-        // Admin henüz dal eklemediğinde zarif boş durum korunmalı
-        BouquetStem::query()->delete();
-        BouquetSize::query()->delete();
-        BouquetPackage::query()->delete();
-        BouquetRibbon::query()->delete();
+        // Varsayılan tohumlamada hiçbir örnek çiçek/boyut/ambalaj/kurdele olmamalı, boş atölye durumu korunmalı
+        $this->assertSame(0, BouquetStem::count());
+        $this->assertSame(0, BouquetSize::count());
+        $this->assertSame(0, BouquetPackage::count());
+        $this->assertSame(0, BouquetRibbon::count());
 
         $this->get(route('custom-bouquet.index'))
             ->assertStatus(200)
-            ->assertSee('Yeni Sezon Çiçekleri Hazırlanıyor');
+            ->assertSee('Yeni Sezon Çiçekleri Hazırlanıyor')
+            ->assertDontSee('Hazır Tariflerle Hızlı Başla')
+            ->assertDontSee('Ekvador Kırmızı Gül');
 
         // Admin panelinden dal, boyut, ambalaj ve ücretli kurdele eklenir
         $stem1 = BouquetStem::create([
@@ -349,7 +351,9 @@ class StorefrontEnhancementsTest extends TestCase
         $this->get(route('custom-bouquet.index'))
             ->assertStatus(200)
             ->assertSee('Canlı Buket Önizlemesi')
-            ->assertSee('Hazır Tariflerle Hızlı Başla')
+            ->assertDontSee('Hazır Tariflerle Hızlı Başla')
+            ->assertDontSee('Zarif 7\'li Demet')
+            ->assertDontSee('Atölye Karışık')
             ->assertSee('Ekvador Kırmızı Gül');
 
         // Online satış kilidi kapalıyken özel buket sepete eklenemez
@@ -1559,5 +1563,328 @@ class StorefrontEnhancementsTest extends TestCase
         $this->get(route('home'))
             ->assertStatus(200)
             ->assertDontSee('Yunus Bey Özel Koleksiyonu');
+    }
+
+    public function test_curated_popular_showcase_migration_displays_exact_selected_products_on_homepage(): void
+    {
+        // setUp() içinde TazeBuketlerStudioSeeder truncate çalıştırdığı için gerçek canlı/yerel tam katalog ortamını kur
+        app(\Database\Seeders\UncleCatalogExpansionSeeder::class)->run();
+        app(\Database\Seeders\Part3CiceksepetiCatalogSeeder::class)->run();
+
+        $migration = require database_path('migrations/2026_12_08_030000_set_curated_popular_showcase_products.php');
+        $migration->up();
+
+        $configuredIds = \App\Services\PopularShowcaseService::extractConfiguredIds(
+            \App\Models\Setting::all()->pluck('value', 'key')->toArray()
+        );
+        $this->assertCount(19, $configuredIds);
+        $this->assertSame('19', \App\Models\Setting::where('key', 'popular_showcase_count')->value('value'));
+
+        $homeHtml = $this->get(route('home'))
+            ->assertStatus(200)
+            ->assertSee('7 Kırmızı Gül Buketi')
+            ->assertSee('13 lü Kırmızı Gül Buketi ve Kuru Çiçekler')
+            ->assertSee('Romantik Lila Gül Buketi')
+            ->assertSee('11 li Kırmızı Gül Buketi ve Peluş Ayıcık')
+            ->assertSee('Mor Kurdeleli Özel Sargılı Çift Dallı Fuşya Orkide')
+            ->assertSee('Happy Pink Lilyum Bitkisi')
+            ->assertSee('Atatürk Çiçeği')
+            ->assertSee('Peluş Ayıcıklı Çift Dallı Beyaz Orkide')
+            ->getContent();
+
+        $this->assertStringNotContainsString('Cenaze ve Merasime Çelenk', $homeHtml);
+    }
+
+    public function test_studio_lifestyle_images_render_in_gallery_hover_and_google_merchant_feed(): void
+    {
+        app(\Database\Seeders\Part3CiceksepetiCatalogSeeder::class)->run();
+
+        $migration = require database_path('migrations/2026_12_09_010000_attach_initial_studio_lifestyle_images.php');
+        $migration->up();
+
+        $product = Product::where('slug', 'mor-ambalajli-pembe-husnuyusuf-ve-beyaz-papatyalar')->with('images')->firstOrFail();
+        $this->assertTrue(
+            $product->images->contains(fn ($img) => $img->image_path === 'studio-lifestyle/l146.webp')
+        );
+
+        // Storefront ana akış & ürün galerisinde stüdyo yaşam tarzı 1. foto, beyaz kesim 2. foto olmalı
+        $galleryUrls = $product->gallery_image_urls;
+        $this->assertGreaterThanOrEqual(2, count($galleryUrls));
+        $this->assertStringContainsString('studio-lifestyle/l146.webp', $galleryUrls[0]);
+        $this->assertStringContainsString('studio-products/s146.webp', $galleryUrls[1]);
+        $this->assertStringContainsString('studio-lifestyle/l146.webp', $product->featured_image_url);
+        $this->assertStringContainsString('studio-products/s146.webp', (string) $product->secondary_image_url);
+
+        $detailHtml = str_replace(
+            ['\\\\/', '\\/', '\u002F', '\u002f'],
+            '/',
+            $this->get(route('product.show', $product->slug))
+                ->assertStatus(200)
+                ->getContent()
+        );
+        $posLifestyle = strpos($detailHtml, 'studio-lifestyle/l146.webp');
+        $posWhite = strpos($detailHtml, 'studio-products/s146.webp');
+        $this->assertNotFalse($posLifestyle);
+        $this->assertNotFalse($posWhite);
+        $this->assertLessThan($posWhite, $posLifestyle, 'Detay galerisinde stüdyo yaşam tarzı görseli beyaz kesimden önce gelmelidir.');
+
+        $homeHtml = str_replace(
+            ['\\\\/', '\\/', '\u002F', '\u002f'],
+            '/',
+            $this->get(route('home'))
+                ->assertStatus(200)
+                ->getContent()
+        );
+        $homeLifestylePos = strpos($homeHtml, 'studio-lifestyle/l146');
+        $homeWhitePos = strpos($homeHtml, 'studio-products/s146');
+        $this->assertNotFalse($homeLifestylePos);
+        $this->assertNotFalse($homeWhitePos);
+        $this->assertLessThan($homeWhitePos, $homeLifestylePos, 'Anasayfa vitrin kartında stüdyo görseli ana foto, beyaz kesim hover 2. foto olmalıdır.');
+        $this->assertStringNotContainsString('Aynı Gün Ücretsiz Teslimat', $homeHtml);
+        $this->assertStringNotContainsString('Randevulu Ücretsiz Teslimat', $homeHtml);
+
+        // Google Merchant beslemesinde birincil g:image_link beyaz, g:lifestyle_image_link ise stüdyo kalmalıdır
+        $feedXml = $this->get(route('feed.googleShopping'))
+            ->assertStatus(200)
+            ->getContent();
+        $this->assertStringContainsString('<g:image_link>', $feedXml);
+        $this->assertStringContainsString('<g:lifestyle_image_link>', $feedXml);
+        $this->assertStringContainsString('studio-lifestyle/l146.webp', $feedXml);
+    }
+
+    public function test_chronological_delivery_schedule_blocks_past_and_active_slots_and_rolls_to_tomorrow_when_full(): void
+    {
+        FeatureFlag::updateOrCreate(['key' => 'online_sales'], ['name' => 'Online Satış', 'is_enabled' => true]);
+        $product = Product::where('is_active', true)->where('in_stock', true)->firstOrFail();
+        $region = Region::where('is_active', true)->firstOrFail();
+
+        // 1. Saat 10:30'da (09:00-12:00 ve 10:00-14:00 başlamışken): bu saatler reddedilmeli, 12:00-15:00 açık olmalı
+        $this->travelTo(\Illuminate\Support\Carbon::create(2026, 12, 9, 10, 30, 0, 'Europe/Istanbul'));
+        $today = '2026-12-09';
+        $tomorrow = '2026-12-10';
+
+        $this->assertSame(
+            ['09:00-12:00', '10:00-14:00', '12:00-15:00', '14:00-17:00', '15:00-18:00', '18:00-22:00'],
+            \App\Services\DeliveryScheduleService::slotKeys()
+        );
+
+        $defaultAt1030 = \App\Services\DeliveryScheduleService::resolveDefaultSchedule(null, null, true);
+        $this->assertSame($today, $defaultAt1030['date']);
+        $this->assertSame('12:00-15:00', $defaultAt1030['slot']);
+
+        // 09:00-12:00 ve 10:00-14:00 bugüne eklenememeli
+        $this->postJson(route('cart.add', $product->id), [
+            'region_id' => $region->id,
+            'delivery_date' => $today,
+            'delivery_time_slot' => '09:00-12:00',
+        ])->assertStatus(422);
+
+        $this->postJson(route('cart.add', $product->id), [
+            'region_id' => $region->id,
+            'delivery_date' => $today,
+            'delivery_time_slot' => '10:00-14:00',
+        ])->assertStatus(422);
+
+        // Geçerli daha ileri saat (12:00-15:00) kabul edilmeli
+        $this->postJson(route('cart.add', $product->id), [
+            'region_id' => $region->id,
+            'delivery_date' => $today,
+            'delivery_time_slot' => '12:00-15:00',
+        ])->assertStatus(200);
+
+        // Checkout'ta da aynı gün için 09:00 - 12:00 zorlaması sunucu tarafından reddedilmeli
+        $this->post(route('checkout.guest'))->assertRedirect(route('checkout'));
+        $this->post(route('checkout.process'), [
+            'customer_name' => 'Zaman Test',
+            'customer_phone' => '0532 111 22 33',
+            'address' => 'Moda Cad. No:5',
+            'region_id' => $region->id,
+            'delivery_date' => $today,
+            'delivery_time_slot' => '09:00 - 12:00',
+            'payment_method' => 'paytr',
+        ])->assertSessionHasErrors('delivery_time_slot');
+
+        // 2. Saat 13:46'da: 09:00, 10:00 ve 12:00 dilimleri kapalı, en erken 14:00-17:00 açık olmalı
+        $this->travelTo(\Illuminate\Support\Carbon::create(2026, 12, 9, 13, 46, 0, 'Europe/Istanbul'));
+        $defaultAt1346 = \App\Services\DeliveryScheduleService::resolveDefaultSchedule($today, '09:00-12:00', true);
+        $this->assertSame($today, $defaultAt1346['date']);
+        $this->assertSame('14:00-17:00', $defaultAt1346['slot']);
+
+        $this->postJson(route('cart.add', $product->id), [
+            'region_id' => $region->id,
+            'delivery_date' => $today,
+            'delivery_time_slot' => '12:00-15:00',
+        ])->assertStatus(422);
+
+        // 3. Saat 18:30'da bugün tüm saatler kapanmış olmalı; otomatik yarına (09:00-12:00) devretmeli ve geçmiş tarih reddedilmeli
+        $this->travelTo(\Illuminate\Support\Carbon::create(2026, 12, 9, 18, 30, 0, 'Europe/Istanbul'));
+        $defaultAt1830 = \App\Services\DeliveryScheduleService::resolveDefaultSchedule(null, null, true);
+        $this->assertSame($tomorrow, $defaultAt1830['date']);
+        $this->assertSame('09:00-12:00', $defaultAt1830['slot']);
+        $this->assertFalse($defaultAt1830['today_has_slots']);
+
+        $this->postJson(route('cart.add', $product->id), [
+            'region_id' => $region->id,
+            'delivery_date' => $today,
+            'delivery_time_slot' => '18:00-22:00',
+        ])->assertStatus(422);
+
+        $this->postJson(route('cart.add', $product->id), [
+            'region_id' => $region->id,
+            'delivery_date' => '2026-12-08',
+            'delivery_time_slot' => '09:00-12:00',
+        ])->assertStatus(422);
+
+        $this->postJson(route('cart.add', $product->id), [
+            'region_id' => $region->id,
+            'delivery_date' => $tomorrow,
+            'delivery_time_slot' => '09:00-12:00',
+        ])->assertStatus(200);
+
+        $this->travelBack();
+    }
+
+    public function test_pagespeed_and_accessibility_optimizations_render_on_storefront(): void
+    {
+        $home = $this->get('/');
+        $home->assertStatus(200)
+            ->assertSee('<link rel="preload" as="image"', false)
+            ->assertSee('images/thumbs/banners/hero-main-600.webp', false)
+            ->assertSee('images/thumbs/studio-', false)
+            ->assertSee('images/logo-badge.webp', false)
+            ->assertSee('[x-cloak] { display: none !important; }', false)
+            ->assertSee('bg-emerald-700', false)
+            ->assertSee('<!--email_off-->', false)
+            ->assertSee('En çok arananlar:', false)
+            ->assertSee('fetchpriority="high"', false)
+            ->assertDontSee('fonts.googleapis.com', false)
+            ->assertDontSee('fonts.gstatic.com', false)
+            ->assertDontSee('bg-emerald-600 text-white', false)
+            ->assertDontSee('bg-emerald-600 hover:bg-emerald-700 text-white', false);
+
+        $this->get(route('contact'))
+            ->assertStatus(200)
+            ->assertSee('<!--email_off-->', false);
+    }
+
+    public function test_preparation_photo_resolves_via_media_route_and_targets_sender_only_without_approval_button(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true, 'role' => 'admin']);
+        $region = Region::where('is_active', true)->firstOrFail();
+
+        $relPath = 'orders/preparation/test-proof-sender-only.png';
+        $storageDir = storage_path('app/public/orders/preparation');
+        if (! is_dir($storageDir)) {
+            mkdir($storageDir, 0775, true);
+        }
+        $storageFile = storage_path('app/public/'.$relPath);
+        file_put_contents($storageFile, file_get_contents(public_path('favicon-32x32.png')));
+
+        try {
+            $order = Order::create([
+                'order_number' => 'ORD-PHOTOTEST1',
+                'region_id' => $region->id,
+                'customer_name' => 'Gönderici Ahmet',
+                'customer_email' => 'ahmet@example.com',
+                'customer_phone' => '0532 111 22 33',
+                'recipient_name' => 'Alıcı Ayşe',
+                'recipient_phone' => '0544 999 88 77',
+                'recipient_district' => 'Kadıköy',
+                'address' => 'Moda Cad. No:10',
+                'total_amount' => 989,
+                'payment_method' => 'paytr',
+                'payment_status' => 'paid',
+                'status' => 'Fotoğraf Onayında',
+                'preparation_photo' => $relPath,
+            ]);
+
+            $resolved = MediaUrl::resolve($relPath);
+            $this->assertNotNull($resolved);
+            $this->assertStringContainsString('/medya/'.$relPath, $resolved);
+
+            // Doğrudan /medya/ uç noktası 200 dönmeli (sembolik link olmadan da çalışmalı)
+            $this->get(route('media.public', ['path' => $relPath]))->assertStatus(200);
+
+            // Admin sipariş detayı: kırık asset('storage/...') yerine /medya/... kullanmalı, gönderici telefonunu hedeflemeli
+            $adminHtml = $this->actingAs($admin)
+                ->get(route('admin.orders.show', $order))
+                ->assertStatus(200)
+                ->assertSee('/medya/'.$relPath, false)
+                ->assertSee('https://wa.me/905321112233', false)
+                ->assertSee('Göndericinin Gördüğü Ekran')
+                ->assertDontSee('https://wa.me/905449998877', false)
+                ->getContent();
+
+            $this->assertStringNotContainsString(asset('storage/'.$relPath), $adminHtml);
+
+            // Takip ekranı: fotoğraf görünür olmalı ve müşteri onayına tık bekleyen buton olmamalı
+            $this->get(route('order.track', ['order_number' => 'ORD-PHOTOTEST1']))
+                ->assertStatus(200)
+                ->assertSee('/medya/'.$relPath, false)
+                ->assertSee('Atölyede Hazırlanan Çiçeğinizin Fotoğrafı')
+                ->assertSee('onay işlemi gerekmeden', false);
+
+            // Netgsm bildiriminde fotoğraf yalnızca göndericiye (customer_phone) gitmeli, alıcıya (recipient_phone) gitmemeli
+            Setting::set('netgsm_wp_enabled', '1');
+            Setting::set('netgsm_wp_auth_type', 'bearer');
+            Setting::set('netgsm_wp_token', 'test-token');
+            Http::fake(['whatsappapi.netgsm.com.tr/*' => Http::response(['status' => true, 'id' => 'm1'], 200)]);
+
+            app(\App\Services\NetgsmWhatsappService::class)->notifyPreparationPhoto($order);
+
+            Http::assertSent(function ($req) {
+                if (($req['to'] ?? null) === '905321112233') {
+                    return true;
+                }
+
+                return collect($req->data())->contains(
+                    fn ($part) => is_array($part) && ($part['name'] ?? null) === 'to' && ($part['contents'] ?? null) === '905321112233'
+                );
+            });
+            Http::assertNotSent(function ($req) {
+                if (($req['to'] ?? null) === '905449998877') {
+                    return true;
+                }
+
+                return collect($req->data())->contains(
+                    fn ($part) => is_array($part) && ($part['name'] ?? null) === 'to' && ($part['contents'] ?? null) === '905449998877'
+                );
+            });
+        } finally {
+            @unlink($storageFile);
+        }
+    }
+
+    public function test_turkish_pagination_renders_without_raw_translation_keys(): void
+    {
+        $resp = $this->get(route('products.index', ['page' => 2]));
+        $resp->assertStatus(200)
+            ->assertSee('Önceki')
+            ->assertSee('Sonraki')
+            ->assertSee('Gösterilen:')
+            ->assertDontSee('pagination.previous')
+            ->assertDontSee('pagination.next');
+    }
+
+    public function test_admin_bell_and_craftsman_use_villain_order_audio(): void
+    {
+        $this->assertFileExists(public_path('audio/siparis-geldi-villain.mp3'));
+        $this->assertGreaterThan(10000, filesize(public_path('audio/siparis-geldi-villain.mp3')));
+        $this->assertFileExists(public_path('js/villain-order-sound.js'));
+
+        $admin = User::factory()->create(['is_admin' => true]);
+
+        $this->actingAs($admin)
+            ->get(route('dashboard'))
+            ->assertStatus(200)
+            ->assertSee('Zil Açık')
+            ->assertSee('villain-order-sound.js', false)
+            ->assertSee('siparis-geldi-villain.mp3', false);
+
+        $this->actingAs($admin)
+            ->get(route('admin.workshop.craftsman'))
+            ->assertStatus(200)
+            ->assertSee('villain-order-sound.js', false)
+            ->assertSee('siparis-geldi-villain.mp3', false);
     }
 }

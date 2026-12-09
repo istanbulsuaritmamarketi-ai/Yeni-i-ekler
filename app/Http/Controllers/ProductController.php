@@ -77,7 +77,7 @@ class ProductController extends Controller
 
         if (mb_strlen($q) >= 2) {
             $products = Product::where('is_active', true)
-                ->with('category')
+                ->with(['category', 'images'])
                 ->where(function ($sub) use ($q) {
                     $sub->where('name', 'like', '%'.$q.'%')
                         ->orWhere('short_description', 'like', '%'.$q.'%')
@@ -90,7 +90,7 @@ class ProductController extends Controller
         } else {
             $products = \Illuminate\Support\Facades\Cache::remember('search_preview_popular', 300, function () {
                 return Product::where('is_active', true)
-                    ->with('category')
+                    ->with(['category', 'images'])
                     ->orderByRaw('CASE WHEN campaign_price IS NOT NULL THEN 0 ELSE 1 END')
                     ->latest()
                     ->take(8)
@@ -119,7 +119,7 @@ class ProductController extends Controller
         }
 
         $products = Product::where('is_active', true)
-            ->with('category')
+            ->with(['category', 'images'])
             ->whereIn('id', $ids->all())
             ->get()
             ->sortBy(fn (Product $p) => $ids->search($p->id))
@@ -137,7 +137,7 @@ class ProductController extends Controller
             'name' => $p->name,
             'slug' => $p->slug,
             'url' => route('product.show', $p->slug),
-            'image_url' => $p->image_url,
+            'image_url' => $p->featured_card_src,
             'category_name' => $p->category->name ?? 'Taze Çiçek',
             'badge' => $p->custom_badge,
             'price' => (float) $p->price,

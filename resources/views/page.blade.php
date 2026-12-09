@@ -38,8 +38,8 @@
                         <a href="tel:+{{ preg_replace('/\D+/', '', $legalPhone) }}" class="text-xs font-extrabold text-rose-600 hover:underline block mt-0.5">{{ $legalPhone }}</a>
                     </div>
                     <div>
-                        <span class="text-[10px] font-black uppercase tracking-wider text-slate-400 block">E-Posta İletişim</span>
-                        <a href="mailto:{{ $legalEmail }}" class="text-xs font-extrabold text-rose-600 hover:underline block mt-0.5">{{ $legalEmail }}</a>
+                        <span class="text-[10px] font-black uppercase tracking-wider text-slate-600 block">E-Posta İletişim</span>
+                        <!--email_off--><a href="mailto:{{ $legalEmail }}" class="text-xs font-extrabold text-rose-700 hover:underline block mt-0.5">{{ $legalEmail }}</a><!--/email_off-->
                     </div>
                 </div>
             </div>

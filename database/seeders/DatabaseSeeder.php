@@ -17,7 +17,6 @@ class DatabaseSeeder extends Seeder
         $this->call([
             TazeBuketlerStudioSeeder::class,
             TurkeyLocationsSeeder::class,
-            CustomBouquetDefaultItemsSeeder::class,
         ]);
     }
 }

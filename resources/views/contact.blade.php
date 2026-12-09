@@ -58,7 +58,7 @@
                                 </div>
                                 <div>
                                     <strong class="block text-slate-800 font-extrabold text-xs">E-Posta:</strong>
-                                    <a href="mailto:{{ $siteSettings['email'] ?? 'tazebuketler@gmail.com' }}" class="text-rose-600 hover:text-rose-700 font-bold text-xs">{{ $siteSettings['email'] ?? 'tazebuketler@gmail.com' }}</a>
+                                    <!--email_off--><a href="mailto:{{ $siteSettings['email'] ?? 'tazebuketler@gmail.com' }}" class="text-rose-700 hover:text-rose-800 font-bold text-xs">{{ $siteSettings['email'] ?? 'tazebuketler@gmail.com' }}</a><!--/email_off-->
                                 </div>
                             </li>
                         </ul>

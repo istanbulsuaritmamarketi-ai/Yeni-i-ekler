@@ -8,13 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (app()->runningUnitTests()) {
-            return;
-        }
-
-        if (BouquetStem::query()->count() === 0) {
-            (new CustomBouquetDefaultItemsSeeder())->run();
-        }
+        // Örnek başlangıç buket verileri artık otomatik yüklenmez; malzemeler yönetim panelinden eklenir.
     }
 
     public function down(): void

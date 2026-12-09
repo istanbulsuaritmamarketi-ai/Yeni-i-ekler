@@ -61,16 +61,16 @@
     <meta name="twitter:description" content="{{ $pageDescription }}">
     <meta name="twitter:image" content="{{ $ogImage }}">
 
-    <!-- Fonts & Icons (Render-Engelsiz Asenkron Yükleme) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- Self-Hosted Türkçe Figtree Fontları (0 harici Google Font isteği) & Asenkron İkonlar -->
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/figtree-latin-400.woff2" crossorigin>
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/figtree-latin-700.woff2" crossorigin>
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/figtree-latin-ext-400.woff2" crossorigin>
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'">
     <noscript>
-        <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     </noscript>
+    @stack('head')
 
     <!-- Global Organization, LocalBusiness (Florist) & WebSite Schema.org JSON-LD -->
     @php
@@ -126,6 +126,7 @@
 
     <!-- CSS Variables & Theme Styles -->
     <style>
+        [x-cloak] { display: none !important; }
         :root {
             --color-primary: #ab1c52;
             --color-primary-hover: #8e1442;
@@ -139,7 +140,7 @@
             --color-accent-light: #e2ede6;
         }
         body {
-            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+            font-family: 'Figtree', system-ui, -apple-system, sans-serif;
             color: #18201a;
             background-color: #fbf9fa;
             overflow-x: clip;
@@ -240,10 +241,15 @@
                     </button>
 
                     <a href="{{ route('home') }}" class="flex items-center gap-2 sm:gap-2.5 group shrink-0">
-                        <img src="{{ asset('images/logo-badge.png') }}?v={{ @filemtime(public_path('images/logo-badge.png')) ?: 4 }}" alt="TazeBuketler.com" width="40" height="40" class="w-9 h-9 sm:w-10 sm:h-10 rounded-md shadow-xs shrink-0 group-hover:scale-105 transition-transform object-contain">
+                        @php
+                            $headerLogoSrc = file_exists(public_path('images/logo-badge.webp'))
+                                ? asset('images/logo-badge.webp') . '?v=' . (@filemtime(public_path('images/logo-badge.webp')) ?: 4)
+                                : asset('images/logo-badge.png') . '?v=' . (@filemtime(public_path('images/logo-badge.png')) ?: 4);
+                        @endphp
+                        <img src="{{ $headerLogoSrc }}" alt="" aria-hidden="true" width="40" height="40" class="w-9 h-9 sm:w-10 sm:h-10 rounded-md shadow-xs shrink-0 transition-transform duration-150 group-hover:scale-105 object-contain">
                         <div class="shrink-0">
                             <span class="text-base sm:text-xl xl:text-2xl font-black text-forest-700 tracking-tight block leading-none whitespace-nowrap">Taze<span class="text-rose-600 font-extrabold italic">Buketler</span><span class="text-forest-600 text-xs sm:text-sm font-bold">.com</span></span>
-                            <span class="text-[10px] font-semibold text-slate-500 tracking-wider uppercase block mt-0.5 whitespace-nowrap hidden xl:block">Aynı Gün Taze Çiçek &amp; Hediye</span>
+                            <span class="text-[10px] font-semibold text-slate-600 tracking-wider uppercase block mt-0.5 whitespace-nowrap hidden xl:block">Aynı Gün Taze Çiçek &amp; Hediye</span>
                         </div>
                     </a>
                 </div>
@@ -270,12 +276,12 @@
                          class="absolute left-0 right-0 top-full mt-2 bg-white border border-slate-200 rounded-md shadow-2xl p-4 z-50 space-y-4">
                         <!-- Popüler Aramalar -->
                         <div>
-                            <div class="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-2">Popüler Aramalar</div>
+                            <div class="text-[11px] font-black uppercase tracking-wider text-slate-600 mb-2">Popüler Aramalar</div>
                             <div class="flex flex-wrap gap-1.5">
                                 <template x-for="term in popularTerms" :key="term">
                                     <a :href="'{{ route('products.index') }}?search=' + encodeURIComponent(term)"
                                        class="px-3 py-1 bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 rounded-full text-xs font-bold transition">
-                                        <i class="fas fa-search text-[10px] mr-1 text-slate-400"></i>
+                                        <i class="fas fa-search text-[10px] mr-1 text-slate-500"></i>
                                         <span x-text="term"></span>
                                     </a>
                                 </template>
@@ -284,11 +290,11 @@
 
                         <!-- Son Gezdiğin Ürünler (localStorage) -->
                         <div x-show="$store.recent.items.length > 0" class="pt-3 border-t border-slate-100">
-                            <div class="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-2">Son Gezdiğin Ürünler</div>
+                            <div class="text-[11px] font-black uppercase tracking-wider text-slate-600 mb-2">Son Gezdiğin Ürünler</div>
                             <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                                 <template x-for="rec in $store.recent.items.slice(0, 3)" :key="'rec-' + rec.id">
                                     <a :href="rec.url" class="flex items-center gap-2.5 p-2 border border-slate-200 rounded-sm hover:border-rose-400 transition bg-white">
-                                        <img :src="rec.image_url" alt="Önerilen çiçek" :alt="rec.name" width="44" height="44" loading="lazy" decoding="async" class="w-11 h-11 object-contain rounded-sm shrink-0 bg-slate-50">
+                                        <img :src="rec.image_url" alt="" aria-hidden="true" width="44" height="44" loading="lazy" decoding="async" class="w-11 h-11 object-contain rounded-sm shrink-0 bg-slate-50">
                                         <div class="min-w-0">
                                             <div class="text-[11px] font-bold text-slate-800 line-clamp-1" x-text="rec.name"></div>
                                             <div class="flex items-center gap-1.5 mt-0.5">
@@ -304,16 +310,16 @@
                         <!-- Popüler / Eşleşen Ürünler -->
                         <div class="pt-3 border-t border-slate-100">
                             <div class="flex items-center justify-between mb-2">
-                                <span class="text-[11px] font-black uppercase tracking-wider text-slate-400"
+                                <span class="text-[11px] font-black uppercase tracking-wider text-slate-600"
                                       x-text="searchQuery.trim().length >= 2 ? 'Eşleşen Çiçekler' : 'Popüler Çiçekler'"></span>
                                 <a href="{{ route('products.index') }}" class="text-[11px] font-bold text-rose-600 hover:underline">Tümünü Gör &rarr;</a>
                             </div>
 
-                            <div x-show="searchLoading" class="py-4 text-center text-xs text-slate-400">
+                            <div x-show="searchLoading" class="py-4 text-center text-xs text-slate-600">
                                 <i class="fas fa-spinner fa-spin mr-1"></i> Yükleniyor...
                             </div>
 
-                            <div x-show="!searchLoading && previewProducts.length === 0" class="py-3 text-center text-xs text-slate-400">
+                            <div x-show="!searchLoading && previewProducts.length === 0" class="py-3 text-center text-xs text-slate-600">
                                 Arama sonucu bulunamadı.
                             </div>
 
@@ -321,12 +327,12 @@
                                 <template x-for="item in previewProducts" :key="'prev-' + item.id">
                                     <a :href="item.url" class="w-36 shrink-0 border border-slate-200 hover:border-rose-400 rounded-sm p-2 bg-white transition flex flex-col justify-between">
                                         <div class="aspect-square bg-white rounded-sm overflow-hidden mb-1.5 relative">
-                                            <img :src="item.image_url" alt="Aranan çiçek ürünü" :alt="item.name" width="64" height="64" loading="lazy" decoding="async" class="w-full h-full object-contain">
+                                            <img :src="item.image_url" alt="" aria-hidden="true" width="64" height="64" loading="lazy" decoding="async" class="w-full h-full object-contain">
                                         </div>
                                         <div>
                                             <div class="text-[11px] font-bold text-slate-800 line-clamp-2 leading-snug" x-text="item.name"></div>
                                             <div class="mt-1 flex items-baseline gap-1.5">
-                                                <span x-show="item.campaign_price" class="text-[10px] text-slate-400 line-through" x-text="'₺' + formatPrice(item.price)"></span>
+                                                <span x-show="item.campaign_price" class="text-[10px] text-slate-600 line-through" x-text="'₺' + formatPrice(item.price)"></span>
                                                 <span class="text-xs font-black text-rose-600" x-text="'₺' + formatPrice(item.effective_price)"></span>
                                             </div>
                                         </div>
@@ -391,7 +397,7 @@
                         </form>
                     @else
                         <a href="{{ route('login') }}" class="flex items-center gap-1.5 p-2 sm:px-3 sm:py-2 rounded-xl sm:rounded-2xl hover:bg-slate-100 text-slate-700 text-xs font-bold transition shrink-0" title="Giriş Yap">
-                            <i class="fas fa-user-circle text-slate-400 text-base"></i>
+                            <i class="fas fa-user-circle text-slate-500 text-base"></i>
                             <span class="hidden xl:inline">Giriş Yap</span>
                         </a>
                     @endauth
@@ -419,21 +425,20 @@
                 </div>
             </div>
 
-            <!-- Tam Genişlik Tek Tık En Çok Arananlar Şeridi (Kırpılma olmadan masaüstü) -->
-            <div class="hidden lg:flex items-center justify-center flex-wrap gap-x-3 gap-y-1 pb-2 text-[11px] border-t border-slate-100/80 pt-1.5">
-                <span class="font-bold text-slate-400">En çok arananlar:</span>
-                <template x-for="(term, idx) in popularTerms" :key="'bar-term-' + idx">
-                    <a :href="'{{ route('products.index') }}?search=' + encodeURIComponent(term)"
-                       class="px-2 py-0.5 rounded-full bg-slate-50 hover:bg-rose-50 text-slate-600 hover:text-rose-700 border border-slate-200/80 hover:border-rose-200 font-semibold transition"
-                       x-text="term"></a>
-                </template>
+            <!-- Tam Genişlik Sabit Yükseklikli En Çok Arananlar Şeridi (CLS = 0, Sunucu Render) -->
+            <div class="hidden lg:flex items-center justify-center flex-nowrap overflow-x-auto no-scrollbar whitespace-nowrap gap-x-2.5 h-8 text-[11px] border-t border-slate-100/80">
+                <span class="font-bold text-slate-600 shrink-0">En çok arananlar:</span>
+                @foreach(\App\Services\CatalogFilterService::POPULAR_SEARCH_TERMS as $term)
+                    <a href="{{ route('products.index', ['search' => $term]) }}"
+                       class="px-2 py-0.5 rounded-full bg-slate-50 hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-200/80 hover:border-rose-200 font-semibold transition shrink-0">{{ $term }}</a>
+                @endforeach
             </div>
 
             <!-- Mobil Arama Kutusu (Tam Ekran Arama Çekmecesini Açar) -->
             <div class="pb-3 px-0.5 block sm:hidden w-full">
                 <button type="button" @click="openMobileSearch()"
-                        class="w-full flex items-center gap-2.5 pl-3.5 pr-4 py-2 rounded-full border border-slate-200 bg-slate-50 text-xs font-medium text-slate-500 text-left">
-                    <i class="fas fa-search text-rose-500 text-xs"></i>
+                        class="w-full flex items-center gap-2.5 pl-3.5 pr-4 py-2 rounded-full border border-slate-200 bg-slate-50 text-xs font-medium text-slate-600 text-left">
+                    <i class="fas fa-search text-rose-600 text-xs"></i>
                     <span class="truncate" x-text="searchQuery ? searchQuery : 'Çiçek, buket veya kategori ara...'"></span>
                 </button>
             </div>
@@ -458,20 +463,20 @@
                 : route('products.index', $fallbackParams);
 
             $resolveCatImg = fn (string $slug, string $fallbackPath) => $navBySlug->has($slug)
-                ? $navBySlug->get($slug)->image_url
-                : asset($fallbackPath);
+                ? $navBySlug->get($slug)->thumb_url
+                : \App\Support\MediaUrl::variant($fallbackPath, 160);
 
             $allMenuLinks = [
-                ['label' => 'Sevgi & Aşk', 'url' => route('products.index', ['occasions' => ['ask']]), 'img' => asset('images/studio-products/s105.webp')],
-                ['label' => 'Doğum Günü & Bebek', 'url' => route('products.index', ['occasions' => ['dogum-gunu']]), 'img' => asset('images/studio-products/s107.webp')],
-                ['label' => 'Geçmiş Olsun', 'url' => route('products.index', ['occasions' => ['gecmis-olsun']]), 'img' => asset('images/studio-products/s103.webp')],
-                ['label' => 'Yeni İş & Terfi', 'url' => route('products.index', ['occasions' => ['yeni-is']]), 'img' => asset('images/studio-products/s018.webp')],
-                ['label' => 'Yıldönümü', 'url' => route('products.index', ['occasions' => ['yildonumu']]), 'img' => asset('images/studio-products/s042.webp')],
-                ['label' => 'Tebrik & Kutlama', 'url' => route('products.index', ['occasions' => ['tebrik']]), 'img' => asset('images/studio-products/s110.webp')],
+                ['label' => 'Sevgi & Aşk', 'url' => route('products.index', ['occasions' => ['ask']]), 'img' => \App\Support\MediaUrl::variant('images/studio-products/s105.webp', 160)],
+                ['label' => 'Doğum Günü & Bebek', 'url' => route('products.index', ['occasions' => ['dogum-gunu']]), 'img' => \App\Support\MediaUrl::variant('images/studio-products/s107.webp', 160)],
+                ['label' => 'Geçmiş Olsun', 'url' => route('products.index', ['occasions' => ['gecmis-olsun']]), 'img' => \App\Support\MediaUrl::variant('images/studio-products/s103.webp', 160)],
+                ['label' => 'Yeni İş & Terfi', 'url' => route('products.index', ['occasions' => ['yeni-is']]), 'img' => \App\Support\MediaUrl::variant('images/studio-products/s018.webp', 160)],
+                ['label' => 'Yıldönümü', 'url' => route('products.index', ['occasions' => ['yildonumu']]), 'img' => \App\Support\MediaUrl::variant('images/studio-products/s042.webp', 160)],
+                ['label' => 'Tebrik & Kutlama', 'url' => route('products.index', ['occasions' => ['tebrik']]), 'img' => \App\Support\MediaUrl::variant('images/studio-products/s110.webp', 160)],
                 ['label' => 'Yeni Yıl & Kokina', 'url' => route('products.index', ['occasions' => ['yeni-yil']]), 'img' => $resolveCatImg('yeni-yil', 'images/studio-products/s106.webp')],
-                ['label' => 'Tasarım Aranjmanlar', 'url' => route('products.index', ['design_types' => ['aranjman']]), 'img' => asset('images/studio-products/s114.webp')],
-                ['label' => 'VIP Premium Seri', 'url' => route('products.index', ['search' => 'VIP']), 'img' => asset('images/studio-products/s111.webp')],
-                ['label' => 'Aynı Gün Teslimat', 'url' => route('products.index', ['same_day' => 1]), 'img' => asset('images/studio-products/s043.webp')],
+                ['label' => 'Tasarım Aranjmanlar', 'url' => route('products.index', ['design_types' => ['aranjman']]), 'img' => \App\Support\MediaUrl::variant('images/studio-products/s114.webp', 160)],
+                ['label' => 'VIP Premium Seri', 'url' => route('products.index', ['search' => 'VIP']), 'img' => \App\Support\MediaUrl::variant('images/studio-products/s111.webp', 160)],
+                ['label' => 'Aynı Gün Teslimat', 'url' => route('products.index', ['same_day' => 1]), 'img' => \App\Support\MediaUrl::variant('images/studio-products/s043.webp', 160)],
             ];
 
             $typeMenuLinks = [
@@ -481,8 +486,8 @@
                 ['label' => 'Vazoda & Kutuda', 'url' => $resolveCatUrl('vazoda-ve-kutuda-cicekler', ['design_types' => ['vazo']]), 'img' => $resolveCatImg('vazoda-ve-kutuda-cicekler', 'images/studio-products/s112.webp')],
                 ['label' => 'Yeni Yıl & Kokina', 'url' => $resolveCatUrl('yeni-yil', ['occasions' => ['yeni-yil']]), 'img' => $resolveCatImg('yeni-yil', 'images/studio-products/s124.webp')],
                 ['label' => 'Açılış & Çelenk', 'url' => $resolveCatUrl('acilis-ve-merasim-celenkleri', ['search' => 'Çelenk']), 'img' => $resolveCatImg('acilis-ve-merasim-celenkleri', 'images/studio-products/s110.webp')],
-                ['label' => 'Saksı Çiçekleri', 'url' => route('products.index', ['design_types' => ['saksi']]), 'img' => asset('images/studio-products/s117.webp')],
-                ['label' => 'Renkli Buketler', 'url' => route('products.index', ['search' => 'Renkli']), 'img' => asset('images/studio-products/s107.webp')],
+                ['label' => 'Saksı Çiçekleri', 'url' => route('products.index', ['design_types' => ['saksi']]), 'img' => \App\Support\MediaUrl::variant('images/studio-products/s117.webp', 160)],
+                ['label' => 'Renkli Buketler', 'url' => route('products.index', ['search' => 'Renkli']), 'img' => \App\Support\MediaUrl::variant('images/studio-products/s107.webp', 160)],
             ];
 
             $smartNavStrip = [
@@ -496,7 +501,7 @@
 
         <div class="bg-white border-t border-rose-50 shadow-2xs w-full relative z-30">
             <div class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 w-full">
-                <nav class="flex items-center lg:flex-wrap gap-1.5 py-2 sm:py-2.5 text-xs font-bold text-slate-700"
+                <nav class="flex items-center gap-1.5 py-2 text-xs font-bold text-slate-700"
                      x-data="{ activeMenu: null, isHoverable() { return window.matchMedia('(hover: hover) and (pointer: fine)').matches } }"
                      @click.away="activeMenu = null">
 
@@ -525,7 +530,7 @@
                                 </div>
 
                                 @if($headerCategories->isNotEmpty())
-                                    <div class="text-[10px] font-black uppercase tracking-wider text-slate-400 px-1 mb-1.5">
+                                    <div class="text-[10px] font-black uppercase tracking-wider text-slate-600 px-1 mb-1.5">
                                         Resimli Kategoriler
                                     </div>
                                     <div class="grid grid-cols-2 gap-1.5 mb-3 pb-3 border-b border-slate-100">
@@ -533,25 +538,25 @@
                                             <a href="{{ route('category.show', $cat->slug) }}"
                                                class="flex items-center justify-between gap-2 px-2 py-1.5 text-xs font-bold text-slate-700 hover:bg-rose-50 hover:text-rose-700 rounded-sm transition">
                                                 <span class="flex items-center gap-2 min-w-0">
-                                                    <img src="{{ $cat->image_url }}" alt="{{ $cat->name }}" width="24" height="24" loading="lazy" decoding="async" class="w-6 h-6 rounded-sm object-contain bg-white border border-slate-100 shrink-0">
+                                                    <img src="{{ $cat->thumb_url }}" alt="" aria-hidden="true" width="24" height="24" loading="lazy" decoding="async" class="w-6 h-6 rounded-sm object-contain bg-white border border-slate-100 shrink-0">
                                                     <span class="truncate">{{ $cat->name }}</span>
                                                 </span>
                                                 @if(($cat->products_count ?? 0) > 0)
-                                                    <span class="text-[10px] font-extrabold text-slate-400 shrink-0">{{ $cat->products_count }}</span>
+                                                    <span class="text-[10px] font-extrabold text-slate-600 shrink-0">{{ $cat->products_count }}</span>
                                                 @endif
                                             </a>
                                         @endforeach
                                     </div>
                                 @endif
 
-                                <div class="text-[10px] font-black uppercase tracking-wider text-slate-400 px-1 mb-1.5">
+                                <div class="text-[10px] font-black uppercase tracking-wider text-slate-600 px-1 mb-1.5">
                                     Gönderim Amacı (Otomatik Arama)
                                 </div>
                                 <div class="grid grid-cols-2 gap-1.5">
                                     @foreach($allMenuLinks as $item)
                                         <a href="{{ $item['url'] }}"
                                            class="flex items-center gap-2.5 px-2.5 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-700 rounded-sm transition whitespace-nowrap">
-                                            <img src="{{ $item['img'] }}" alt="{{ $item['label'] }}" width="24" height="24" loading="lazy" decoding="async" class="w-6 h-6 rounded-sm object-contain bg-white border border-slate-100 shrink-0">
+                                            <img src="{{ $item['img'] }}" alt="" aria-hidden="true" width="24" height="24" loading="lazy" decoding="async" class="w-6 h-6 rounded-sm object-contain bg-white border border-slate-100 shrink-0">
                                             <span class="truncate">{{ $item['label'] }}</span>
                                         </a>
                                     @endforeach
@@ -577,7 +582,7 @@
                                     @foreach($typeMenuLinks as $item)
                                         <a href="{{ $item['url'] }}"
                                            class="flex items-center gap-2.5 px-2.5 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-700 rounded-sm transition whitespace-nowrap">
-                                            <img src="{{ $item['img'] }}" alt="{{ $item['label'] }}" width="24" height="24" loading="lazy" decoding="async" class="w-6 h-6 rounded-sm object-contain bg-white border border-slate-100 shrink-0">
+                                            <img src="{{ $item['img'] }}" alt="" aria-hidden="true" width="24" height="24" loading="lazy" decoding="async" class="w-6 h-6 rounded-sm object-contain bg-white border border-slate-100 shrink-0">
                                             <span class="truncate">{{ $item['label'] }}</span>
                                         </a>
                                     @endforeach
@@ -586,15 +591,15 @@
                         </div>
                     </div>
 
-                    {{-- 3. RESİMLİ ADMİN KATEGORİLERİ + AKILLI OTOMATİK ARAMA ŞERİDİ --}}
-                    <div class="flex items-center gap-1 overflow-x-auto no-scrollbar whitespace-nowrap min-w-0 flex-1 py-0.5 lg:contents">
+                    {{-- 3. RESİMLİ ADMİN KATEGORİLERİ + AKILLI OTOMATİK ARAMA ŞERİDİ (Sabit tek satır yükseklik) --}}
+                    <div class="flex items-center gap-1 overflow-x-auto no-scrollbar whitespace-nowrap min-w-0 flex-1 py-0.5">
                         @foreach($headerCategories as $cat)
                             @php
                                 $isCatActive = request()->is('kategori/' . $cat->slug);
                             @endphp
                             <a href="{{ route('category.show', $cat->slug) }}"
                                class="inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full border transition shrink-0 {{ $isCatActive ? 'bg-rose-600 text-white border-rose-600 font-extrabold shadow-xs' : 'bg-rose-50/40 text-slate-800 border-slate-200/80 hover:bg-rose-50 hover:border-rose-300 hover:text-rose-700 font-bold' }}">
-                                <img src="{{ $cat->image_url }}" alt="{{ $cat->name }}" width="22" height="22" loading="lazy" decoding="async"
+                                <img src="{{ $cat->thumb_url }}" alt="" aria-hidden="true" width="22" height="22" decoding="async"
                                      class="w-5.5 h-5.5 rounded-full object-contain bg-white border border-slate-100 shrink-0">
                                 <span>{{ $cat->name }}</span>
                             </a>
@@ -705,14 +710,14 @@
                 <!-- Col 1: Brand & Hakkımızda -->
                 <div>
                     <div class="flex items-center gap-2.5 mb-4">
-                        <img src="{{ asset('images/logo-badge.png') }}?v={{ @filemtime(public_path('images/logo-badge.png')) ?: 4 }}" alt="TazeBuketler.com" width="40" height="40" loading="lazy" decoding="async" class="w-10 h-10 rounded-2xl shadow-md border border-slate-700 shrink-0 object-contain">
+                        <img src="{{ $headerLogoSrc }}" alt="" aria-hidden="true" width="40" height="40" loading="lazy" decoding="async" class="w-10 h-10 rounded-2xl shadow-md border border-slate-700 shrink-0 object-contain">
                         <span class="text-2xl font-black text-white tracking-tight">Taze<span class="text-rose-500 font-extrabold italic">Buketler</span><span class="text-emerald-400 text-lg">.com</span></span>
                     </div>
-                    <p class="text-slate-400 text-xs sm:text-sm leading-relaxed">
+                    <p class="text-slate-300 text-xs sm:text-sm leading-relaxed">
                         TazeBuketler.com, sevdiklerinize en taze duyguları ulaştırmak için taze mezat çiçekleri, özenli el bağlama buketler ve fotoğraflı teslimat güvencesi sunar.
                     </p>
                     <div class="flex gap-2.5 mt-6">
-                        <a href="https://wa.me/{{ $businessWhatsapp }}" target="_blank" rel="noopener" aria-label="WhatsApp Sipariş Hattı" class="w-9 h-9 bg-emerald-600 hover:bg-emerald-500 rounded-xl flex items-center justify-center text-white transition">
+                        <a href="https://wa.me/{{ $businessWhatsapp }}" target="_blank" rel="noopener" aria-label="WhatsApp Sipariş Hattı" class="w-9 h-9 bg-emerald-700 hover:bg-emerald-600 rounded-xl flex items-center justify-center text-white transition">
                             <i class="fab fa-whatsapp"></i>
                         </a>
                         <a href="{{ $siteSettings['instagram_url'] ?? 'https://instagram.com/tazebuketler' }}" target="_blank" rel="noopener" class="w-9 h-9 bg-rose-600 hover:bg-rose-500 rounded-xl flex items-center justify-center text-white transition" aria-label="Instagram">
@@ -754,35 +759,35 @@
                         <li class="flex items-center gap-3">
                             <span class="w-8 h-8 rounded-xl bg-slate-800 flex items-center justify-center text-rose-400"><i class="fas fa-phone"></i></span>
                             <div>
-                                <span class="text-[10px] text-slate-400 block font-bold">Müşteri &amp; Sipariş Hattı</span>
+                                <span class="text-[10px] text-slate-300 block font-bold">Müşteri &amp; Sipariş Hattı</span>
                                 <a href="tel:+{{ preg_replace('/\D+/', '', $businessPhone) }}" class="font-extrabold text-white text-sm hover:text-rose-300 transition">{{ $businessPhone }}</a>
                             </div>
                         </li>
                         <li class="flex items-center gap-3">
                             <span class="w-8 h-8 rounded-xl bg-slate-800 flex items-center justify-center text-emerald-400"><i class="fab fa-whatsapp"></i></span>
                             <div>
-                                <span class="text-[10px] text-slate-400 block font-bold">WhatsApp Sipariş</span>
+                                <span class="text-[10px] text-slate-300 block font-bold">WhatsApp Sipariş</span>
                                 <a href="https://wa.me/{{ $businessWhatsapp }}" target="_blank" rel="noopener" class="font-extrabold text-white text-sm hover:text-emerald-300 transition">{{ $businessPhone }}</a>
                             </div>
                         </li>
                         <li class="flex items-center gap-3">
                             <span class="w-8 h-8 rounded-xl bg-slate-800 flex items-center justify-center text-rose-400"><i class="fas fa-envelope"></i></span>
                             <div>
-                                <span class="text-[10px] text-slate-400 block font-bold">E-Posta Destek</span>
-                                <a href="mailto:{{ $businessEmail }}" class="font-bold text-white text-xs hover:text-rose-300 transition">{{ $businessEmail }}</a>
+                                <span class="text-[10px] text-slate-300 block font-bold">E-Posta Destek</span>
+                                <!--email_off--><a href="mailto:{{ $businessEmail }}" class="font-bold text-white text-xs hover:text-rose-300 transition">{{ $businessEmail }}</a><!--/email_off-->
                             </div>
                         </li>
                         <li class="flex items-center gap-3">
                             <span class="w-8 h-8 rounded-xl bg-slate-800 flex items-center justify-center text-rose-400"><i class="fas fa-clock"></i></span>
                             <div>
-                                <span class="text-[10px] text-slate-400 block font-bold">Çalışma Saatleri</span>
+                                <span class="text-[10px] text-slate-300 block font-bold">Çalışma Saatleri</span>
                                 <span>Hergün: 08:00 - 23:00</span>
                             </div>
                         </li>
                         <li class="flex items-start gap-3">
                             <span class="w-8 h-8 rounded-xl bg-slate-800 flex items-center justify-center text-rose-400 shrink-0"><i class="fas fa-map-marker-alt"></i></span>
                             <div>
-                                <span class="text-[10px] text-slate-400 block font-bold">Merkez Atölye &amp; Adres</span>
+                                <span class="text-[10px] text-slate-300 block font-bold">Merkez Atölye &amp; Adres</span>
                                 <span class="text-[11px] font-bold text-white block">{{ $businessCompany }}</span>
                                 <span class="text-[11px] leading-relaxed text-slate-300">{{ $businessAddress }}</span>
                             </div>
@@ -792,9 +797,9 @@
             </div>
 
             <!-- Alt Güvenlik & Telif Bandı -->
-            <div class="border-t border-slate-800 pt-6 pb-6 lg:pb-0 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+            <div class="border-t border-slate-800 pt-6 pb-6 lg:pb-0 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-300">
                 <span>&copy; {{ date('Y') }} {{ $businessCompany }} — Tüm hakları saklıdır.</span>
-                <div class="flex items-center gap-3 text-lg text-slate-400">
+                <div class="flex items-center gap-3 text-lg text-slate-300">
                     <i class="fab fa-cc-visa" title="Visa"></i>
                     <i class="fab fa-cc-mastercard" title="Mastercard"></i>
                     <i class="fas fa-shield-alt text-emerald-400 text-sm" title="256-Bit SSL"></i>
@@ -836,7 +841,7 @@
     <!-- MASAÜSTÜ SOL ALT YÜZEN WHATSAPP DESTEK BUTONU -->
     <a href="https://wa.me/{{ $businessWhatsapp }}" target="_blank" rel="noopener"
        aria-label="WhatsApp Destek"
-       class="hidden lg:flex fixed {{ request()->routeIs('product.show') ? 'bottom-24' : 'bottom-4' }} left-3 z-40 w-11 h-11 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white shadow-xl items-center justify-center text-xl transition hover:scale-105">
+       class="hidden lg:flex fixed {{ request()->routeIs('product.show') ? 'bottom-24' : 'bottom-4' }} left-3 z-40 w-11 h-11 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white shadow-xl items-center justify-center text-xl transition hover:scale-105">
         <i class="fab fa-whatsapp"></i>
     </a>
 

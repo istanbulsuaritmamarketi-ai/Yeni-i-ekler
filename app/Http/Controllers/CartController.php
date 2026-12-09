@@ -11,6 +11,7 @@ use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\Region;
 use App\Models\Setting;
+use App\Services\DeliveryScheduleService;
 use App\Services\PayTRService;
 use Illuminate\Http\Request;
 
@@ -66,6 +67,18 @@ class CartController extends Controller
             }
 
             return back()->with('error', $msg);
+        }
+
+        if ($scheduleError = DeliveryScheduleService::validateSelection(
+            $request->input('delivery_date'),
+            $request->input('delivery_time_slot'),
+            (bool) ($product->same_day_delivery ?? true)
+        )) {
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json(['success' => false, 'message' => $scheduleError], 422);
+            }
+
+            return back()->withInput()->with('error', $scheduleError)->withErrors(['delivery_time_slot' => $scheduleError]);
         }
 
         $cart = session()->get('cart', []);
@@ -342,14 +355,16 @@ class CartController extends Controller
         $upsellGifts = Gift::active()->get();
         $readyNotes = $this->getReadyNotes();
 
-        $timeSlots = [
-            '09:00 - 12:00',
-            '10:00 - 14:00',
-            '12:00 - 15:00',
-            '14:00 - 17:00',
-            '15:00 - 18:00',
-            '18:00 - 22:00',
-        ];
+        $timeSlots = DeliveryScheduleService::slotLabels();
+        $cartAllowsSameDay = $this->cartAllowsSameDayDelivery($cart);
+        $checkoutScheduleConfig = DeliveryScheduleService::clientConfig($cartAllowsSameDay);
+        $resolvedCheckoutSchedule = DeliveryScheduleService::resolveDefaultSchedule(
+            old('delivery_date', $flowerDelivery['delivery_date'] ?? null),
+            old('delivery_time_slot', $flowerDelivery['delivery_time_slot'] ?? null),
+            $cartAllowsSameDay,
+            null,
+            true
+        );
 
         $expressCourierActive = (bool) Setting::get('express_courier_active', '1');
         $expressCourierFee = (float) Setting::get('express_courier_fee', '150');
@@ -378,6 +393,8 @@ class CartController extends Controller
             'couponData',
             'flowerDelivery',
             'timeSlots',
+            'checkoutScheduleConfig',
+            'resolvedCheckoutSchedule',
             'expressCourierActive',
             'expressCourierFee',
             'expressCourierTitle',
@@ -425,6 +442,15 @@ class CartController extends Controller
         $cart = session()->get('cart', []);
         if (empty($cart)) {
             return redirect()->route('home');
+        }
+
+        $cartAllowsSameDay = $this->cartAllowsSameDayDelivery($cart);
+        if ($scheduleError = DeliveryScheduleService::validateSelection(
+            $request->input('delivery_date'),
+            $request->input('delivery_time_slot'),
+            $cartAllowsSameDay
+        )) {
+            return back()->withInput()->withErrors(['delivery_time_slot' => $scheduleError]);
         }
 
         // Calculate total amount and total cost
@@ -498,8 +524,15 @@ class CartController extends Controller
         $utmData = session('utm_data', []);
         $flowerSession = session('flower_delivery', []);
 
-        $deliveryDate = $request->input('delivery_date') ?: ($flowerSession['delivery_date'] ?? now()->format('Y-m-d'));
-        $deliveryTimeSlot = $request->input('delivery_time_slot') ?: ($flowerSession['delivery_time_slot'] ?? '12:00 - 15:00');
+        $resolvedSchedule = DeliveryScheduleService::resolveDefaultSchedule(
+            $request->input('delivery_date') ?: ($flowerSession['delivery_date'] ?? null),
+            $request->input('delivery_time_slot') ?: ($flowerSession['delivery_time_slot'] ?? null),
+            $cartAllowsSameDay,
+            null,
+            true
+        );
+        $deliveryDate = $resolvedSchedule['date'];
+        $deliveryTimeSlot = $resolvedSchedule['slot'];
         $recipientName = $request->input('recipient_name') ?: $request->customer_name;
         $recipientPhone = $request->input('recipient_phone') ?: $request->customer_phone;
         $recipientInstitution = trim((string) $request->input('recipient_institution', ''));
@@ -688,5 +721,26 @@ class CartController extends Controller
                 'Merhuma Allah\'tan rahmet, kederli ailesine ve tüm sevenlerine sabır dileriz.',
             ],
         ];
+    }
+
+    /**
+     * Check whether every standard catalog item in the cart permits same-day delivery.
+     */
+    private function cartAllowsSameDayDelivery(array $cart): bool
+    {
+        $productIds = collect($cart)
+            ->pluck('id')
+            ->filter(fn ($id) => is_numeric($id) && (int) $id > 0)
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values();
+
+        if ($productIds->isEmpty()) {
+            return true;
+        }
+
+        return ! Product::whereIn('id', $productIds->all())
+            ->where('same_day_delivery', false)
+            ->exists();
     }
 }

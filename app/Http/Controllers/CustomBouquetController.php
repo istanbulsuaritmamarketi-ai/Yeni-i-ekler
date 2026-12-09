@@ -24,15 +24,13 @@ class CustomBouquetController extends Controller
         $sizes = self::getAvailableSizes();
         $packageColors = self::getPackageColors();
         $ribbonColors = self::getRibbonColors();
-        $starterRecipes = $this->buildStarterRecipes($stems, $sizes, $packageColors, $ribbonColors, $minStems);
 
         return view('custom-bouquet.index', compact(
             'stems',
             'sizes',
             'packageColors',
             'ribbonColors',
-            'minStems',
-            'starterRecipes'
+            'minStems'
         ));
     }
 
@@ -222,38 +220,7 @@ class CustomBouquetController extends Controller
             ])->toArray();
         }
 
-        return [
-            [
-                'id' => '1',
-                'name' => 'Standart Boy (Klasik)',
-                'badge' => 'Standart Form',
-                'description' => 'Zarif ve dengeli standart buket formu',
-                'price' => 0.0,
-                'image' => asset('images/custom-bouquet-placeholder.svg'),
-                'icon' => 'fas fa-spa',
-                'is_active' => true,
-            ],
-            [
-                'id' => '2',
-                'name' => 'Büyük Boy (Deluxe)',
-                'badge' => 'Popüler & Hacimli',
-                'description' => 'Ekstra yeşillik ve daha dolgun, geniş aranjman sarımı',
-                'price' => 150.0,
-                'image' => asset('images/custom-bouquet-placeholder.svg'),
-                'icon' => 'fas fa-layer-group',
-                'is_active' => true,
-            ],
-            [
-                'id' => '3',
-                'name' => 'Mega Boy (King Size)',
-                'badge' => 'Gösterişli & Dev',
-                'description' => 'Lüks katmanlı sunum, maksimum hacim ve dev boy ambalaj',
-                'price' => 300.0,
-                'image' => asset('images/custom-bouquet-placeholder.svg'),
-                'icon' => 'fas fa-crown',
-                'is_active' => true,
-            ],
-        ];
+        return [];
     }
 
     /**
@@ -319,89 +286,5 @@ class CustomBouquetController extends Controller
         }
 
         return $product;
-    }
-
-    /**
-     * Admin tarafından tanımlanmış aktif dallara göre dinamik hızlı başlangıç reçeteleri oluşturur.
-     * Sabit sahte ürün üretmez; yalnızca adminin girdiği dalları kullanır.
-     */
-    private function buildStarterRecipes(array $stems, array $sizes, array $packages, array $ribbons, int $minStems): array
-    {
-        if (empty($stems)) {
-            return [];
-        }
-
-        $recipes = [];
-        $first = $stems[0];
-        $defaultPkg = $packages[0]['id'] ?? '';
-        $altPkg = $packages[1]['id'] ?? $defaultPkg;
-        $defaultRib = $ribbons[0]['id'] ?? '';
-        $altRib = $ribbons[1]['id'] ?? $defaultRib;
-        $stdSize = $sizes[0]['id'] ?? '';
-        $deluxeSize = $sizes[1]['id'] ?? $stdSize;
-
-        $recipes[] = [
-            'key' => 'classic-single',
-            'title' => "Zarif {$minStems}'li Demet",
-            'subtitle' => $first['name'],
-            'stems' => [$first['id'] => $minStems],
-            'size_id' => $stdSize,
-            'package_id' => $defaultPkg,
-            'ribbon_id' => $defaultRib,
-        ];
-
-        $dolgunTotal = max($minStems + 4, 11);
-        if (count($stems) >= 2) {
-            $second = $stems[1];
-            $firstCount = (int) ceil($dolgunTotal * 0.65);
-            $secondCount = $dolgunTotal - $firstCount;
-
-            $recipes[] = [
-                'key' => 'duo-mix',
-                'title' => "Uyumlu İkili ({$dolgunTotal} Dal)",
-                'subtitle' => "{$firstCount}× {$first['name']} + {$secondCount}× {$second['name']}",
-                'stems' => [
-                    $first['id'] => $firstCount,
-                    $second['id'] => $secondCount,
-                ],
-                'size_id' => $deluxeSize,
-                'package_id' => $altPkg,
-                'ribbon_id' => $altRib,
-            ];
-        } else {
-            $recipes[] = [
-                'key' => 'dolgun-single',
-                'title' => "Dolgun {$dolgunTotal}'li Buket",
-                'subtitle' => $first['name'],
-                'stems' => [$first['id'] => $dolgunTotal],
-                'size_id' => $deluxeSize,
-                'package_id' => $altPkg,
-                'ribbon_id' => $defaultRib,
-            ];
-        }
-
-        if (count($stems) >= 3) {
-            $third = $stems[2];
-            $megaTotal = max($minStems + 8, 15);
-            $c1 = (int) floor($megaTotal * 0.45);
-            $c2 = (int) floor($megaTotal * 0.35);
-            $c3 = max(1, $megaTotal - $c1 - $c2);
-
-            $recipes[] = [
-                'key' => 'atelier-trio',
-                'title' => "Atölye Karışık ({$megaTotal} Dal)",
-                'subtitle' => 'Üçlü dengeli aranjman',
-                'stems' => [
-                    $first['id'] => $c1,
-                    $stems[1]['id'] => $c2,
-                    $third['id'] => $c3,
-                ],
-                'size_id' => $sizes[count($sizes) - 1]['id'] ?? $deluxeSize,
-                'package_id' => $defaultPkg,
-                'ribbon_id' => $altRib,
-            ];
-        }
-
-        return $recipes;
     }
 }

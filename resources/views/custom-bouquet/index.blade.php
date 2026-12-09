@@ -78,34 +78,6 @@
                     @csrf
                     <input type="hidden" name="redirect_to" x-model="submitTarget">
 
-                    <!-- DİNAMİK HIZLI BAŞLANGIÇ TARİFLERİ -->
-                    @if(!empty($starterRecipes))
-                        <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/75 surface-soft">
-                            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                                <span class="text-xs font-black text-slate-900 flex items-center gap-2">
-                                    <i class="fas fa-wand-magic-sparkles text-rose-600"></i>
-                                    <span>Hazır Tariflerle Hızlı Başla</span>
-                                </span>
-                                <button type="button" x-show="totalStems > 0" x-cloak @click="resetAtelier()"
-                                        class="text-[11px] font-bold text-slate-500 hover:text-rose-600 cursor-pointer transition">
-                                    <i class="fas fa-rotate-left mr-1"></i> Seçimi Sıfırla
-                                </button>
-                            </div>
-                            <div class="flex flex-wrap gap-2">
-                                @foreach($starterRecipes as $recipe)
-                                    <button type="button"
-                                            @click="applyRecipe(@js($recipe))"
-                                            class="px-4 py-2 rounded-full border text-left transition cursor-pointer flex items-center gap-2"
-                                            :class="activeRecipe === '{{ $recipe['key'] }}' ? 'border-rose-500 bg-rose-50 text-rose-800 ring-2 ring-rose-500/20' : 'border-slate-200 bg-slate-50/70 hover:border-rose-300 hover:bg-rose-50/40 text-slate-700'">
-                                        <i class="fas fa-sparkles text-[10px] text-rose-500"></i>
-                                        <span class="text-xs font-black">{{ $recipe['title'] }}</span>
-                                        <span class="text-[10px] text-slate-500 hidden sm:inline">({{ $recipe['subtitle'] }})</span>
-                                    </button>
-                                @endforeach
-                            </div>
-                        </div>
-                    @endif
-
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
 
                         <!-- SOL ATÖLYE MASASI (7 KOLON): 3 AKICI ADIM -->
@@ -143,9 +115,15 @@
                                         <h2 class="text-base sm:text-lg font-black text-slate-900">1. Çiçeklerini &amp; Dal Adetlerini Seç</h2>
                                         <p class="text-xs text-slate-500 mt-0.5">Her + tıklamasında sağdaki buket sahneniz canlı güncellenir.</p>
                                     </div>
-                                    <span class="px-3.5 py-1 rounded-full font-black text-xs self-start sm:self-auto"
-                                          :class="totalStems >= minStems ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'"
-                                          x-text="totalStems + ' / ' + minStems + ' Dal (Min)'"></span>
+                                    <div class="flex items-center gap-2 self-start sm:self-auto">
+                                        <button type="button" x-show="totalStems > 0" x-cloak @click="resetAtelier()"
+                                                class="text-[11px] font-bold text-slate-500 hover:text-rose-600 cursor-pointer transition px-2.5 py-1 rounded-full bg-slate-50 border border-slate-200">
+                                            <i class="fas fa-rotate-left mr-1"></i> Seçimi Sıfırla
+                                        </button>
+                                        <span class="px-3.5 py-1 rounded-full font-black text-xs"
+                                              :class="totalStems >= minStems ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'"
+                                              x-text="totalStems + ' / ' + minStems + ' Dal (Min)'"></span>
+                                    </div>
                                 </div>
 
                                 <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -235,43 +213,49 @@
                                         <span class="text-xs font-black text-rose-600" x-text="sizeName"></span>
                                     </div>
 
-                                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                                        @foreach($sizes as $size)
-                                            <label class="cursor-pointer rounded-2xl border-2 p-4 transition-all flex flex-col justify-between relative"
-                                                   :class="selectedSize === '{{ $size['id'] }}' ? 'border-rose-500 ring-2 ring-rose-500/15 bg-rose-50/30' : 'border-slate-200/80 hover:border-slate-300 bg-white'">
-                                                <input type="radio" name="size" value="{{ $size['id'] }}" x-model="selectedSize" class="hidden">
-                                                <div>
-                                                    <div class="flex items-center justify-between mb-2">
-                                                        <span class="w-10 h-10 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center text-base">
-                                                            @if(str_contains($size['icon'] ?? '', 'fa-'))
-                                                                <i class="{{ $size['icon'] }}"></i>
-                                                            @else
-                                                                <i class="fas fa-spa"></i>
-                                                            @endif
-                                                        </span>
-                                                        @if(!empty($size['badge']))
-                                                            <span class="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/70">
-                                                                {{ $size['badge'] }}
+                                    @if(empty($sizes))
+                                        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/75 text-xs text-slate-500">
+                                            Buketiniz standart atölye boyutunda hazırlanacaktır.
+                                        </div>
+                                    @else
+                                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                                            @foreach($sizes as $size)
+                                                <label class="cursor-pointer rounded-2xl border-2 p-4 transition-all flex flex-col justify-between relative"
+                                                       :class="selectedSize === '{{ $size['id'] }}' ? 'border-rose-500 ring-2 ring-rose-500/15 bg-rose-50/30' : 'border-slate-200/80 hover:border-slate-300 bg-white'">
+                                                    <input type="radio" name="size" value="{{ $size['id'] }}" x-model="selectedSize" class="hidden">
+                                                    <div>
+                                                        <div class="flex items-center justify-between mb-2">
+                                                            <span class="w-10 h-10 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center text-base">
+                                                                @if(str_contains($size['icon'] ?? '', 'fa-'))
+                                                                    <i class="{{ $size['icon'] }}"></i>
+                                                                @else
+                                                                    <i class="fas fa-spa"></i>
+                                                                @endif
                                                             </span>
+                                                            @if(!empty($size['badge']))
+                                                                <span class="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/70">
+                                                                    {{ $size['badge'] }}
+                                                                </span>
+                                                            @endif
+                                                        </div>
+                                                        <span class="font-extrabold text-sm text-slate-900 block leading-tight">{{ $size['name'] }}</span>
+                                                        @if(!empty($size['description']))
+                                                            <span class="text-[11px] text-slate-500 mt-1 block leading-relaxed">{{ $size['description'] }}</span>
                                                         @endif
                                                     </div>
-                                                    <span class="font-extrabold text-sm text-slate-900 block leading-tight">{{ $size['name'] }}</span>
-                                                    @if(!empty($size['description']))
-                                                        <span class="text-[11px] text-slate-500 mt-1 block leading-relaxed">{{ $size['description'] }}</span>
-                                                    @endif
-                                                </div>
 
-                                                <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs font-bold">
-                                                    @if((float) $size['price'] > 0)
-                                                        <span class="text-rose-600 font-black">+₺{{ number_format($size['price'], 0, ',', '.') }}</span>
-                                                    @else
-                                                        <span class="text-emerald-600 font-black">Standart (+₺0)</span>
-                                                    @endif
-                                                    <i class="fas fa-check-circle text-rose-600 text-base" x-show="selectedSize === '{{ $size['id'] }}'"></i>
-                                                </div>
-                                            </label>
-                                        @endforeach
-                                    </div>
+                                                    <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs font-bold">
+                                                        @if((float) $size['price'] > 0)
+                                                            <span class="text-rose-600 font-black">+₺{{ number_format($size['price'], 0, ',', '.') }}</span>
+                                                        @else
+                                                            <span class="text-emerald-600 font-black">Standart (+₺0)</span>
+                                                        @endif
+                                                        <i class="fas fa-check-circle text-rose-600 text-base" x-show="selectedSize === '{{ $size['id'] }}'"></i>
+                                                    </div>
+                                                </label>
+                                            @endforeach
+                                        </div>
+                                    @endif
                                 </div>
 
                                 <!-- Ambalaj Kağıdı -->
@@ -580,7 +564,6 @@
         function bouquetBuilder() {
             return {
                 activeTab: 'stems',
-                activeRecipe: '',
                 submitTarget: 'cart',
                 minStems: {{ $minStems }},
                 stemsData: @json(collect($stems)->keyBy('id')),
@@ -593,7 +576,7 @@
                         '{{ $s['id'] }}': 0,
                     @endforeach
                 },
-                selectedSize: '{{ $sizes[0]['id'] ?? '1' }}',
+                selectedSize: '{{ $sizes[0]['id'] ?? '' }}',
                 selectedPackage: '{{ $packageColors[0]['id'] ?? '' }}',
                 selectedRibbon: '{{ $ribbonColors[0]['id'] ?? '' }}',
 
@@ -615,45 +598,24 @@
                     { x: 62, y: 70, rot: 8, scale: 0.95, z: 20 }
                 ],
 
-                applyRecipe(recipe) {
-                    this.activeRecipe = recipe.key || '';
-                    for (const k in this.stems) {
-                        this.stems[k] = 0;
-                    }
-                    if (recipe.stems) {
-                        for (const sId in recipe.stems) {
-                            if (sId in this.stems) {
-                                this.stems[sId] = parseInt(recipe.stems[sId]) || 0;
-                            }
-                        }
-                    }
-                    if (recipe.size_id && this.sizesData[recipe.size_id]) this.selectedSize = recipe.size_id;
-                    if (recipe.package_id && this.packageData[recipe.package_id]) this.selectedPackage = recipe.package_id;
-                    if (recipe.ribbon_id && this.ribbonData[recipe.ribbon_id]) this.selectedRibbon = recipe.ribbon_id;
-                },
-
                 resetAtelier() {
-                    this.activeRecipe = '';
                     for (const k in this.stems) {
                         this.stems[k] = 0;
                     }
                 },
 
                 incrementStem(id) {
-                    this.activeRecipe = '';
                     if (!this.stems[id]) this.stems[id] = 0;
                     this.stems[id]++;
                 },
 
                 decrementStem(id) {
-                    this.activeRecipe = '';
                     if (this.stems[id] && this.stems[id] > 0) {
                         this.stems[id]--;
                     }
                 },
 
                 addStems(id, count) {
-                    this.activeRecipe = '';
                     if (!this.stems[id]) this.stems[id] = 0;
                     this.stems[id] += count;
                 },

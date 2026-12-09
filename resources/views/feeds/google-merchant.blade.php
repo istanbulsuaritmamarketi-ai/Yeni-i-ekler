@@ -17,7 +17,15 @@
                 <g:description><![CDATA[{{ $cleanDesc }}]]></g:description>
                 <g:link>{{ route('product.show', $product->slug) }}</g:link>
                 <g:image_link>{{ $mainImg }}</g:image_link>
-                
+
+                @php
+                    $lifestyleImg = $product->images->first(fn ($img) => str_contains((string) $img->image_path, 'studio-lifestyle/'))
+                        ?? $product->images->first();
+                @endphp
+                @if($lifestyleImg && $lifestyleImg->image_url)
+                    <g:lifestyle_image_link>{{ $lifestyleImg->image_url }}</g:lifestyle_image_link>
+                @endif
+
                 @foreach($product->images as $extraImg)
                     @if($extraImg->image_url)
                         <g:additional_image_link>{{ $extraImg->image_url }}</g:additional_image_link>

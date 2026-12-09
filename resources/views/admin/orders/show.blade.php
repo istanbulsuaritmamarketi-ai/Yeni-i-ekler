@@ -525,7 +525,7 @@
                             </div>
 
                             <p class="text-xs text-slate-500">
-                                Çiçek hazırlandıktan sonra cep telefonu veya kamerayla net bir fotoğrafını çekip sisteme yükleyin. Fotoğraf doğrudan müşterinin canlı takip sayfasına yansır.
+                                Çiçek hazırlandıktan sonra cep telefonu veya kamerayla net bir fotoğrafını çekip yükleyin. Fotoğraf yalnızca siparişi veren <strong>göndericinin</strong> ({{ $order->customer_phone }}) takip ekranına yansır — alıcıya gitmez ve göndericinin onay butonuna basması gerekmez.
                             </p>
 
                             <!-- Fotoğraf Yükleme Formu -->
@@ -543,14 +543,14 @@
                                 <div>
                                     <label class="block text-xs font-bold text-slate-700 mb-1.5">Aşama Durumunu Güncelle:</label>
                                     <select name="status" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-800 focus:bg-white focus:outline-none focus:border-purple-500">
-                                        <option value="Fotoğraf Onayında" selected>Fotoğraf Onayında (Müşteriye SMS/Mail Gider)</option>
+                                        <option value="Fotoğraf Onayında" selected>Fotoğraf Paylaşıldı (Göndericiye Gider — Onay Beklemez)</option>
                                         <option value="Kuryede / Dağıtımda">Doğrudan Kuryeye Sevk Et (Kuryede / Dağıtımda)</option>
                                     </select>
                                 </div>
 
                                 <button type="submit" class="w-full py-3.5 bg-purple-600 hover:bg-purple-700 text-white rounded-2xl font-black text-xs shadow-md shadow-purple-600/20 transition flex items-center justify-center gap-2 cursor-pointer">
                                     <i class="fas fa-cloud-upload-alt"></i>
-                                    <span>Fotoğrafı Kaydet &amp; Müşteri Takibine Yansıt</span>
+                                    <span>Fotoğrafı Kaydet &amp; Gönderici Takibine Yansıt</span>
                                 </button>
 
                                 <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
@@ -566,23 +566,32 @@
                     <!-- Sağ Taraf (6 Kolon): Fotoğraf Önizleme & WhatsApp Paylaşımı -->
                     <div class="lg:col-span-6 space-y-4">
                         <div class="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200 shadow-xs space-y-4">
-                            <h3 class="font-black text-sm text-slate-900 pb-3 border-b border-slate-100">
-                                Fotoğraf Önizleme (Müşterinin Gördüğü Ekran)
-                            </h3>
+                            <div class="pb-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                                <h3 class="font-black text-sm text-slate-900">
+                                    Fotoğraf Önizleme (Göndericinin Gördüğü Ekran)
+                                </h3>
+                                <span class="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                                    Sadece Gönderici Görür • Onay Tuşu Yok
+                                </span>
+                            </div>
 
                             @if($order->preparation_photo)
-                                <div class="relative rounded-2xl overflow-hidden border border-purple-200 shadow-md group">
-                                    <img src="{{ asset('storage/' . $order->preparation_photo) }}" alt="Hazırlanan Çiçek" class="w-full h-72 object-cover">
-                                    <a href="{{ asset('storage/' . $order->preparation_photo) }}" target="_blank"
+                                @php
+                                    $prepPhotoUrl = \App\Support\MediaUrl::resolve($order->preparation_photo);
+                                @endphp
+                                <div class="relative rounded-2xl overflow-hidden border border-purple-200 shadow-md group bg-slate-50">
+                                    <img src="{{ $prepPhotoUrl }}" alt="Hazırlanan Çiçek" class="w-full h-72 object-contain">
+                                    <a href="{{ $prepPhotoUrl }}" target="_blank"
                                        class="absolute bottom-3 right-3 bg-slate-900/80 hover:bg-black text-white text-xs font-bold px-3 py-1.5 rounded-xl backdrop-blur-xs flex items-center gap-1.5">
                                         <i class="fas fa-expand"></i> Tam Boyut Gör
                                     </a>
                                 </div>
 
-                                <!-- WhatsApp İle Fotoğraflı Takip Linki Gönder -->
+                                <!-- WhatsApp İle Göndericiye Fotoğraflı Takip Linki Gönder -->
                                 <a href="{{ $whatsappUrl }}" target="_blank" 
-                                   class="w-full py-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-2xl font-bold text-xs flex items-center justify-center gap-2 transition">
-                                    <i class="fab fa-whatsapp text-emerald-600"></i> Müşteriye WhatsApp'tan Fotoğraf Onay Linki Gönder
+                                   class="w-full py-3 px-4 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-2xl font-bold text-xs flex items-center justify-center gap-2 transition text-center">
+                                    <i class="fab fa-whatsapp text-emerald-600 shrink-0"></i>
+                                    <span>Göndericiye WhatsApp'tan Çiçek Fotoğrafı Linkini Gönder ({{ $order->customer_phone }})</span>
                                 </a>
                             @else
                                 <div class="w-full h-72 rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 flex flex-col items-center justify-center p-6 text-center">

@@ -84,6 +84,9 @@
 # 🛡️ 5. GÜVENLİK VE MAKSİMUM ÖNBELLEK BAŞLIKLARI (Immutable)
 <IfModule mod_headers.c>
     Header append Vary Accept-Encoding
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
     <FilesMatch "\.(ico|pdf|flv|jpg|jpeg|png|gif|webp|js|css|swf|woff|woff2|svg|ttf|eot)$">
         Header set Cache-Control "max-age=31536000, public, immutable"
     </FilesMatch>

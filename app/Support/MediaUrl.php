@@ -25,17 +25,17 @@ class MediaUrl
             $cleanPath = substr($cleanPath, strlen('public/'));
         }
 
-        foreach (['storage/', 'images/', ''] as $prefix) {
+        foreach (['images/', ''] as $prefix) {
             $relative = $prefix.$cleanPath;
             $fullPath = public_path($relative);
-            if (file_exists($fullPath)) {
+            if (is_file($fullPath)) {
                 $version = @filemtime($fullPath);
 
                 return asset($relative).($version ? '?v='.$version : '');
             }
         }
 
-        // Sunucuda public/storage sembolik bağlantısı kopuk veya devre dışıysa storage/app/public'ten sun
+        // Upload edilen dosyaları public/storage sembolik bağlantısı kopuk veya devre dışıyken de güvenle /medya/ üzerinden sun
         $storagePath = storage_path('app/public/'.$cleanPath);
         if (is_file($storagePath)) {
             $version = @filemtime($storagePath);
@@ -46,6 +46,82 @@ class MediaUrl
             return $url.($version ? '?v='.$version : '');
         }
 
+        $legacyStorage = public_path('storage/'.$cleanPath);
+        if (is_file($legacyStorage)) {
+            $version = @filemtime($legacyStorage);
+
+            return asset('storage/'.$cleanPath).($version ? '?v='.$version : '');
+        }
+
         return $fallback ? asset($fallback) : null;
+    }
+
+    /**
+     * Resolve a generated responsive WebP thumbnail under public/images/thumbs/ when available.
+     */
+    public static function variant(?string $pathOrUrl, int $width, ?string $fallback = null): ?string
+    {
+        $raw = trim((string) $pathOrUrl);
+        if ($raw === '') {
+            return $fallback ? asset($fallback) : null;
+        }
+
+        $pathOnly = $raw;
+        if (str_starts_with($raw, 'http://') || str_starts_with($raw, 'https://')) {
+            $pathOnly = (string) parse_url($raw, PHP_URL_PATH);
+        } elseif (($qPos = strpos($raw, '?')) !== false) {
+            $pathOnly = substr($raw, 0, $qPos);
+        }
+
+        $clean = ltrim($pathOnly, '/');
+        if (str_starts_with($clean, 'images/')) {
+            $clean = substr($clean, strlen('images/'));
+        }
+
+        $ext = pathinfo($clean, PATHINFO_EXTENSION);
+        $dir = pathinfo($clean, PATHINFO_DIRNAME);
+        $stem = pathinfo($clean, PATHINFO_FILENAME);
+
+        if ($stem !== '' && in_array(strtolower($ext), ['webp', 'jpg', 'jpeg', 'png'], true)) {
+            $subDir = ($dir && $dir !== '.') ? $dir.'/' : '';
+            $thumbRel = 'images/thumbs/'.$subDir.$stem.'-'.$width.'.webp';
+            $thumbFull = public_path($thumbRel);
+            if (is_file($thumbFull)) {
+                $version = @filemtime($thumbFull);
+
+                return asset($thumbRel).($version ? '?v='.$version : '');
+            }
+        }
+
+        return self::resolve($pathOrUrl, $fallback);
+    }
+
+    /**
+     * Build a responsive srcset string using generated thumbnails plus full-resolution master.
+     *
+     * @param  array<int, int>  $widths
+     */
+    public static function srcset(?string $pathOrUrl, array $widths, int $fullWidth = 1000): string
+    {
+        $fullUrl = self::resolve($pathOrUrl);
+        if (! $fullUrl) {
+            return '';
+        }
+
+        $entries = [];
+        foreach ($widths as $w) {
+            $variantUrl = self::variant($pathOrUrl, (int) $w);
+            if ($variantUrl && $variantUrl !== $fullUrl) {
+                $entries[] = $variantUrl.' '.((int) $w).'w';
+            }
+        }
+
+        if (empty($entries)) {
+            return '';
+        }
+
+        $entries[] = $fullUrl.' '.$fullWidth.'w';
+
+        return implode(', ', $entries);
     }
 }

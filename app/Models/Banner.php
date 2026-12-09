@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\MediaUrl;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -63,5 +64,24 @@ class Banner extends Model
         }
 
         return asset($fallbackPath);
+    }
+
+    /**
+     * Resolve smallest crisp banner src + responsive srcset for Lighthouse bandwidth savings.
+     *
+     * @param  array<int, int>  $widths
+     * @return array{src: string, srcset: string}
+     */
+    public static function responsiveAttributes(?self $banner, string $fallbackPath, array $widths = [480, 720], int $fullWidth = 1280): array
+    {
+        $url = $banner ? $banner->resolveLifestyleUrl($fallbackPath) : asset($fallbackPath);
+        $smallestWidth = $widths[0] ?? 480;
+        $src = MediaUrl::variant($url, (int) $smallestWidth, $fallbackPath) ?: $url;
+        $srcset = MediaUrl::srcset($url, $widths, $fullWidth);
+
+        return [
+            'src' => $src,
+            'srcset' => $srcset,
+        ];
     }
 }

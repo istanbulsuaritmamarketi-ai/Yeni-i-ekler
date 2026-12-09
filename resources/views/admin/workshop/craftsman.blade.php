@@ -15,9 +15,12 @@
         $groups = \App\Http\Controllers\Admin\WorkshopController::STATUS_GROUPS;
         $whatsappRaw = preg_replace('/[^0-9]/', '', $settings['whatsapp'] ?? '905013798236');
         $onlineSalesOpen = \App\Models\FeatureFlag::enabled('online_sales', true);
+        $villainAudioVer = @filemtime(public_path('audio/siparis-geldi-villain.mp3')) ?: 1;
+        $villainJsVer = @filemtime(public_path('js/villain-order-sound.js')) ?: 1;
     @endphp
     <link rel="icon" type="image/x-icon" href="/favicon.ico?v={{ $favVer }}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="{{ asset('js/villain-order-sound.js') }}?v={{ $villainJsVer }}"></script>
 
     <style>
         [x-cloak] { display: none !important; }
@@ -59,6 +62,7 @@
                 wakeLockActive: false,
                 wakeLockSentinel: null,
                 soundEnabled: true,
+                bellAudioUrl: '{{ asset('audio/siparis-geldi-villain.mp3') }}?v={{ $villainAudioVer }}',
                 speechEnabled: true,
                 fullscreenActive: false,
                 searchFilter: '{{ addcslashes((string) ($search ?? ''), "\\'") }}',
@@ -69,7 +73,6 @@
                 toastMessage: '',
                 toastError: '',
                 targetUploadOrderId: null,
-                audioCtx: null,
                 counts: @json($counts),
 
                 initApp() {
@@ -78,6 +81,10 @@
 
                     if (localStorage.getItem('craftsman_sound') !== null) {
                         this.soundEnabled = localStorage.getItem('craftsman_sound') === 'true';
+                    }
+
+                    if (window.TazeVillainBell) {
+                        window.TazeVillainBell.bindAutoUnlock(this.bellAudioUrl);
                     }
 
                     this.requestWakeLock();
@@ -132,40 +139,14 @@
                     }
                 },
 
-                getAudioContext() {
-                    if (!this.audioCtx) {
-                        const AudioContext = window.AudioContext || window.webkitAudioContext;
-                        if (AudioContext) {
-                            this.audioCtx = new AudioContext();
-                        }
-                    }
-                    if (this.audioCtx && this.audioCtx.state === 'suspended') {
-                        this.audioCtx.resume();
-                    }
-                    return this.audioCtx;
-                },
-
                 playChime() {
+                    if (window.TazeVillainBell) {
+                        window.TazeVillainBell.play(this.bellAudioUrl);
+                        return;
+                    }
                     try {
-                        const ctx = this.getAudioContext();
-                        if (!ctx) return;
-
-                        const notes = [880, 1174.66, 1318.51];
-                        const now = ctx.currentTime;
-
-                        notes.forEach((freq, idx) => {
-                            const osc = ctx.createOscillator();
-                            const gain = ctx.createGain();
-                            osc.type = 'triangle';
-                            osc.frequency.setValueAtTime(freq, now + idx * 0.14);
-                            gain.gain.setValueAtTime(0.001, now + idx * 0.14);
-                            gain.gain.linearRampToValueAtTime(0.38, now + idx * 0.14 + 0.02);
-                            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.65);
-                            osc.connect(gain);
-                            gain.connect(ctx.destination);
-                            osc.start(now + idx * 0.14);
-                            osc.stop(now + idx * 0.14 + 0.65);
-                        });
+                        const audio = new Audio(this.bellAudioUrl);
+                        audio.play().catch(() => {});
                     } catch (e) {}
                 },
 
@@ -174,6 +155,8 @@
                     localStorage.setItem('craftsman_sound', this.soundEnabled);
                     if (this.soundEnabled) {
                         this.playChime();
+                    } else if (window.TazeVillainBell) {
+                        window.TazeVillainBell.stop();
                     }
                 },
 
@@ -210,10 +193,9 @@
 
                             if (this.soundEnabled) {
                                 this.playChime();
-                                setTimeout(() => this.playChime(), 1100);
                             }
                             if (this.soundEnabled && newest.speech_text) {
-                                setTimeout(() => this.speakSpeech(newest.speech_text), 700);
+                                setTimeout(() => this.speakSpeech(newest.speech_text), 4600);
                             }
                             if ('vibrate' in navigator) {
                                 navigator.vibrate([400, 200, 400]);
@@ -230,6 +212,9 @@
                 },
 
                 dismissAlarm() {
+                    if (window.TazeVillainBell) {
+                        window.TazeVillainBell.stop();
+                    }
                     this.alarmModalOpen = false;
                     this.flashingAlert = false;
                     window.location.reload();
@@ -368,17 +353,19 @@
                 </button>
 
                 <button type="button"
+                        data-villain-bell-control
                         @click="toggleSound()"
                         class="h-9 px-3 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer border"
                         :class="soundEnabled ? 'bg-emerald-700 hover:bg-emerald-600 text-white border-emerald-500/40' : 'bg-white/10 hover:bg-white/15 text-white/60 border-white/10'"
-                        title="Yeni sipariş düştüğünde zil ve Türkçe sesli anons">
+                        title="Yeni sipariş düştüğünde kötü adam gülüşlü zil ve Türkçe sesli anons">
                     <i class="fas" :class="soundEnabled ? 'fa-volume-up' : 'fa-volume-mute'"></i>
                     <span x-text="soundEnabled ? 'Ses: Açık' : 'Ses: Kapalı'"></span>
                 </button>
 
                 <button type="button"
+                        data-villain-bell-control
                         @click="playChime()"
-                        title="Çiçekçi zilini test et"
+                        title="Sipariş zil sesini test et (Siparişiniz geldi... haha)"
                         class="h-9 px-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer border border-white/10">
                     <i class="fas fa-bell text-emerald-300"></i>
                     <span class="hidden lg:inline">Test</span>
@@ -682,11 +669,11 @@
                                     </a>
                                 </div>
                                 @if($waPhotoUrl && ! $isCourierStage && ! $isCompletedStage)
-                                    <a href="{{ $waPhotoUrl }}" target="_blank" rel="noopener"
-                                       class="w-full h-9 rounded-xl bg-[#25D366] hover:bg-[#20ba5a] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition">
-                                        <i class="fab fa-whatsapp text-sm"></i>
-                                        <span>Müşteriye Canlı Fotoğrafı Gönder ↗</span>
-                                    </a>
+                                        <a href="{{ $waPhotoUrl }}" target="_blank" rel="noopener"
+                                           class="w-full h-9 rounded-xl bg-[#25D366] hover:bg-[#20ba5a] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                                            <i class="fab fa-whatsapp text-sm"></i>
+                                            <span>Göndericiye Canlı Fotoğrafı Gönder ↗</span>
+                                        </a>
                                 @endif
                             </div>
                         @endif

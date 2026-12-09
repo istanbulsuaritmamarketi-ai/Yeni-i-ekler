@@ -50,6 +50,7 @@ class FrontendController extends Controller
             ->firstOrFail();
 
         $relatedProducts = Product::where('category_id', $product->category_id)
+            ->with(['category', 'images'])
             ->where('id', '!=', $product->id)
             ->where('is_active', true)
             ->take(4)
@@ -58,6 +59,7 @@ class FrontendController extends Controller
         $alternativeProducts = collect();
         if (! $product->in_stock) {
             $alternativeProducts = Product::where('is_active', true)
+                ->with(['category', 'images'])
                 ->where('in_stock', true)
                 ->where('id', '!=', $product->id)
                 ->orderByRaw('CASE WHEN category_id = ? THEN 0 ELSE 1 END', [$product->category_id])

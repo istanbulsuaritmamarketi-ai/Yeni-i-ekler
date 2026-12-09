@@ -166,9 +166,9 @@
                             $hasExtraItems = $order->items->count() > 1;
                             $isVip = $order->delivery_fee > 0;
                             $hasPhoto = !empty($order->preparation_photo);
-                            $photoUrl = $hasPhoto ? asset('storage/' . $order->preparation_photo) : null;
+                            $photoUrl = $hasPhoto ? \App\Support\MediaUrl::resolve($order->preparation_photo) : null;
                             $trackingUrl = route('order.track', ['order_number' => $order->order_number, 'phone' => $order->customer_phone]);
-                            $whatsAppMsg = rawurlencode("Merhaba {$order->customer_name}, #{$order->order_number} numaralı çiçek siparişiniz atölyemizde özenle hazırlandı! Canlı sipariş ve teslimat takibiniz için linke tıklayabilirsiniz: {$trackingUrl}");
+                            $whatsAppMsg = rawurlencode("Merhaba {$order->customer_name}, #{$order->order_number} numaralı çiçek siparişiniz atölyemizde özenle hazırlandı! Canlı fotoğrafı görmek ve teslimatı takip etmek için linke tıklayabilirsiniz: {$trackingUrl}");
                         @endphp
 
                         <div class="bg-white rounded-3xl border {{ $isVip ? 'border-amber-300 ring-2 ring-amber-100 shadow-md' : 'border-slate-200 shadow-xs' }} overflow-hidden flex flex-col justify-between transition-all hover:border-blue-300"
@@ -335,14 +335,15 @@
                                                  class="w-12 h-12 rounded-xl object-cover border border-purple-300 shadow-xs cursor-pointer hover:scale-105 transition">
                                             <div>
                                                 <span class="text-[10px] font-black uppercase text-purple-700 block">Atölye Fotosu Hazır</span>
-                                                <span class="text-xs font-bold text-purple-950">Fotoğraf Onayda</span>
+                                                <span class="text-xs font-bold text-purple-950">Göndericiye Açık</span>
                                             </div>
                                         </div>
 
                                         <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $order->customer_phone) }}?text={{ $whatsAppMsg }}" 
                                            target="_blank"
+                                           title="Göndericiye WhatsApp'tan Gönder ({{ $order->customer_phone }})"
                                            class="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-xl transition flex items-center gap-1 shadow-xs shrink-0">
-                                            <i class="fab fa-whatsapp"></i> WhatsApp
+                                            <i class="fab fa-whatsapp"></i> Gönderici
                                         </a>
                                     </div>
                                 @endif

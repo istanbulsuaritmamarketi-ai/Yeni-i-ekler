@@ -4,6 +4,47 @@ import Alpine from 'alpinejs';
 
 window.Alpine = Alpine;
 
+window.tbScheduleHelper = {
+    normalizeKey(raw) {
+        return String(raw || '').replace(/\s+/g, '');
+    },
+    currentMinutes(cfg, bootEpochMs) {
+        const elapsedMins = Math.floor(Math.max(0, Date.now() - (bootEpochMs || Date.now())) / 60000);
+        return Number(cfg?.nowMinutes || 0) + elapsedMins;
+    },
+    availableSlots(cfg, dateStr, bootEpochMs) {
+        if (!cfg || !dateStr || dateStr < cfg.todayIso) return [];
+        if (dateStr === cfg.todayIso) {
+            if (!cfg.sameDayAllowed) return [];
+            const nowM = this.currentMinutes(cfg, bootEpochMs);
+            return (cfg.slots || []).filter(s => nowM < Number(s.startMinutes));
+        }
+        return cfg.slots || [];
+    },
+    isDateAllowed(cfg, dateStr, bootEpochMs) {
+        if (!cfg || !dateStr || dateStr < cfg.todayIso) return false;
+        if (dateStr === cfg.todayIso) {
+            return Boolean(cfg.sameDayAllowed) && this.availableSlots(cfg, dateStr, bootEpochMs).length > 0;
+        }
+        return true;
+    },
+    isSlotAvailable(cfg, slotOrKey, dateStr, bootEpochMs) {
+        if (!this.isDateAllowed(cfg, dateStr, bootEpochMs)) return false;
+        const norm = this.normalizeKey(slotOrKey);
+        const found = (cfg.slots || []).find(s => s.key === norm);
+        if (!found) return false;
+        if (dateStr === cfg.todayIso) {
+            return this.currentMinutes(cfg, bootEpochMs) < Number(found.startMinutes);
+        }
+        return true;
+    },
+    pickFirstSlot(cfg, dateStr, preferSpaced = false, bootEpochMs = Date.now()) {
+        const list = this.availableSlots(cfg, dateStr, bootEpochMs);
+        if (!list.length) return '';
+        return preferSpaced ? list[0].label : list[0].key;
+    },
+};
+
 document.addEventListener('alpine:init', () => {
     const readJson = (key, fallback) => {
         try {

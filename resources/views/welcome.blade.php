@@ -1,3 +1,10 @@
+@php
+    $heroBannerModel = \App\Models\Banner::where('is_active', true)->where('position', 'grid_7')->first();
+    $heroPreloadAttrs = \App\Models\Banner::responsiveAttributes($heroBannerModel, 'images/banners/hero-main.webp', [600, 900], 1280);
+@endphp
+@push('head')
+    <link rel="preload" as="image" href="{{ $heroPreloadAttrs['src'] }}" @if($heroPreloadAttrs['srcset']) imagesrcset="{{ $heroPreloadAttrs['srcset'] }}" imagesizes="(max-width: 1023px) calc(100vw - 24px), 58vw" @endif fetchpriority="high">
+@endpush
 <x-frontend-layout>
 
     <!-- 1. KAMPANYA & ÖNE ÇIKANLAR BANNER VİTRİNİ -->
@@ -22,18 +29,18 @@
                     return [
                         'label' => $cat->name,
                         'url'   => route('category.show', $cat->slug),
-                        'img'   => $cat->image_url,
+                        'img'   => $cat->thumb_url,
                         'tint'  => $quickTints[$idx % count($quickTints)],
                     ];
                 })
                 ->all();
 
             $quickSmartItems = [
-                ['label' => 'Aynı Gün Teslim', 'url' => route('products.index', ['same_day' => 1]), 'img' => asset('images/studio-products/s043.webp'), 'tint' => 'bg-emerald-50 border-emerald-200/70'],
-                ['label' => 'Sevgiliye Çiçek', 'url' => route('products.index', ['occasions' => ['ask']]), 'img' => asset('images/studio-products/s105.webp'), 'tint' => 'bg-rose-50 border-rose-200/70'],
-                ['label' => 'Doğum Günü', 'url' => route('products.index', ['occasions' => ['dogum-gunu']]), 'img' => asset('images/studio-products/s107.webp'), 'tint' => 'bg-teal-50 border-teal-200/70'],
-                ['label' => 'VIP Premium', 'url' => route('products.index', ['search' => 'VIP']), 'img' => asset('images/studio-products/s111.webp'), 'tint' => 'bg-slate-100 border-slate-200'],
-                ['label' => 'Kendi Buketin', 'url' => route('custom-bouquet.index'), 'img' => asset('images/studio-products/s046.webp'), 'tint' => 'bg-emerald-50 border-emerald-200/70'],
+                ['label' => 'Aynı Gün Teslim', 'url' => route('products.index', ['same_day' => 1]), 'img' => \App\Support\MediaUrl::variant('images/studio-products/s043.webp', 160), 'tint' => 'bg-emerald-50 border-emerald-200/70'],
+                ['label' => 'Sevgiliye Çiçek', 'url' => route('products.index', ['occasions' => ['ask']]), 'img' => \App\Support\MediaUrl::variant('images/studio-products/s105.webp', 160), 'tint' => 'bg-rose-50 border-rose-200/70'],
+                ['label' => 'Doğum Günü', 'url' => route('products.index', ['occasions' => ['dogum-gunu']]), 'img' => \App\Support\MediaUrl::variant('images/studio-products/s107.webp', 160), 'tint' => 'bg-teal-50 border-teal-200/70'],
+                ['label' => 'VIP Premium', 'url' => route('products.index', ['search' => 'VIP']), 'img' => \App\Support\MediaUrl::variant('images/studio-products/s111.webp', 160), 'tint' => 'bg-slate-100 border-slate-200'],
+                ['label' => 'Kendi Buketin', 'url' => route('custom-bouquet.index'), 'img' => \App\Support\MediaUrl::variant('images/studio-products/s046.webp', 160), 'tint' => 'bg-emerald-50 border-emerald-200/70'],
             ];
 
             $quickCircleItems = array_merge($quickCircleItems, $quickSmartItems);
@@ -43,7 +50,7 @@
             @foreach($quickCircleItems as $qc)
                 <a href="{{ $qc['url'] }}" class="shrink-0 w-20 sm:w-24 flex flex-col items-center text-center group">
                     <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl {{ $qc['tint'] }} border p-2 surface-soft overflow-hidden transition group-hover:border-rose-400 flex items-center justify-center">
-                        <img src="{{ $qc['img'] }}" alt="{{ $qc['label'] }}" width="64" height="64" loading="lazy" decoding="async" class="w-full h-full object-contain">
+                        <img src="{{ $qc['img'] }}" alt="" aria-hidden="true" width="64" height="64" loading="lazy" decoding="async" class="w-full h-full object-contain">
                     </div>
                     <span class="text-[11px] font-extrabold text-slate-700 group-hover:text-rose-600 mt-1.5 line-clamp-2 leading-tight">
                         {{ $qc['label'] }}
@@ -63,7 +70,7 @@
                     </div>
                     <h2 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">{{ $popularShowcaseTitle ?? 'Popüler Çiçek Tasarımları' }}</h2>
                 </div>
-                <a href="{{ route('products.index') }}" class="text-xs font-black text-rose-600 hover:underline flex items-center gap-1 self-start sm:self-auto">
+                <a href="{{ route('products.index') }}" aria-label="Popüler çiçek tasarımlarının tümünü gör" class="text-xs font-black text-rose-600 hover:underline flex items-center gap-1 self-start sm:self-auto">
                     Tümünü Gör <i class="fas fa-arrow-right text-[10px]"></i>
                 </a>
             </div>
@@ -79,19 +86,22 @@
     <!-- 3.5 ÇİÇEKSEPETİ STİLİ 2'Lİ GENİŞ YAŞAM KAMPANYA BANNERLARI -->
     @php
         $b6 = $banners->firstWhere('position', 'grid_6');
-        $b6Img = $b6 ? $b6->resolveLifestyleUrl('images/banners/promo-dogumgunu.webp') : asset('images/banners/promo-dogumgunu.webp');
+        $b6Attrs = \App\Models\Banner::responsiveAttributes($b6, 'images/banners/promo-dogumgunu.webp', [480, 720], 1280);
+        $colVazodaAttrs = \App\Models\Banner::responsiveAttributes(null, 'images/banners/col-vazoda.webp', [480, 720], 1280);
     @endphp
     <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 py-4 w-full overflow-hidden">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
             <a href="{{ $b6->link_url ?? route('products.index', ['search' => 'Doğum Günü']) }}"
                class="relative rounded-2xl overflow-hidden min-h-[195px] sm:h-[225px] group block border border-slate-200/70 surface-soft">
-                <img src="{{ $b6Img }}" alt="{{ $b6->title ?? 'Doğum Günü & Kutlama Buketleri' }}"
+                <img src="{{ $b6Attrs['src'] }}"
+                     @if($b6Attrs['srcset']) srcset="{{ $b6Attrs['srcset'] }}" sizes="(max-width: 767px) calc(100vw - 24px), 48vw" @endif
+                     alt="{{ $b6->title ?? 'Doğum Günü & Kutlama Buketleri' }}"
                      width="640" height="225" loading="lazy" decoding="async"
                      class="w-full h-full object-cover object-center">
                 <div class="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-950/45 to-transparent"></div>
                 <div class="absolute inset-0 p-5 sm:p-6 flex flex-col justify-between max-w-md">
                     <div>
-                        <span class="inline-block px-3 py-0.5 bg-emerald-600 text-white text-[10px] font-black uppercase rounded-full">AYNI GÜN TESLİMAT</span>
+                        <span class="inline-block px-3 py-0.5 bg-emerald-700 text-white text-[10px] font-black uppercase rounded-full">AYNI GÜN TESLİMAT</span>
                         <h2 class="text-lg sm:text-xl font-black text-white leading-tight mt-2 line-clamp-2">{{ $b6->title ?? 'Doğum Günü & Kutlama Buketleri' }}</h2>
                         <p class="text-xs text-slate-200 mt-1 line-clamp-1">{{ $b6->subtitle ?? 'Sevdiklerinize neşe dolu taze renkler gönderin.' }}</p>
                     </div>
@@ -104,7 +114,9 @@
 
             <a href="{{ route('category.show', 'vazoda-ve-kutuda-cicekler') }}"
                class="relative rounded-2xl overflow-hidden min-h-[195px] sm:h-[225px] group block border border-slate-200/70 surface-soft">
-                <img src="{{ asset('images/banners/col-vazoda.webp') }}" alt="Özel Vazoda & Hediye Aranjmanları"
+                <img src="{{ $colVazodaAttrs['src'] }}"
+                     @if($colVazodaAttrs['srcset']) srcset="{{ $colVazodaAttrs['srcset'] }}" sizes="(max-width: 767px) calc(100vw - 24px), 48vw" @endif
+                     alt="Özel Vazoda & Hediye Aranjmanları"
                      width="640" height="225" loading="lazy" decoding="async"
                      class="w-full h-full object-cover object-center">
                 <div class="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-950/45 to-transparent"></div>
@@ -141,6 +153,7 @@
 
                 <div class="flex items-center gap-2 self-start sm:self-auto">
                     <a href="{{ route('products.index', ['badge' => 'AYNI GÜN']) }}"
+                       aria-label="Aynı gün teslimat ürünlerinin tümünü gör"
                        class="inline-flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-black px-4 py-2 rounded-full transition">
                         <span>Tümünü Gör</span>
                         <i class="fas fa-chevron-right text-[9px]"></i>
@@ -220,7 +233,7 @@
                             <span class="px-2.5 py-0.5 rounded-full bg-forest-50 text-forest-700 border border-forest-200/80">Canlı Önizleme</span>
                         </div>
                         <div class="w-full aspect-[4/3] rounded-xl bg-white border border-rose-100/80 p-3 flex items-center justify-center overflow-hidden">
-                            <img src="{{ asset('images/studio-products/s046.webp') }}" alt="Özel Tasarım Buket Atölyesi" width="240" height="240" loading="lazy" decoding="async" class="w-44 h-44 sm:w-48 sm:h-48 object-contain">
+                            <img src="{{ \App\Support\MediaUrl::variant('images/studio-products/s046.webp', 480) }}" alt="Özel Tasarım Buket Atölyesi" width="192" height="192" loading="lazy" decoding="async" class="w-44 h-44 sm:w-48 sm:h-48 object-contain">
                         </div>
                         <div class="flex items-center justify-around bg-forest-50/75 border border-forest-100 rounded-xl px-3 py-2 text-[11px] text-forest-800 font-extrabold">
                             <span>1. Çiçeğini Seç</span>
@@ -241,10 +254,10 @@
             <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 py-5 w-full overflow-hidden">
                 <div class="flex items-center justify-between gap-2 mb-4 pb-2 border-b border-slate-200">
                     <div class="flex items-center gap-2.5">
-                        <img src="{{ $catShowcase->image_url }}" alt="{{ $catShowcase->name }}" width="32" height="32" loading="lazy" decoding="async" class="w-8 h-8 rounded-sm object-contain bg-white border border-slate-200">
+                        <img src="{{ $catShowcase->thumb_url }}" alt="" aria-hidden="true" width="32" height="32" loading="lazy" decoding="async" class="w-8 h-8 rounded-sm object-contain bg-white border border-slate-200">
                         <h2 class="text-lg sm:text-xl font-black text-slate-900 tracking-tight">{{ $catShowcase->name }}</h2>
                     </div>
-                    <a href="{{ route('category.show', $catShowcase->slug) }}" class="text-xs font-black text-rose-600 hover:underline shrink-0">
+                    <a href="{{ route('category.show', $catShowcase->slug) }}" aria-label="{{ $catShowcase->name }} kategorisinin tümünü gör" class="text-xs font-black text-rose-700 hover:underline shrink-0">
                         Tümünü Gör &rarr;
                     </a>
                 </div>
@@ -259,52 +272,55 @@
     @endif
 
     <!-- 6.5 DÖNÜŞÜMLÜ 3'LÜ GÖNDERİM AMACI YAŞAM BANNERLARI -->
+    @php
+        $occBanners = [
+            [
+                'attrs' => \App\Models\Banner::responsiveAttributes(null, 'images/banners/hero-main.webp', [600, 900], 1280),
+                'url' => route('products.index', ['occasions' => ['ask']]),
+                'alt' => 'Sevgiliye & Yıldönümü Çiçekleri',
+                'badge' => 'Aşk &amp; Yıldönümü',
+                'badge_color' => 'text-rose-200',
+                'title' => 'Sevgiliye Kırmızı Güller',
+            ],
+            [
+                'attrs' => \App\Models\Banner::responsiveAttributes(null, 'images/banners/col-orkideler.webp', [480, 720], 1280),
+                'url' => route('products.index', ['occasions' => ['yeni-is']]),
+                'alt' => 'Yeni İş & Terfi Orkideleri',
+                'badge' => 'Ofis &amp; Kutlama',
+                'badge_color' => 'text-emerald-200',
+                'title' => 'Yeni İş &amp; Terfi Orkideleri',
+            ],
+            [
+                'attrs' => \App\Models\Banner::responsiveAttributes(null, 'images/banners/col-buketler.webp', [480, 720], 1280),
+                'url' => route('products.index', ['occasions' => ['gecmis-olsun']]),
+                'alt' => 'Geçmiş Olsun & Moral Buketleri',
+                'badge' => 'Moral &amp; Tebessüm',
+                'badge_color' => 'text-amber-200',
+                'title' => 'Geçmiş Olsun Buketleri',
+            ],
+        ];
+    @endphp
     <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 py-4 w-full overflow-hidden">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <a href="{{ route('products.index', ['occasions' => ['ask']]) }}"
-               class="relative rounded-2xl overflow-hidden h-[155px] sm:h-[175px] group block border border-slate-200/70 surface-soft surface-soft-hover">
-                <img src="{{ asset('images/banners/hero-main.webp') }}" alt="Sevgiliye & Yıldönümü Çiçekleri"
-                     width="440" height="175" loading="lazy" decoding="async"
-                     class="w-full h-full object-cover object-center">
-                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/40 to-transparent"></div>
-                <div class="absolute inset-x-0 bottom-0 p-4 flex items-end justify-between gap-2">
-                    <div>
-                        <span class="text-[10px] font-black uppercase text-rose-300 block">Aşk &amp; Yıldönümü</span>
-                        <h2 class="text-base sm:text-lg font-black text-white">Sevgiliye Kırmızı Güller</h2>
+            @foreach ($occBanners as $ob)
+                <a href="{{ $ob['url'] }}"
+                   class="relative rounded-2xl overflow-hidden h-[155px] sm:h-[175px] group block border border-slate-200/70 surface-soft surface-soft-hover">
+                    <img src="{{ $ob['attrs']['src'] }}"
+                         srcset="{{ $ob['attrs']['srcset'] }}"
+                         sizes="(max-width: 639px) 94vw, (max-width: 1279px) 32vw, 540px"
+                         alt="{{ $ob['alt'] }}"
+                         width="440" height="175" loading="lazy" decoding="async"
+                         class="w-full h-full object-cover object-center">
+                    <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/40 to-transparent"></div>
+                    <div class="absolute inset-x-0 bottom-0 p-4 flex items-end justify-between gap-2">
+                        <div>
+                            <span class="text-[10px] font-black uppercase {{ $ob['badge_color'] }} block">{!! $ob['badge'] !!}</span>
+                            <h2 class="text-base sm:text-lg font-black text-white">{{ $ob['title'] }}</h2>
+                        </div>
+                        <i class="fas fa-arrow-right text-white text-xs group-hover:translate-x-1 transition-transform" aria-hidden="true"></i>
                     </div>
-                    <i class="fas fa-arrow-right text-white text-xs group-hover:translate-x-1 transition-transform"></i>
-                </div>
-            </a>
-
-            <a href="{{ route('products.index', ['occasions' => ['yeni-is']]) }}"
-               class="relative rounded-2xl overflow-hidden h-[155px] sm:h-[175px] group block border border-slate-200/70 surface-soft surface-soft-hover">
-                <img src="{{ asset('images/banners/col-orkideler.webp') }}" alt="Yeni İş & Terfi Orkideleri"
-                     width="440" height="175" loading="lazy" decoding="async"
-                     class="w-full h-full object-cover object-center">
-                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/40 to-transparent"></div>
-                <div class="absolute inset-x-0 bottom-0 p-4 flex items-end justify-between gap-2">
-                    <div>
-                        <span class="text-[10px] font-black uppercase text-emerald-300 block">Ofis &amp; Kutlama</span>
-                        <h2 class="text-base sm:text-lg font-black text-white">Yeni İş &amp; Terfi Orkideleri</h2>
-                    </div>
-                    <i class="fas fa-arrow-right text-white text-xs group-hover:translate-x-1 transition-transform"></i>
-                </div>
-            </a>
-
-            <a href="{{ route('products.index', ['occasions' => ['gecmis-olsun']]) }}"
-               class="relative rounded-2xl overflow-hidden h-[155px] sm:h-[175px] group block border border-slate-200/70 surface-soft surface-soft-hover">
-                <img src="{{ asset('images/banners/col-buketler.webp') }}" alt="Geçmiş Olsun & Moral Buketleri"
-                     width="440" height="175" loading="lazy" decoding="async"
-                     class="w-full h-full object-cover object-center">
-                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/40 to-transparent"></div>
-                <div class="absolute inset-x-0 bottom-0 p-4 flex items-end justify-between gap-2">
-                    <div>
-                        <span class="text-[10px] font-black uppercase text-amber-300 block">Moral &amp; Tebessüm</span>
-                        <h2 class="text-base sm:text-lg font-black text-white">Geçmiş Olsun Buketleri</h2>
-                    </div>
-                    <i class="fas fa-arrow-right text-white text-xs group-hover:translate-x-1 transition-transform"></i>
-                </div>
-            </a>
+                </a>
+            @endforeach
         </div>
     </section>
 

@@ -108,14 +108,19 @@ class MarketingController extends Controller
             ->unique()
             ->values();
 
-        $validActiveIds = Product::where('is_active', true)
+        $validProductsById = Product::where('is_active', true)
             ->whereIn('id', $candidateIds)
-            ->pluck('id')
-            ->flip();
+            ->get(['id', 'slug'])
+            ->keyBy('id');
 
         $orderedIds = $candidateIds
-            ->filter(fn (int $id) => $validActiveIds->has($id))
+            ->filter(fn (int $id) => $validProductsById->has($id))
             ->take($count)
+            ->values()
+            ->all();
+
+        $orderedSlugs = collect($orderedIds)
+            ->map(fn (int $id) => (string) $validProductsById->get($id)->slug)
             ->values()
             ->all();
 
@@ -128,6 +133,7 @@ class MarketingController extends Controller
         Setting::updateOrCreate(['key' => PopularShowcaseService::SETTING_TITLE], ['value' => $title]);
         Setting::updateOrCreate(['key' => PopularShowcaseService::SETTING_COUNT], ['value' => (string) $count]);
         Setting::updateOrCreate(['key' => PopularShowcaseService::SETTING_IDS], ['value' => json_encode($orderedIds)]);
+        Setting::updateOrCreate(['key' => PopularShowcaseService::SETTING_SLUGS], ['value' => json_encode($orderedSlugs)]);
 
         return redirect()
             ->route('admin.marketing.popularShowcase')

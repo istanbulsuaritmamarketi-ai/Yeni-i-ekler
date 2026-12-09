@@ -43,6 +43,11 @@ class Category extends Model
         return MediaUrl::resolve($this->image_path, 'images/placeholder-category.svg');
     }
 
+    public function getThumbUrlAttribute(): string
+    {
+        return MediaUrl::variant($this->image_path, 160, 'images/placeholder-category.svg');
+    }
+
     /**
      * Virgülle ayrılmış otomatik ürün eşleştirme kelimelerini döner.
      *

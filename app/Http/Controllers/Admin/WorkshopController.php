@@ -154,7 +154,7 @@ class WorkshopController extends Controller
                 return response()->json([
                     'success' => true,
                     'message' => '🌸 Atölye fotoğrafı başarıyla yüklendi ve durum güncellendi!',
-                    'photo_url' => asset('storage/' . $path),
+                    'photo_url' => \App\Support\MediaUrl::resolve($path),
                     'status' => $order->status,
                 ]);
             }

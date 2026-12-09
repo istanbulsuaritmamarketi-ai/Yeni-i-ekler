@@ -68,7 +68,7 @@ class CatalogFilterService
      */
     public function apply(Builder $query, Request $request, ?Category $lockedCategory = null): Builder
     {
-        $query->with('category')
+        $query->with(['category', 'images'])
             ->withCount('approvedReviews as approved_reviews_count')
             ->withAvg('approvedReviews as approved_reviews_avg', 'rating');
 

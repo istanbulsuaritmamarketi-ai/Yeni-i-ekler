@@ -23,7 +23,7 @@
             if (is_array($pinnedIds) && ! empty($pinnedIds)) {
                 $cleanIds = collect($pinnedIds)->map(fn ($id) => (int) $id)->filter()->unique()->take($slideCount)->values();
                 if ($cleanIds->isNotEmpty()) {
-                    $fetched = \App\Models\Product::where('is_active', true)->whereIn('id', $cleanIds)->get()->keyBy('id');
+                    $fetched = \App\Models\Product::where('is_active', true)->with('images')->whereIn('id', $cleanIds)->get()->keyBy('id');
                     $collection = $cleanIds->map(fn ($id) => $fetched->get($id))->filter()->values();
                 }
             }
@@ -32,6 +32,7 @@
                 $needed = $slideCount - $collection->count();
                 $excludeIds = $collection->pluck('id')->all();
                 $discounted = \App\Models\Product::where('is_active', true)
+                    ->with('images')
                     ->when(! empty($excludeIds), fn ($q) => $q->whereNotIn('id', $excludeIds))
                     ->whereNotNull('campaign_price')
                     ->whereColumn('campaign_price', '<', 'price')
@@ -45,6 +46,7 @@
                 $needed = $slideCount - $collection->count();
                 $excludeIds = $collection->pluck('id')->all();
                 $fallback = \App\Models\Product::where('is_active', true)
+                    ->with('images')
                     ->when(! empty($excludeIds), fn ($q) => $q->whereNotIn('id', $excludeIds))
                     ->latest()
                     ->take($needed)
@@ -56,7 +58,7 @@
                 'id' => $p->id,
                 'name' => $p->name,
                 'url' => route('product.show', $p->slug),
-                'image_url' => $p->image_url,
+                'image_url' => $p->featured_thumb_url,
                 'price' => (float) $p->price,
                 'effective_price' => (float) $p->effective_price,
                 'discount_percent' => $p->discount_percent,
@@ -176,6 +178,7 @@
     </script>
 
     <div x-data="flashDealWidget()"
+         x-cloak
          @scroll.window="onScroll()"
          x-show="!dismissed"
          class="fixed bottom-20 lg:bottom-4 right-3 sm:right-5 z-40">
@@ -184,10 +187,10 @@
         <button type="button"
                 x-show="!open"
                 @click="open = true"
-                class="flex items-center gap-2 px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-full shadow-xl text-xs font-black transition hover:scale-105 cursor-pointer border border-white/30">
+                class="flex items-center gap-2 px-4 py-2 bg-rose-700 hover:bg-rose-800 text-white rounded-full shadow-xl text-xs font-black transition hover:scale-105 cursor-pointer border border-white/30">
             <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
             <span>{{ $flashBadge }}</span>
-            <span class="bg-white text-rose-700 px-2 py-0.5 rounded-full text-[10px]" x-text="hours + ':' + mins + ':' + secs"></span>
+            <span class="bg-white text-rose-700 px-2 py-0.5 rounded-full text-[10px] tabular-nums" x-text="hours + ':' + mins + ':' + secs"></span>
         </button>
 
         <!-- AÇILIR TAM FIRSAT KARTI -->
@@ -201,14 +204,14 @@
                     <span class="text-xs font-black text-rose-700">{{ $flashBadge }}</span>
                 </div>
                 <div class="flex items-center gap-2">
-                    <span class="text-[10px] font-bold text-slate-500" x-text="(idx + 1) + '/' + deals.length"></span>
+                    <span class="text-[10px] font-bold text-slate-600 tabular-nums" x-text="(idx + 1) + '/' + deals.length"></span>
                     <button type="button" @click="minimize()" aria-label="Küçült"
-                            class="text-slate-500 hover:text-slate-900 text-xs p-1 cursor-pointer">
-                        <i class="fas fa-minus"></i>
+                            class="text-slate-600 hover:text-slate-900 text-xs p-1 cursor-pointer">
+                        <i class="fas fa-minus" aria-hidden="true"></i>
                     </button>
                     <button type="button" @click="dismiss()" aria-label="Fırsat kutusunu kapat"
-                            class="text-slate-500 hover:text-slate-900 text-xs p-1 cursor-pointer">
-                        <i class="fas fa-times"></i>
+                            class="text-slate-600 hover:text-slate-900 text-xs p-1 cursor-pointer">
+                        <i class="fas fa-times" aria-hidden="true"></i>
                     </button>
                 </div>
             </div>
@@ -220,10 +223,10 @@
                 </a>
 
                 <div class="min-w-0 flex-1">
-                    <a :href="current.url" class="text-[11px] font-extrabold text-slate-900 line-clamp-2 leading-snug hover:text-rose-600" x-text="current.name"></a>
+                    <a :href="current.url" class="text-[11px] font-extrabold text-slate-900 line-clamp-2 leading-snug hover:text-rose-700" x-text="current.name"></a>
                     <div class="flex items-baseline gap-1.5 mt-1">
-                        <span x-show="current.savings > 0" class="text-[10px] text-slate-400 line-through" x-text="'₺' + formatPrice(current.price)"></span>
-                        <span class="text-sm font-black text-rose-600" x-text="'₺' + formatPrice(current.effective_price)"></span>
+                        <span x-show="current.savings > 0" class="text-[10px] text-slate-600 line-through" x-text="'₺' + formatPrice(current.price)"></span>
+                        <span class="text-sm font-black text-rose-700" x-text="'₺' + formatPrice(current.effective_price)"></span>
                     </div>
                     <div x-show="current.savings > 0" class="inline-block mt-0.5 px-2 py-0.5 bg-emerald-700 text-white text-[9px] font-black rounded-full"
                          x-text="formatPrice(current.savings) + ' TL İndirim'"></div>

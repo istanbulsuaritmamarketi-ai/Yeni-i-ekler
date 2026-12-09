@@ -69,6 +69,101 @@ class Product extends Model
         return MediaUrl::resolve($this->image_path, 'images/placeholder-flower.svg?v=2');
     }
 
+    /**
+     * Return the studio lifestyle image URL when attached to product gallery.
+     */
+    public function getLifestyleImageUrlAttribute(): ?string
+    {
+        $images = $this->relationLoaded('images') ? $this->images : $this->images()->get();
+        $lifestyle = $images->first(
+            fn (ProductImage $img) => str_starts_with(ltrim((string) $img->image_path, '/'), 'studio-lifestyle/')
+        );
+
+        return $lifestyle?->image_url;
+    }
+
+    /**
+     * Storefront primary display photo: studio lifestyle first if ready, otherwise white cutout.
+     */
+    public function getFeaturedImageUrlAttribute(): string
+    {
+        return $this->lifestyle_image_url ?: $this->image_url;
+    }
+
+    /**
+     * Storefront hover/secondary photo: white cutout when lifestyle leads, else first gallery photo.
+     */
+    public function getSecondaryImageUrlAttribute(): ?string
+    {
+        if ($this->lifestyle_image_url) {
+            return $this->image_url;
+        }
+
+        $images = $this->relationLoaded('images') ? $this->images : $this->images()->get();
+
+        return $images->first()?->image_url;
+    }
+
+    /**
+     * Crisp 160w WebP thumbnail URL for icons, search previews, and mini widgets.
+     */
+    public function getFeaturedThumbUrlAttribute(): string
+    {
+        return MediaUrl::variant($this->featured_image_url, 160, 'images/placeholder-flower.svg?v=2')
+            ?: $this->featured_image_url;
+    }
+
+    /**
+     * Responsive 480w default src and srcset for product cards.
+     */
+    public function getFeaturedCardSrcAttribute(): string
+    {
+        return MediaUrl::variant($this->featured_image_url, 480, 'images/placeholder-flower.svg?v=2')
+            ?: $this->featured_image_url;
+    }
+
+    public function getFeaturedCardSrcsetAttribute(): string
+    {
+        return MediaUrl::srcset($this->featured_image_url, [480], 1000);
+    }
+
+    public function getSecondaryCardSrcAttribute(): ?string
+    {
+        $sec = $this->secondary_image_url;
+
+        return $sec ? MediaUrl::variant($sec, 480) : null;
+    }
+
+    /**
+     * Ordered unique gallery image URLs for product detail page (lifestyle first, white second).
+     *
+     * @return array<int, string>
+     */
+    public function getGalleryImageUrlsAttribute(): array
+    {
+        $urls = collect();
+        if ($this->lifestyle_image_url) {
+            $urls->push($this->lifestyle_image_url);
+        }
+        if (! empty($this->image_url)) {
+            $urls->push($this->image_url);
+        }
+
+        $images = $this->relationLoaded('images') ? $this->images : $this->images()->get();
+        foreach ($images as $gal) {
+            $galUrl = $gal->image_url;
+            if (! empty($galUrl) && ! $urls->contains($galUrl)) {
+                $urls->push($galUrl);
+            }
+        }
+
+        if ($urls->isEmpty()) {
+            $urls->push(asset('images/placeholder-flower.svg'));
+        }
+
+        return $urls->unique()->values()->all();
+    }
+
     public function category()
     {
         return $this->belongsTo(Category::class);

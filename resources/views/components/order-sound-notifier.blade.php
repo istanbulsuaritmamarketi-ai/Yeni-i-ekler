@@ -1,8 +1,13 @@
 {{--  ÇİÇEKÇİ CANLI SİPARİŞ BİLDİRİMİ & ZİL / SES MOTORU --}}
+@php
+    $villainAudioVer = @filemtime(public_path('audio/siparis-geldi-villain.mp3')) ?: 1;
+    $villainJsVer = @filemtime(public_path('js/villain-order-sound.js')) ?: 1;
+@endphp
+<script src="{{ asset('js/villain-order-sound.js') }}?v={{ $villainJsVer }}"></script>
 <div x-data="orderSoundNotifier()" x-init="initNotifier()" class="relative">
 
     <!-- Üst Bar Hızlı Bildirim & Ses Kontrol Butonu -->
-    <div class="flex items-center gap-1.5">
+    <div class="flex items-center gap-1.5" data-villain-bell-control>
         <button type="button" 
                 @click="toggleSound()" 
                 :title="soundEnabled ? 'Sipariş Sesi Açık (Kapatmak için tıkla)' : 'Sipariş Sesi Kapalı (Açmak için tıkla)'"
@@ -14,7 +19,7 @@
 
         <button type="button" 
                 @click="playTestSound()" 
-                title="Sipariş zil sesini test et"
+                title="Sipariş zil sesini test et (Siparişiniz geldi... haha)"
                 class="p-1 px-2 rounded-xl text-[10px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-600 transition hidden sm:inline-flex items-center gap-1">
             <i class="fas fa-volume-up text-slate-500"></i>
             <span>Test</span>
@@ -107,6 +112,7 @@
 <script>function orderSoundNotifier() {
         return {
             soundEnabled: true,
+            bellAudioUrl: '{{ asset('audio/siparis-geldi-villain.mp3') }}?v={{ $villainAudioVer }}',
             lastOrderId: {{ \App\Models\Order::max('id') ?? 0 }},
             pollInterval: 8000, // 8 saniyede bir canlı kontrol
             activeNotifications: [],
@@ -117,6 +123,10 @@
                 const storedSound = localStorage.getItem('florist_order_sound_enabled');
                 if (storedSound !== null) {
                     this.soundEnabled = (storedSound === 'true');
+                }
+
+                if (window.TazeVillainBell) {
+                    window.TazeVillainBell.bindAutoUnlock(this.bellAudioUrl);
                 }
 
                 // Tarayıcı Bildirim İzni Talep Et (Kullanıcı etkileşimiyle)
@@ -137,6 +147,8 @@
                     if ('Notification' in window && Notification.permission !== 'granted') {
                         Notification.requestPermission();
                     }
+                } else if (window.TazeVillainBell) {
+                    window.TazeVillainBell.stop();
                 }
             },
 
@@ -147,42 +159,17 @@
                 }
             },
 
-            // Web Audio API ile Zengin, Kristal Çiçekçi Zil Sesi
+            // Kötü Adam Gülüşlü "Siparişiniz geldi... Muahaha!" Sipariş Zili
             playBellMelody() {
+                if (window.TazeVillainBell) {
+                    window.TazeVillainBell.play(this.bellAudioUrl);
+                    return;
+                }
                 try {
-                    const AudioContext = window.AudioContext || window.webkitAudioContext;
-                    if (!AudioContext) return;
-                    const ctx = new AudioContext();
-
-                    // Modern POS / Sipariş Melodisi (E5 -> G#5 -> B5 -> E6 ve çan vuruşu)
-                    const melody = [
-                        { f: 659.25, start: 0.00, dur: 0.18, type: 'triangle', gain: 0.35 },
-                        { f: 830.61, start: 0.16, dur: 0.18, type: 'triangle', gain: 0.40 },
-                        { f: 987.77, start: 0.32, dur: 0.22, type: 'sine',     gain: 0.45 },
-                        { f: 1318.51, start: 0.48, dur: 0.85, type: 'triangle', gain: 0.50 }, // Çan Çınlaması
-                        { f: 2637.02, start: 0.49, dur: 0.40, type: 'sine',     gain: 0.15 }  // Üst Harmonik
-                    ];
-
-                    melody.forEach(n => {
-                        const osc = ctx.createOscillator();
-                        const gain = ctx.createGain();
-
-                        osc.type = n.type;
-                        osc.frequency.setValueAtTime(n.f, ctx.currentTime + n.start);
-
-                        // Ses Zarfı (Doğal Çan Akışı)
-                        gain.gain.setValueAtTime(0.0001, ctx.currentTime + n.start);
-                        gain.gain.linearRampToValueAtTime(n.gain, ctx.currentTime + n.start + 0.015);
-                        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + n.start + n.dur);
-
-                        osc.connect(gain);
-                        gain.connect(ctx.destination);
-
-                        osc.start(ctx.currentTime + n.start);
-                        osc.stop(ctx.currentTime + n.start + n.dur);
-                    });
+                    const audio = new Audio(this.bellAudioUrl);
+                    audio.play().catch(() => {});
                 } catch (e) {
-                    console.warn('AudioContext ses hatası:', e);
+                    console.warn('Zil sesi oynatma hatası:', e);
                 }
             },
 

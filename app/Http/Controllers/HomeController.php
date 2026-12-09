@@ -71,7 +71,7 @@ class HomeController extends Controller
         $categories = Category::where('is_active', true)->orderBy('sort_order')->get();
 
         $baseProductQuery = fn () => Product::where('is_active', true)
-            ->with('category')
+            ->with(['category', 'images'])
             ->withCount('approvedReviews as approved_reviews_count')
             ->withAvg('approvedReviews as approved_reviews_avg', 'rating');
 

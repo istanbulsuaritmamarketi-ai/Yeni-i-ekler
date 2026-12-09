@@ -4,11 +4,12 @@
     $productMetaDesc = mb_strlen($rawProdDesc) >= 120
         ? Str::limit($rawProdDesc, 158, '')
         : Str::limit($product->name . ' (' . $catLabel . ') siparişi — TazeBuketler.com ile aynı gün teslimat ve yola çıkmadan fotoğraflı onay garantisiyle hemen gönderin.', 158, '');
+    $featuredDisplayImg = $product->featured_image_url;
 @endphp
 <x-frontend-layout 
     :title="$product->name . ' — TazeBuketler.com'" 
     :description="$productMetaDesc"
-    :image="$product->image_url"
+    :image="$featuredDisplayImg"
     ogType="product">
 
     <!-- Schema.org JSON-LD -->
@@ -17,7 +18,7 @@
             '@context' => 'https://schema.org/',
             '@type' => 'Product',
             'name' => $product->name,
-            'image' => $product->image_url,
+            'image' => $featuredDisplayImg,
             'description' => Str::limit(strip_tags($product->short_description ?: $product->description), 160),
             'sku' => 'FLW-' . $product->id,
             'brand' => [
@@ -56,26 +57,7 @@
     </div>
 
     @php
-        $galleryList = collect();
-        if (!empty($product->image_url)) {
-            $galleryList->push($product->image_url);
-        }
-        foreach ($product->images as $gal) {
-            $galUrl = null;
-            if (file_exists(public_path('storage/' . $gal->image_path))) {
-                $galUrl = asset('storage/' . $gal->image_path);
-            } elseif (file_exists(public_path('images/' . $gal->image_path))) {
-                $galUrl = asset('images/' . $gal->image_path);
-            } elseif (file_exists(public_path($gal->image_path))) {
-                $galUrl = asset($gal->image_path);
-            }
-            if (!empty($galUrl) && !$galleryList->contains($galUrl)) {
-                $galleryList->push($galUrl);
-            }
-        }
-        if ($galleryList->isEmpty()) {
-            $galleryList->push(asset('images/placeholder-flower.svg'));
-        }
+        $galleryList = collect($product->gallery_image_urls);
 
         $variantOptions = $product->variant_options;
         $defaultVariant = collect($variantOptions)->firstWhere('is_default', true) ?? ($variantOptions[0] ?? null);
@@ -93,11 +75,21 @@
             ];
         }
 
-        $hasSavedSchedule = !empty(session('flower_delivery.region_id')) && !empty(session('flower_delivery.delivery_time_slot'));
-        $minDeliveryDate = $product->same_day_delivery ? now()->format('Y-m-d') : now()->addDay()->format('Y-m-d');
-        $savedDate = session('flower_delivery.delivery_date');
-        $defaultDeliveryDate = ($savedDate && $savedDate >= $minDeliveryDate) ? $savedDate : $minDeliveryDate;
-        $defaultDeliverySlot = session('flower_delivery.delivery_time_slot') ?: '09:00-12:00';
+        $sameDayAllowed = (bool) ($product->same_day_delivery ?? true);
+        $scheduleConfig = \App\Services\DeliveryScheduleService::clientConfig($sameDayAllowed);
+        $resolvedSchedule = \App\Services\DeliveryScheduleService::resolveDefaultSchedule(
+            old('delivery_date', session('flower_delivery.delivery_date')),
+            old('delivery_time_slot', session('flower_delivery.delivery_time_slot')),
+            $sameDayAllowed,
+            null,
+            false
+        );
+        $todayHasSlots = $resolvedSchedule['today_has_slots'];
+        $minDeliveryDate = $resolvedSchedule['min_date'];
+        $defaultDeliveryDate = $resolvedSchedule['date'];
+        $defaultDeliverySlot = $resolvedSchedule['slot'];
+        $hasSavedSchedule = !empty(session('flower_delivery.region_id')) && !empty($defaultDeliverySlot);
+        $initialDeliveryError = $errors->first('delivery_time_slot') ?: ($errors->first('delivery_date') ?: '');
     @endphp
 
     <!-- ÇİÇEK DETAY ANA ALANI -->
@@ -143,11 +135,33 @@
                  { label: '3 Taksit', months: 3, ratio: 1.045 },
                  { label: '6 Taksit', months: 6, ratio: 1.095 }
              ],
+             scheduleCfg: @js($scheduleConfig),
+             scheduleBootMs: Date.now(),
              deliveryDate: @js($defaultDeliveryDate),
              deliverySlot: @js($defaultDeliverySlot),
              showCalendar: false,
              deliverySummaryCollapsed: {{ $hasSavedSchedule ? 'true' : 'false' }},
-             deliveryError: '',
+             deliveryError: @js($initialDeliveryError),
+             isDateAllowed(dateIso) {
+                 return window.tbScheduleHelper ? window.tbScheduleHelper.isDateAllowed(this.scheduleCfg, dateIso, this.scheduleBootMs) : true;
+             },
+             isSlotAvailable(slotKey) {
+                 return window.tbScheduleHelper ? window.tbScheduleHelper.isSlotAvailable(this.scheduleCfg, slotKey, this.deliveryDate, this.scheduleBootMs) : true;
+             },
+             setDeliveryDate(dateIso) {
+                 if (!this.isDateAllowed(dateIso)) {
+                     this.deliveryDate = this.scheduleCfg.tomorrowIso;
+                     this.deliveryError = 'Seçilen gün için teslimat saatleri kapanmıştır; en erken yarın seçilebilir.';
+                 } else {
+                     this.deliveryDate = dateIso;
+                     this.deliveryError = '';
+                 }
+                 this.showCalendar = false;
+                 if (!this.isSlotAvailable(this.deliverySlot)) {
+                     const nextSlot = window.tbScheduleHelper ? window.tbScheduleHelper.pickFirstSlot(this.scheduleCfg, this.deliveryDate, false, this.scheduleBootMs) : '';
+                     this.deliverySlot = nextSlot;
+                 }
+             },
              showStickyCta: false,
              activeInfoTab: 'details',
              regionQuery: '',
@@ -199,6 +213,10 @@
                  await window.Alpine?.store('location')?.select(r);
              },
              selectSlot(slot) {
+                 if (!this.isSlotAvailable(slot)) {
+                     this.deliveryError = 'Bu saat aralığı başlamış veya kapanmıştır. Lütfen daha ileri bir saat seçiniz.';
+                     return;
+                 }
                  this.deliverySlot = slot;
                  this.deliveryError = '';
                  if (this.selectedRegionId && this.deliveryDate) {
@@ -222,14 +240,26 @@
                      });
                      return;
                  }
-                 if (!this.deliveryDate || !this.deliverySlot) {
+                 if (!this.deliveryDate || !this.deliverySlot || !this.isDateAllowed(this.deliveryDate) || !this.isSlotAvailable(this.deliverySlot)) {
                      e.preventDefault();
+                     if (!this.isDateAllowed(this.deliveryDate)) {
+                         this.deliveryDate = this.scheduleCfg.minDate;
+                     }
+                     if (!this.isSlotAvailable(this.deliverySlot)) {
+                         this.deliverySlot = window.tbScheduleHelper ? window.tbScheduleHelper.pickFirstSlot(this.scheduleCfg, this.deliveryDate, false, this.scheduleBootMs) : '';
+                     }
                      this.deliverySummaryCollapsed = false;
-                     this.deliveryError = 'Lütfen teslimat tarihi ve saat aralığını seçiniz.';
+                     this.deliveryError = 'Seçilen teslimat tarihi veya saat aralığı kapanmıştır. Lütfen açık bir saat aralığı seçiniz.';
                      this.$nextTick(() => this.$refs.deliveryWrapper?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
                  }
              },
              init() {
+                 if (!this.isDateAllowed(this.deliveryDate)) {
+                     this.deliveryDate = this.scheduleCfg.minDate;
+                 }
+                 if (!this.isSlotAvailable(this.deliverySlot)) {
+                     this.deliverySlot = window.tbScheduleHelper ? window.tbScheduleHelper.pickFirstSlot(this.scheduleCfg, this.deliveryDate, false, this.scheduleBootMs) : '';
+                 }
                  this.$watch('$store.location.regionId', (val) => {
                      if (val) {
                          this.selectedRegionId = Number(val);
@@ -250,7 +280,7 @@
                          name: @js($product->name),
                          slug: @js($product->slug),
                          url: @js(route('product.show', $product->slug)),
-                         image_url: @js($product->image_url),
+                         image_url: @js($featuredDisplayImg),
                          price: {{ (float) $product->price }},
                          campaign_price: {{ $product->campaign_price ? (float) $product->campaign_price : 'null' }},
                          effective_price: {{ (float) $product->effective_price }},
@@ -265,13 +295,13 @@
                 <!-- SOL SÜTUN: GÖRSEL GALERİSİ -->
                 <div class="lg:col-span-5 space-y-4">
                     <!-- Büyük Görsel -->
-                    <div class="relative aspect-square max-w-[540px] mx-auto bg-white p-3 sm:p-4 rounded-3xl overflow-hidden border border-slate-200/80 shadow-md select-none"
+                    <div class="relative aspect-square max-w-[540px] mx-auto bg-white rounded-3xl overflow-hidden border border-slate-200/80 shadow-md select-none"
                          @touchstart="touchStartX = $event.touches[0].clientX"
                          @touchend="if ($event.changedTouches[0].clientX < touchStartX - 40) nextImage(); else if ($event.changedTouches[0].clientX > touchStartX + 40) prevImage();"
                          @keydown.window.arrow-left="prevImage()"
                          @keydown.window.arrow-right="nextImage()">
                         
-                        <img src="{{ $product->image_url }}"
+                        <img src="{{ $galleryList->first() }}"
                              :src="mainImg" 
                              alt="{{ $product->name }}" 
                              width="540"
@@ -279,7 +309,8 @@
                              fetchpriority="high"
                              decoding="async"
                              @click="lightboxOpen = true"
-                             class="w-full h-full object-contain cursor-pointer">
+                             class="w-full h-full cursor-pointer"
+                             :class="mainImg && mainImg.includes('studio-lifestyle/') ? 'object-cover scale-[1.01]' : 'object-contain p-3 sm:p-4'">
 
                         <!-- Fotoğraf Değiştirme Butonları (Önceki & Sonraki) -->
                         <template x-if="allImages.length > 1">
@@ -323,9 +354,9 @@
                             <template x-for="(imgUrl, idx) in allImages" :key="idx">
                                     <button type="button" 
                                         @click="currentIndex = idx"
-                                        class="w-20 h-20 rounded-2xl overflow-hidden border-2 transition-opacity shrink-0 cursor-pointer bg-white p-1"
+                                        class="w-20 h-20 rounded-2xl overflow-hidden border-2 transition-opacity shrink-0 cursor-pointer bg-white"
                                         :class="currentIndex === idx ? 'border-rose-600 ring-2 ring-rose-500/30 opacity-100' : 'border-slate-200 opacity-60 hover:opacity-100'">
-                                    <img :src="imgUrl" alt="{{ $product->name }} küçük önizleme" :alt="'Fotoğraf ' + (idx + 1)" width="80" height="80" loading="lazy" decoding="async" class="w-full h-full object-contain">
+                                    <img :src="imgUrl" alt="{{ $product->name }} küçük önizleme" :alt="'Fotoğraf ' + (idx + 1)" width="80" height="80" loading="lazy" decoding="async" class="w-full h-full" :class="imgUrl && imgUrl.includes('studio-lifestyle/') ? 'object-cover' : 'object-contain p-1'">
                                 </button>
                             </template>
                         </div>
@@ -603,51 +634,63 @@
                                         <span class="text-xs font-black text-slate-900 flex items-center gap-2">
                                             <i class="fas fa-calendar-alt text-rose-600"></i> Teslimat Tarihi ve Saati
                                         </span>
-                                        <span class="text-[11px] text-forest-700 font-bold bg-forest-50 px-2 py-0.5 rounded-md border border-forest-200">
-                                            {{ $product->same_day_delivery ? 'Aynı Gün Teslimat Açık' : 'Tarihli Teslimat' }}
+                                        <span class="text-[11px] font-bold px-2 py-0.5 rounded-md border {{ $sameDayAllowed && $todayHasSlots ? 'text-forest-700 bg-forest-50 border-forest-200' : 'text-amber-800 bg-amber-50 border-amber-200' }}">
+                                            @if(!$sameDayAllowed)
+                                                Tarihli Teslimat
+                                            @elseif($todayHasSlots)
+                                                Aynı Gün Teslimat Açık
+                                            @else
+                                                Bugün Saatler Doldu • Yarın Açık
+                                            @endif
                                         </span>
                                     </div>
 
                                     <!-- 4 Gün Butonu (Bugün, Yarın, +2 Gün, Takvim) -->
                                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                                        @if($product->same_day_delivery)
-                                            <button type="button" @click="deliveryDate = '{{ now()->format('Y-m-d') }}'; deliveryError = ''; showCalendar = false"
-                                                    class="py-2 px-2.5 rounded-md text-center border transition-all cursor-pointer"
-                                                    :class="deliveryDate === '{{ now()->format('Y-m-d') }}' ? 'border-forest-700 bg-forest-50 text-forest-800 font-black' : 'border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50'">
-                                                <div class="text-[10px] uppercase text-rose-600 font-extrabold">Bugün</div>
-                                                <div class="text-xs mt-0.5">{{ now()->locale('tr')->isoFormat('D MMM') }}</div>
+                                        @if($sameDayAllowed)
+                                            <button type="button"
+                                                    :disabled="!isDateAllowed('{{ now('Europe/Istanbul')->format('Y-m-d') }}')"
+                                                    @click="setDeliveryDate('{{ now('Europe/Istanbul')->format('Y-m-d') }}')"
+                                                    class="py-2 px-2.5 rounded-md text-center border transition-all"
+                                                    :class="!isDateAllowed('{{ now('Europe/Istanbul')->format('Y-m-d') }}')
+                                                        ? 'border-slate-200 bg-slate-100 text-slate-400 opacity-60 cursor-not-allowed'
+                                                        : (deliveryDate === '{{ now('Europe/Istanbul')->format('Y-m-d') }}' ? 'border-forest-700 bg-forest-50 text-forest-800 font-black cursor-pointer' : 'border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50 cursor-pointer')">
+                                                <div class="text-[10px] uppercase font-extrabold"
+                                                     :class="!isDateAllowed('{{ now('Europe/Istanbul')->format('Y-m-d') }}') ? 'text-slate-400' : 'text-rose-600'">Bugün</div>
+                                                <div class="text-xs mt-0.5">{{ now('Europe/Istanbul')->locale('tr')->isoFormat('D MMM') }}</div>
+                                                <div x-show="!isDateAllowed('{{ now('Europe/Istanbul')->format('Y-m-d') }}')" x-cloak class="text-[9px] font-bold text-slate-400">Kapandı</div>
                                             </button>
                                         @endif
-                                        <button type="button" @click="deliveryDate = '{{ now()->addDay()->format('Y-m-d') }}'; deliveryError = ''; showCalendar = false"
+                                        <button type="button" @click="setDeliveryDate('{{ now('Europe/Istanbul')->addDay()->format('Y-m-d') }}')"
                                                 class="py-2 px-2.5 rounded-md text-center border transition-all cursor-pointer"
-                                                :class="deliveryDate === '{{ now()->addDay()->format('Y-m-d') }}' ? 'border-forest-700 bg-forest-50 text-forest-800 font-black' : 'border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50'">
+                                                :class="deliveryDate === '{{ now('Europe/Istanbul')->addDay()->format('Y-m-d') }}' ? 'border-forest-700 bg-forest-50 text-forest-800 font-black' : 'border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50'">
                                             <div class="text-[10px] uppercase text-slate-400 font-extrabold">Yarın</div>
-                                            <div class="text-xs mt-0.5">{{ now()->addDay()->locale('tr')->isoFormat('D MMM') }}</div>
+                                            <div class="text-xs mt-0.5">{{ now('Europe/Istanbul')->addDay()->locale('tr')->isoFormat('D MMM') }}</div>
                                         </button>
-                                        <button type="button" @click="deliveryDate = '{{ now()->addDays(2)->format('Y-m-d') }}'; deliveryError = ''; showCalendar = false"
+                                        <button type="button" @click="setDeliveryDate('{{ now('Europe/Istanbul')->addDays(2)->format('Y-m-d') }}')"
                                                 class="py-2 px-2.5 rounded-md text-center border transition-all cursor-pointer"
-                                                :class="deliveryDate === '{{ now()->addDays(2)->format('Y-m-d') }}' ? 'border-forest-700 bg-forest-50 text-forest-800 font-black' : 'border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50'">
-                                            <div class="text-[10px] uppercase text-slate-400 font-extrabold">{{ now()->addDays(2)->locale('tr')->isoFormat('ddd') }}</div>
-                                            <div class="text-xs mt-0.5">{{ now()->addDays(2)->locale('tr')->isoFormat('D MMM') }}</div>
+                                                :class="deliveryDate === '{{ now('Europe/Istanbul')->addDays(2)->format('Y-m-d') }}' ? 'border-forest-700 bg-forest-50 text-forest-800 font-black' : 'border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50'">
+                                            <div class="text-[10px] uppercase text-slate-400 font-extrabold">{{ now('Europe/Istanbul')->addDays(2)->locale('tr')->isoFormat('ddd') }}</div>
+                                            <div class="text-xs mt-0.5">{{ now('Europe/Istanbul')->addDays(2)->locale('tr')->isoFormat('D MMM') }}</div>
                                         </button>
                                         <button type="button" @click="showCalendar = !showCalendar"
                                                 class="py-2 px-2.5 rounded-md text-center border transition-all cursor-pointer flex flex-col items-center justify-center"
-                                                :class="showCalendar || !['{{ now()->format('Y-m-d') }}','{{ now()->addDay()->format('Y-m-d') }}','{{ now()->addDays(2)->format('Y-m-d') }}'].includes(deliveryDate) ? 'border-forest-700 bg-forest-50 text-forest-800 font-black' : 'border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50'">
+                                                :class="showCalendar || !['{{ now('Europe/Istanbul')->format('Y-m-d') }}','{{ now('Europe/Istanbul')->addDay()->format('Y-m-d') }}','{{ now('Europe/Istanbul')->addDays(2)->format('Y-m-d') }}'].includes(deliveryDate) ? 'border-forest-700 bg-forest-50 text-forest-800 font-black' : 'border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50'">
                                             <i class="fas fa-calendar text-xs mb-0.5"></i>
                                             <span class="text-xs">Takvim</span>
                                         </button>
                                     </div>
 
                                     <div x-show="showCalendar" x-cloak class="pt-1">
-                                        <input type="date" x-model="deliveryDate" min="{{ $product->same_day_delivery ? now()->format('Y-m-d') : now()->addDay()->format('Y-m-d') }}"
-                                               @change="deliveryError = ''"
+                                        <input type="date" :value="deliveryDate" min="{{ $minDeliveryDate }}"
+                                               @change="setDeliveryDate($event.target.value)"
                                                class="w-full px-3 py-2 text-xs font-bold border border-slate-200 rounded-md focus:border-forest-700 focus:ring-forest-700">
                                     </div>
 
-                                    <!-- 6 Saat Aralığı Butonu -->
+                                    <!-- Kronolojik 6 Saat Aralığı Butonu -->
                                     <div>
                                         <div class="flex items-center justify-between mb-2">
-                                            <label class="text-[11px] font-bold text-slate-500">Teslimat Saat Aralığı:</label>
+                                            <label class="text-[11px] font-bold text-slate-500">Teslimat Saat Aralığı (Kronolojik):</label>
                                             <button type="button" x-show="selectedRegionId && deliveryDate && deliverySlot" x-cloak
                                                     @click="deliverySummaryCollapsed = true"
                                                     class="text-[11px] font-black text-emerald-700 hover:underline cursor-pointer">
@@ -655,11 +698,16 @@
                                             </button>
                                         </div>
                                         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                                            @foreach(['09:00-12:00', '10:00-14:00', '12:00-15:00', '14:00-17:00', '15:00-18:00', '18:00-22:00'] as $slotOpt)
-                                                <button type="button" @click="selectSlot('{{ $slotOpt }}')"
-                                                        class="py-2 px-2.5 rounded-md border text-center text-xs font-bold transition cursor-pointer"
-                                                        :class="deliverySlot === '{{ $slotOpt }}' ? 'border-forest-700 bg-forest-50 text-forest-800 font-black' : 'border-slate-200 text-slate-700 hover:bg-slate-50'">
-                                                    {{ $slotOpt }}
+                                            @foreach(\App\Services\DeliveryScheduleService::slotKeys() as $slotOpt)
+                                                <button type="button"
+                                                        :disabled="!isSlotAvailable('{{ $slotOpt }}')"
+                                                        @click="selectSlot('{{ $slotOpt }}')"
+                                                        :title="isSlotAvailable('{{ $slotOpt }}') ? 'Teslimat için uygun' : 'Bu saat aralığı kapanmıştır'"
+                                                        class="py-2 px-2.5 rounded-md border text-center text-xs font-bold transition"
+                                                        :class="!isSlotAvailable('{{ $slotOpt }}')
+                                                            ? 'border-slate-200 bg-slate-100 text-slate-400 line-through opacity-55 cursor-not-allowed'
+                                                            : (deliverySlot === '{{ $slotOpt }}' ? 'border-forest-700 bg-forest-50 text-forest-800 font-black cursor-pointer' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer')">
+                                                    <span>{{ $slotOpt }}</span>
                                                 </button>
                                             @endforeach
                                         </div>
@@ -1074,7 +1122,7 @@
                  class="fixed bottom-16 lg:bottom-0 inset-x-0 z-50 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-8px_24px_rgba(15,23,42,0.08)]">
                 <div class="max-w-[1536px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 py-2.5 flex items-center justify-between gap-3">
                     <div class="flex items-center gap-3 min-w-0">
-                        <img src="{{ $product->image_url }}" alt="{{ $product->name }}" width="44" height="44" loading="lazy" decoding="async" class="hidden sm:block w-11 h-11 rounded-md object-contain bg-slate-50 border border-slate-100 shrink-0">
+                        <img src="{{ $featuredDisplayImg }}" alt="{{ $product->name }}" width="44" height="44" loading="lazy" decoding="async" class="hidden sm:block w-11 h-11 rounded-md {{ $product->lifestyle_image_url ? 'object-cover' : 'object-contain bg-slate-50' }} border border-slate-100 shrink-0">
                         <div class="min-w-0">
                             <div class="text-xs sm:text-sm font-black text-slate-900 truncate">{{ $product->name }}</div>
                             <div class="text-[11px] text-slate-500 flex items-center gap-2 truncate">

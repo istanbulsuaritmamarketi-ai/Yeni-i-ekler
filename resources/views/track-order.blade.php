@@ -117,18 +117,28 @@
                         </div>
                     </div>
 
-                    <!-- ATÖLYE FOTOĞRAFI (VARSA MÜŞTERİYE GÖSTERİLİR) -->
+                    <!-- ATÖLYE FOTOĞRAFI (VARSA GÖNDERİCİYE GÖSTERİLİR — ONAY TUŞU GEREKMEZ) -->
                     @if($order->preparation_photo)
-                        <div class="bg-rose-50/70 rounded-3xl p-5 border border-rose-200">
-                            <div class="flex items-center gap-2 mb-3">
-                                <span class="w-7 h-7 rounded-xl bg-rose-600 text-white flex items-center justify-center text-xs">
-                                    <i class="fas fa-camera"></i>
-                                </span>
-                                <h3 class="text-xs sm:text-sm font-black text-rose-950">Atölyede Hazırlanan Çiçeğinizin Fotoğrafı</h3>
+                        @php $prepPhotoUrl = \App\Support\MediaUrl::resolve($order->preparation_photo); @endphp
+                        <div class="bg-rose-50/70 rounded-3xl p-5 border border-rose-200 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-7 h-7 rounded-xl bg-rose-600 text-white flex items-center justify-center text-xs">
+                                        <i class="fas fa-camera"></i>
+                                    </span>
+                                    <div>
+                                        <h3 class="text-xs sm:text-sm font-black text-rose-950">Atölyede Hazırlanan Çiçeğinizin Fotoğrafı</h3>
+                                        <p class="text-[11px] text-rose-800/80">Bilgilendirme amaçlı paylaşılmıştır; onay işlemi gerekmeden kuryeye teslim edilir.</p>
+                                    </div>
+                                </div>
+                                <a href="{{ $prepPhotoUrl }}" target="_blank" rel="noopener"
+                                   class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-rose-100 text-rose-900 border border-rose-200 text-[11px] font-bold transition">
+                                    <i class="fas fa-expand text-[10px]"></i> Tam Boyut Aç
+                                </a>
                             </div>
-                            <div class="max-w-sm mx-auto rounded-2xl overflow-hidden shadow-lg border border-rose-200">
-                                <img src="{{ \App\Support\MediaUrl::resolve($order->preparation_photo) }}" alt="Hazırlanan Çiçek" class="w-full h-auto object-cover">
-                            </div>
+                            <a href="{{ $prepPhotoUrl }}" target="_blank" rel="noopener" class="block max-w-md mx-auto rounded-2xl overflow-hidden shadow-lg border border-rose-200 bg-white">
+                                <img src="{{ $prepPhotoUrl }}" alt="Hazırlanan Çiçek" class="w-full h-auto max-h-[420px] object-contain">
+                            </a>
                         </div>
                     @endif
 

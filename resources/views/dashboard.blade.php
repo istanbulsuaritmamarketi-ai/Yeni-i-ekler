@@ -135,10 +135,10 @@
                         </span>
                         <div class="space-y-1 min-w-0 flex-1">
                             <h4 class="text-xs font-bold text-amber-950 uppercase tracking-wider">
-                                Fotoğrafı Eklenen &amp; Onay Bekleyenler ({{ $urgentPhotoReviews->count() }})
+                                Fotoğrafı Paylaşılan &amp; Kuryeye Hazır Siparişler ({{ $urgentPhotoReviews->count() }})
                             </h4>
                             <p class="text-xs text-amber-900 leading-relaxed">
-                                Atölyede çiçeği hazırlanıp fotoğrafı yüklenen ve kurye teslimine hazır siparişler:
+                                Atölyede çiçeği hazırlanıp fotoğrafı göndericiye açılan ve kuryeye verilebilecek siparişler:
                             </p>
                             <div class="flex items-center gap-2 pt-1 flex-wrap">
                                 @foreach($urgentPhotoReviews as $ur)

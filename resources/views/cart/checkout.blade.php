@@ -3,8 +3,17 @@
         $regionsByCity = $regions->groupBy('city')->map(fn ($items) => $items->map(fn ($r) => ['id' => $r->id, 'name' => $r->name])->values());
         $defaultCity = old('delivery_city', $selectedRegion?->city ?? ($regionsByCity->keys()->first() ?? 'İstanbul'));
         $defaultRegionId = old('region_id', $selectedRegion?->id ?? ($flowerDelivery['region_id'] ?? ''));
-        $defaultDeliveryDate = old('delivery_date', $flowerDelivery['delivery_date'] ?? now()->format('Y-m-d'));
-        $defaultTimeSlot = old('delivery_time_slot', $flowerDelivery['delivery_time_slot'] ?? ($timeSlots[0] ?? '09:00 - 12:00'));
+        $checkoutCfg = $checkoutScheduleConfig ?? \App\Services\DeliveryScheduleService::clientConfig();
+        $resolvedCheckout = $resolvedCheckoutSchedule ?? \App\Services\DeliveryScheduleService::resolveDefaultSchedule(
+            old('delivery_date', $flowerDelivery['delivery_date'] ?? null),
+            old('delivery_time_slot', $flowerDelivery['delivery_time_slot'] ?? null),
+            true,
+            null,
+            true
+        );
+        $defaultDeliveryDate = $resolvedCheckout['date'];
+        $defaultTimeSlot = $resolvedCheckout['slot'];
+        $minCheckoutDate = $resolvedCheckout['min_date'];
         $giftsPayload = $upsellGifts->map(fn ($g) => ['id' => $g->id, 'name' => $g->name, 'price' => (float) $g->price])->values();
         $firstNoteTab = Str::slug(array_key_first($readyNotes) ?? 'sevgi-ask');
     @endphp
@@ -115,6 +124,22 @@
             showCouponBox: {{ $couponData ? 'true' : 'false' }},
             stepError: '',
             agreementChecked: true,
+            checkoutScheduleCfg: @js($checkoutCfg),
+            checkoutScheduleBootMs: Date.now(),
+            deliveryDate: @js($defaultDeliveryDate),
+            deliveryTimeSlot: @js($defaultTimeSlot),
+            isCheckoutSlotAvailable(slotLabel) {
+                return window.tbScheduleHelper ? window.tbScheduleHelper.isSlotAvailable(this.checkoutScheduleCfg, slotLabel, this.deliveryDate, this.checkoutScheduleBootMs) : true;
+            },
+            syncCheckoutSchedule() {
+                if (window.tbScheduleHelper && !window.tbScheduleHelper.isDateAllowed(this.checkoutScheduleCfg, this.deliveryDate, this.checkoutScheduleBootMs)) {
+                    this.deliveryDate = this.checkoutScheduleCfg.minDate;
+                    this.stepError = 'Seçilen tarih için teslimat saatleri kapanmıştır; en erken uygun gün seçildi.';
+                }
+                if (window.tbScheduleHelper && !window.tbScheduleHelper.isSlotAvailable(this.checkoutScheduleCfg, this.deliveryTimeSlot, this.deliveryDate, this.checkoutScheduleBootMs)) {
+                    this.deliveryTimeSlot = window.tbScheduleHelper.pickFirstSlot(this.checkoutScheduleCfg, this.deliveryDate, true, this.checkoutScheduleBootMs);
+                }
+            },
 
             get deliveryFee() {
                 return (this.deliveryType === 'express' && this.expressActive) ? this.expressFee : 0;
@@ -125,6 +150,12 @@
 
             goToAddonsOrPayment() {
                 this.stepError = '';
+                this.syncCheckoutSchedule();
+                if (!this.deliveryDate || !this.deliveryTimeSlot || !this.isCheckoutSlotAvailable(this.deliveryTimeSlot)) {
+                    this.stepError = 'Lütfen geçerli bir teslimat tarihi ve açık bir saat aralığı seçiniz.';
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    return;
+                }
                 if (!this.recipientName.trim() || !this.recipientPhone.trim() || !this.address.trim() || !this.selectedDistrictId) {
                     this.stepError = 'Lütfen alıcı adı, alıcı telefonu, teslimat ilçesi ve adres bilgilerini doldurun.';
                     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -312,19 +343,20 @@
                                               class="w-full p-3 text-sm border border-slate-300 rounded-sm focus:border-rose-600 focus:ring-0"></textarea>
                                 </div>
 
-                                <!-- Teslimat Tarih & Saat Özeti (Compact) -->
+                                <!-- Teslimat Tarih & Saat Özeti (Compact, Kronolojik & Geçmiş Saate Kapalı) -->
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                                     <div>
                                         <label class="block text-[11px] font-bold text-slate-500 mb-1">Teslimat Tarihi</label>
-                                        <input type="date" name="delivery_date" value="{{ $defaultDeliveryDate }}" min="{{ now()->format('Y-m-d') }}"
+                                        <input type="date" name="delivery_date" x-model="deliveryDate" min="{{ $minCheckoutDate }}"
+                                               @change="syncCheckoutSchedule()"
                                                class="w-full px-3 py-2 text-xs font-bold text-slate-800 bg-slate-50 border border-slate-200 rounded-sm">
                                     </div>
                                     <div>
                                         <label class="block text-[11px] font-bold text-slate-500 mb-1">Teslimat Saat Aralığı</label>
-                                        <select name="delivery_time_slot"
+                                        <select name="delivery_time_slot" x-model="deliveryTimeSlot"
                                                 class="w-full px-3 py-2 text-xs font-bold text-slate-800 bg-slate-50 border border-slate-200 rounded-sm">
                                             @foreach($timeSlots as $slot)
-                                                <option value="{{ $slot }}" {{ $defaultTimeSlot === $slot ? 'selected' : '' }}>{{ $slot }}</option>
+                                                <option value="{{ $slot }}" :disabled="!isCheckoutSlotAvailable('{{ $slot }}')">{{ $slot }}</option>
                                             @endforeach
                                         </select>
                                     </div>

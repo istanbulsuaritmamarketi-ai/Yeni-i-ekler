@@ -8,12 +8,12 @@
     $b5 = $banners->get('grid_5');
     $b7 = $banners->get('grid_7');
 
-    $heroMainImg = $b7 ? $b7->resolveLifestyleUrl('images/banners/hero-main.webp') : asset('images/banners/hero-main.webp');
-    $heroSide1Img = $b1 ? $b1->resolveLifestyleUrl('images/banners/hero-side-1.webp') : asset('images/banners/hero-side-1.webp');
-    $heroSide2Img = $b2 ? $b2->resolveLifestyleUrl('images/banners/hero-side-2.webp') : asset('images/banners/hero-side-2.webp');
-    $col1Img = $b3 ? $b3->resolveLifestyleUrl('images/banners/col-orkideler.webp') : asset('images/banners/col-orkideler.webp');
-    $col2Img = $b4 ? $b4->resolveLifestyleUrl('images/banners/col-buketler.webp') : asset('images/banners/col-buketler.webp');
-    $col3Img = $b5 ? $b5->resolveLifestyleUrl('images/banners/col-vazoda.webp') : asset('images/banners/col-vazoda.webp');
+    $heroMainAttrs = \App\Models\Banner::responsiveAttributes($b7, 'images/banners/hero-main.webp', [600, 900], 1280);
+    $heroSide1Attrs = \App\Models\Banner::responsiveAttributes($b1, 'images/banners/hero-side-1.webp', [480, 720], 1280);
+    $heroSide2Attrs = \App\Models\Banner::responsiveAttributes($b2, 'images/banners/hero-side-2.webp', [480, 720], 1280);
+    $col1Attrs = \App\Models\Banner::responsiveAttributes($b3, 'images/banners/col-orkideler.webp', [480, 720], 1280);
+    $col2Attrs = \App\Models\Banner::responsiveAttributes($b4, 'images/banners/col-buketler.webp', [480, 720], 1280);
+    $col3Attrs = \App\Models\Banner::responsiveAttributes($b5, 'images/banners/col-vazoda.webp', [480, 720], 1280);
 @endphp
 
 <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 pt-4 pb-3 sm:pt-5 sm:pb-4 w-full overflow-hidden">
@@ -24,13 +24,14 @@
 
             <!-- SOL ANA YAŞAM FOTOĞRAFI BANNERI (7/12 = ~%58) -->
             <a href="{{ $b7->link_url ?? route('products.index') }}"
-               class="lg:col-span-7 relative rounded-2xl overflow-hidden min-h-[250px] sm:min-h-[360px] lg:h-[420px] group block border border-slate-200/70 surface-soft">
-                <img src="{{ $heroMainImg }}"
+               class="lg:col-span-7 relative rounded-2xl overflow-hidden h-[250px] sm:h-[360px] lg:h-[420px] group block border border-slate-200/70 surface-soft">
+                <img src="{{ $heroMainAttrs['src'] }}"
+                     @if($heroMainAttrs['srcset']) srcset="{{ $heroMainAttrs['srcset'] }}" sizes="(max-width: 1023px) calc(100vw - 24px), 58vw" @endif
                      alt="{{ $b7->title ?? 'Haftanın Özel Çiçek Fırsatları' }}"
                      width="900"
                      height="420"
                      fetchpriority="high"
-                     decoding="async"
+                     decoding="sync"
                      class="w-full h-full object-cover object-right sm:object-center">
 
                 <div class="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-950/50 to-transparent"></div>
@@ -66,7 +67,8 @@
                 <!-- SAĞ ÜST BANNER (grid_1) -->
                 <a href="{{ $b1->link_url ?? route('category.show', 'gul-buketleri') }}"
                    class="relative rounded-2xl overflow-hidden h-[175px] sm:h-[195px] lg:h-[202px] group block border border-slate-200/70 surface-soft">
-                    <img src="{{ $heroSide1Img }}"
+                    <img src="{{ $heroSide1Attrs['src'] }}"
+                         @if($heroSide1Attrs['srcset']) srcset="{{ $heroSide1Attrs['srcset'] }}" sizes="(max-width: 639px) calc(100vw - 24px), (max-width: 1023px) 48vw, 41vw" @endif
                          alt="{{ $b1->title ?? 'VIP Gül Buketleri' }}"
                          width="540"
                          height="202"
@@ -98,7 +100,8 @@
                 <!-- SAĞ ALT BANNER (grid_2) -->
                 <a href="{{ $b2->link_url ?? route('category.show', 'vazoda-ve-kutuda-cicekler') }}"
                    class="relative rounded-2xl overflow-hidden h-[175px] sm:h-[195px] lg:h-[202px] group block border border-slate-200/70 surface-soft">
-                    <img src="{{ $heroSide2Img }}"
+                    <img src="{{ $heroSide2Attrs['src'] }}"
+                         @if($heroSide2Attrs['srcset']) srcset="{{ $heroSide2Attrs['srcset'] }}" sizes="(max-width: 639px) calc(100vw - 24px), (max-width: 1023px) 48vw, 41vw" @endif
                          alt="{{ $b2->title ?? 'Kalp Vazoda Güller' }}"
                          width="540"
                          height="202"
@@ -109,7 +112,7 @@
 
                     <div class="absolute inset-0 p-4 sm:p-5 flex flex-col justify-between max-w-[72%]">
                         <div>
-                            <span class="inline-block px-2.5 py-0.5 bg-emerald-600 text-white text-[10px] font-black uppercase rounded-full">
+                            <span class="inline-block px-2.5 py-0.5 bg-emerald-700 text-white text-[10px] font-black uppercase rounded-full">
                                 {{ $b2->badge ?? 'KALP VAZO' }}
                             </span>
                             <h2 class="text-base sm:text-xl font-black text-white leading-tight mt-2">
@@ -136,7 +139,9 @@
             <!-- KOLEKSİYON 1 (grid_3) -->
             <a href="{{ $b3->link_url ?? route('category.show', 'orkideler') }}"
                class="relative rounded-2xl overflow-hidden h-[135px] sm:h-[160px] group block border border-slate-200/70 surface-soft surface-soft-hover">
-                <img src="{{ $col1Img }}" alt="{{ $b3->title ?? 'Asil Orkideler' }}"
+                <img src="{{ $col1Attrs['src'] }}"
+                     @if($col1Attrs['srcset']) srcset="{{ $col1Attrs['srcset'] }}" sizes="(max-width: 639px) calc(100vw - 24px), 32vw" @endif
+                     alt="{{ $b3->title ?? 'Asil Orkideler' }}"
                      width="440" height="160" loading="lazy" decoding="async"
                      class="w-full h-full object-cover object-center">
                 <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/35 to-transparent"></div>
@@ -154,7 +159,9 @@
             <!-- KOLEKSİYON 2 (grid_4) -->
             <a href="{{ $b4->link_url ?? route('category.show', 'papatya-ve-mevsim-buketleri') }}"
                class="relative rounded-2xl overflow-hidden h-[135px] sm:h-[160px] group block border border-slate-200/70 surface-soft surface-soft-hover">
-                <img src="{{ $col2Img }}" alt="{{ $b4->title ?? 'Kır & Mevsim Buketleri' }}"
+                <img src="{{ $col2Attrs['src'] }}"
+                     @if($col2Attrs['srcset']) srcset="{{ $col2Attrs['srcset'] }}" sizes="(max-width: 639px) calc(100vw - 24px), 32vw" @endif
+                     alt="{{ $b4->title ?? 'Kır & Mevsim Buketleri' }}"
                      width="440" height="160" loading="lazy" decoding="async"
                      class="w-full h-full object-cover object-center">
                 <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/35 to-transparent"></div>
@@ -172,7 +179,9 @@
             <!-- KOLEKSİYON 3 (grid_5) -->
             <a href="{{ $b5->link_url ?? route('category.show', 'vazoda-ve-kutuda-cicekler') }}"
                class="relative rounded-2xl overflow-hidden h-[135px] sm:h-[160px] group block border border-slate-200/70 surface-soft surface-soft-hover">
-                <img src="{{ $col3Img }}" alt="{{ $b5->title ?? 'Vazoda Tasarımlar' }}"
+                <img src="{{ $col3Attrs['src'] }}"
+                     @if($col3Attrs['srcset']) srcset="{{ $col3Attrs['srcset'] }}" sizes="(max-width: 639px) calc(100vw - 24px), 32vw" @endif
+                     alt="{{ $b5->title ?? 'Vazoda Tasarımlar' }}"
                      width="440" height="160" loading="lazy" decoding="async"
                      class="w-full h-full object-cover object-center">
                 <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/35 to-transparent"></div>

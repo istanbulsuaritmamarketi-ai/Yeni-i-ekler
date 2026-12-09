@@ -119,14 +119,18 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-6">
                 @foreach($products as $product)
                 <div class="bg-white rounded-3xl overflow-hidden border border-rose-100/80 shadow-2xs hover:shadow-xl transition-all duration-300 flex flex-col group relative">
-                    <a href="{{ route('product.show', $product->slug) }}" class="relative aspect-square bg-white p-2 overflow-hidden block">
-                        <img src="{{ $product->image_url }}" 
+                    @php
+                        $districtIsLifestyle = (bool) $product->lifestyle_image_url;
+                    @endphp
+                    <a href="{{ route('product.show', $product->slug) }}" class="relative block w-full aspect-square bg-white overflow-hidden">
+                        <img src="{{ $product->featured_card_src }}"
+                             @if($product->featured_card_srcset) srcset="{{ $product->featured_card_srcset }}" sizes="(max-width: 639px) 46vw, (max-width: 1023px) 31vw, 290px" @endif
                              alt="{{ $product->name }} {{ $districtName }}" 
                              width="400"
                              height="400"
                              loading="lazy" 
                              decoding="async"
-                             class="w-full h-full object-contain">
+                             class="w-full h-full block {{ $districtIsLifestyle ? 'object-cover scale-[1.01]' : 'object-contain p-2' }}">
                     </a>
 
                     <div class="p-3.5 sm:p-4 flex-1 flex flex-col justify-between">

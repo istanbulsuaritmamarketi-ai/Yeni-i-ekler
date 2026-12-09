@@ -18,6 +18,8 @@ class PopularShowcaseService
 
     public const SETTING_IDS = 'popular_showcase_product_ids';
 
+    public const SETTING_SLUGS = 'popular_showcase_product_slugs';
+
     public static function sanitizeCount(mixed $raw, int $default = 10): int
     {
         if ($raw === null || $raw === '') {
@@ -28,17 +30,37 @@ class PopularShowcaseService
     }
 
     /**
+     * Resolve configured showcase product IDs (using slugs as fallback if some products
+     * were seeded after the migration ran, e.g. during RefreshDatabase).
+     *
      * @param  array<string, mixed>  $settings
      * @return array<int, int>
      */
     public static function extractConfiguredIds(array $settings): array
     {
-        $raw = json_decode((string) ($settings[self::SETTING_IDS] ?? '[]'), true);
-        if (! is_array($raw)) {
-            return [];
+        $rawIds = json_decode((string) ($settings[self::SETTING_IDS] ?? '[]'), true);
+        $ids = is_array($rawIds)
+            ? array_values(array_unique(array_filter(array_map('intval', $rawIds), fn (int $id) => $id > 0)))
+            : [];
+
+        $rawSlugs = json_decode((string) ($settings[self::SETTING_SLUGS] ?? '[]'), true);
+        if (is_array($rawSlugs) && ! empty($rawSlugs)) {
+            $slugs = array_values(array_unique(array_filter(array_map('strval', $rawSlugs))));
+            if (! empty($slugs)) {
+                $bySlug = Product::where('is_active', true)->whereIn('slug', $slugs)->pluck('id', 'slug');
+                $resolved = [];
+                foreach ($slugs as $slug) {
+                    if ($bySlug->has($slug)) {
+                        $resolved[] = (int) $bySlug->get($slug);
+                    }
+                }
+                if (! empty($resolved)) {
+                    return array_values(array_unique($resolved));
+                }
+            }
         }
 
-        return array_values(array_unique(array_filter(array_map('intval', $raw), fn (int $id) => $id > 0)));
+        return $ids;
     }
 
     /**
