@@ -1,12 +1,24 @@
 @php
-    $flashSettings = \App\Models\Setting::whereIn('key', [
-        'flash_deal_active',
-        'flash_deal_badge',
-        'flash_deal_countdown_mode',
-        'flash_deal_end_time',
-        'flash_deal_product_ids',
-        'flash_deal_slide_count',
-    ])->pluck('value', 'key');
+    $sharedSiteSettings = is_array($siteSettings ?? null) ? $siteSettings : null;
+    if ($sharedSiteSettings !== null) {
+        $flashSettings = [
+            'flash_deal_active' => $sharedSiteSettings['flash_deal_active'] ?? null,
+            'flash_deal_badge' => $sharedSiteSettings['flash_deal_badge'] ?? null,
+            'flash_deal_countdown_mode' => $sharedSiteSettings['flash_deal_countdown_mode'] ?? null,
+            'flash_deal_end_time' => $sharedSiteSettings['flash_deal_end_time'] ?? null,
+            'flash_deal_product_ids' => $sharedSiteSettings['flash_deal_product_ids'] ?? null,
+            'flash_deal_slide_count' => $sharedSiteSettings['flash_deal_slide_count'] ?? null,
+        ];
+    } else {
+        $flashSettings = \App\Models\Setting::whereIn('key', [
+            'flash_deal_active',
+            'flash_deal_badge',
+            'flash_deal_countdown_mode',
+            'flash_deal_end_time',
+            'flash_deal_product_ids',
+            'flash_deal_slide_count',
+        ])->pluck('value', 'key')->all();
+    }
 
     $flashActive = ($flashSettings['flash_deal_active'] ?? '1') === '1';
     $flashBadge = trim((string) ($flashSettings['flash_deal_badge'] ?? '')) ?: 'Taze İndirim!';
@@ -16,7 +28,7 @@
 
     $deals = [];
     if ($flashActive) {
-        $deals = \Illuminate\Support\Facades\Cache::remember('flash_deal_widget_products', 300, function () use ($flashSettings, $slideCount) {
+        $deals = \Illuminate\Support\Facades\Cache::remember('flash_deal_widget_products', 3600, function () use ($flashSettings, $slideCount) {
             $pinnedIds = json_decode($flashSettings['flash_deal_product_ids'] ?? '[]', true);
             $collection = collect();
 

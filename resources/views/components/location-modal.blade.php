@@ -25,6 +25,8 @@
         isOpen: false,
         query: '',
         loading: false,
+        geoLoading: false,
+        geoError: '',
         results: [],
         loadedInitial: false,
         timer: null,
@@ -62,15 +64,36 @@
         async pick(item) {
             await $store.location.select(item);
             this.isOpen = false;
+        },
+        detectModalLocation() {
+            if (!navigator.geolocation || this.geoLoading) return;
+            this.geoLoading = true;
+            this.geoError = '';
+            navigator.geolocation.getCurrentPosition(async (pos) => {
+                try {
+                    const res = await fetch('{{ route('api.locationReverse') }}?lat=' + encodeURIComponent(pos.coords.latitude) + '&lng=' + encodeURIComponent(pos.coords.longitude));
+                    const data = await res.json().catch(() => ({}));
+                    if (res.ok && data.result && data.result.region_id) {
+                        await this.pick(data.result);
+                    } else {
+                        this.geoError = data.message || 'Konum eşleştirilemedi; mahalle veya ilçe yazabilirsiniz.';
+                    }
+                } catch (e) {
+                    this.geoError = 'Konum servisine bağlanılamadı.';
+                }
+                this.geoLoading = false;
+            }, () => {
+                this.geoError = 'Konum izni verilmedi. Mahalle, cadde veya ilçe yazarak arayabilirsiniz.';
+                this.geoLoading = false;
+            }, { enableHighAccuracy: true, timeout: 8000 });
         }
      }"
      @open-location-modal.window="openModal()"
-     @keydown.escape.window="if (isOpen) closeModal()"
-     x-show="isOpen"
-     x-cloak
-     role="dialog"
-     aria-modal="true"
-     class="fixed inset-0 z-[80] overflow-y-auto flex items-center justify-center px-3 py-6">
+     @keydown.escape.window="if (isOpen) closeModal()">
+    <template x-if="isOpen">
+    <div role="dialog"
+         aria-modal="true"
+         class="fixed inset-0 z-[80] overflow-y-auto flex items-center justify-center px-3 py-6">
 
     <div @click="closeModal()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs"></div>
 
@@ -93,22 +116,30 @@
             <span>Size uygun taze çiçekleri ve aynı gün kurye saatlerini gösterebilmemiz için gönderim noktasını seçin.</span>
         </div>
 
-        <!-- Tek Autocomplete Konum Arama Kutusu -->
-        <div class="relative">
-            <i class="fas fa-map-marker-alt absolute left-3.5 top-1/2 -translate-y-1/2 text-rose-600 text-sm"></i>
-            <input type="text"
-                   x-ref="locInput"
-                   x-model="query"
-                   @input="onInput()"
-                   autocomplete="off"
-                   placeholder="Mahalle, okul, hastane, AVM veya ilçe yazın..."
-                   class="w-full pl-10 pr-10 py-3 text-xs sm:text-sm font-semibold border border-slate-300 rounded-full bg-white focus:border-rose-600 focus:outline-none shadow-2xs">
-            <button type="button" x-show="query.length > 0" @click="clearQuery()"
-                    aria-label="Aramayı temizle"
-                    class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs cursor-pointer">
-                <i class="fas fa-times-circle"></i>
+        <!-- Tek Autocomplete Konum Arama Kutusu + 1-Tık GPS Konumumu Bul -->
+        <div class="flex flex-col sm:flex-row gap-2">
+            <div class="relative flex-1">
+                <i class="fas fa-map-marker-alt absolute left-3.5 top-1/2 -translate-y-1/2 text-rose-600 text-sm"></i>
+                <input type="text"
+                       x-ref="locInput"
+                       x-model="query"
+                       @input="onInput()"
+                       autocomplete="off"
+                       placeholder="Mahalle, cadde, sokak, hastane, AVM veya ilçe yazın..."
+                       class="w-full pl-10 pr-10 py-3 text-xs sm:text-sm font-semibold border border-slate-300 rounded-full bg-white focus:border-rose-600 focus:outline-none shadow-2xs">
+                <button type="button" x-show="query.length > 0" @click="clearQuery()"
+                        aria-label="Aramayı temizle"
+                        class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs cursor-pointer">
+                    <i class="fas fa-times-circle"></i>
+                </button>
+            </div>
+            <button type="button" @click="detectModalLocation()" :disabled="geoLoading"
+                    class="px-4 py-2.5 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black flex items-center justify-center gap-1.5 shrink-0 cursor-pointer transition shadow-2xs">
+                <i class="fas" :class="geoLoading ? 'fa-spinner fa-spin' : 'fa-crosshairs'"></i>
+                <span x-text="geoLoading ? 'Bulunuyor...' : 'Konumumu Bul'"></span>
             </button>
         </div>
+        <div x-show="geoError" x-cloak class="text-[11px] font-bold text-rose-600 px-1" x-text="geoError"></div>
 
         <!-- Önerilen Konum Sonuçları -->
         <div class="border border-slate-200 rounded-md overflow-hidden bg-slate-50/50">
@@ -170,4 +201,6 @@
             </div>
         @endauth
     </div>
+    </div>
+    </template>
 </div>

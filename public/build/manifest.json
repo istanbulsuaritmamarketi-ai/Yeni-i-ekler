@@ -1,6 +1,6 @@
 {
   "resources/css/app.css": {
-    "file": "assets/app-BjEBGaZW.css",
+    "file": "assets/app-kfshsAYh.css",
     "name": "app",
     "names": [
       "app.css"
@@ -8,8 +8,26 @@
     "src": "resources/css/app.css",
     "isEntry": true
   },
+  "resources/css/home.css": {
+    "file": "assets/home-eRJwXGL7.css",
+    "name": "home",
+    "names": [
+      "home.css"
+    ],
+    "src": "resources/css/home.css",
+    "isEntry": true
+  },
+  "resources/css/storefront.css": {
+    "file": "assets/storefront-CzyJ-Nqf.css",
+    "name": "storefront",
+    "names": [
+      "storefront.css"
+    ],
+    "src": "resources/css/storefront.css",
+    "isEntry": true
+  },
   "resources/js/app.js": {
-    "file": "assets/app-B7l8VJXc.js",
+    "file": "assets/app-CYikhZ_G.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true

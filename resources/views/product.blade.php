@@ -172,6 +172,99 @@
              selectedRegionLabel: '{{ addslashes(session('flower_delivery.recipient_district') ?? '') }}',
              regionDropdown: false,
              regionError: false,
+             selectedFullAddress: @js(session('flower_delivery.full_address') ?? ''),
+             addingToCart: false,
+             addedToCartSuccess: false,
+             geoLocating: false,
+             async addToCartOnly() {
+                 if (this.addingToCart) return;
+                 this.addingToCart = true;
+                 this.deliveryError = '';
+                 try {
+                     const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                     const payload = {
+                         quantity: 1,
+                         variant_key: this.selectedVariantKey || '',
+                     };
+                     if (this.selectedRegionId) {
+                         payload.region_id = this.selectedRegionId;
+                         payload.recipient_district = this.selectedRegionLabel;
+                         payload.display_label = this.selectedRegionLabel;
+                         if (this.selectedFullAddress) payload.full_address = this.selectedFullAddress;
+                     }
+                     if (this.deliveryDate && this.isDateAllowed(this.deliveryDate)) {
+                         payload.delivery_date = this.deliveryDate;
+                         if (this.deliverySlot && this.isSlotAvailable(this.deliverySlot)) {
+                             payload.delivery_time_slot = this.deliverySlot;
+                         }
+                     }
+                     const res = await fetch('{{ route('cart.add', $product->id) }}', {
+                         method: 'POST',
+                         headers: {
+                             'Content-Type': 'application/json',
+                             'Accept': 'application/json',
+                             'X-Requested-With': 'XMLHttpRequest',
+                             'X-CSRF-TOKEN': token,
+                         },
+                         body: JSON.stringify(payload),
+                     });
+                     const data = await res.json().catch(() => ({}));
+                     if (res.ok && data.status === 'success') {
+                         this.addedToCartSuccess = true;
+                         if (typeof window.tbUpdateCartBadges === 'function') {
+                             window.tbUpdateCartBadges(data.cartCount);
+                         }
+                         const atcPrice = Number(this.activePrice || {{ (float) $product->effective_price }});
+                         if (typeof window.tbTrack === 'function') {
+                             window.tbTrack('add_to_cart', { product_id: {{ $product->id }}, value: atcPrice });
+                         }
+                         if (typeof window.gtag === 'function') {
+                             window.gtag('event', 'add_to_cart', {
+                                 currency: 'TRY',
+                                 value: atcPrice,
+                                 items: [{ item_id: 'FLW-{{ $product->id }}', item_name: @js($product->name), item_category: @js($catLabel), price: atcPrice, quantity: 1 }]
+                             });
+                             var atcConv = window.tbTagConfig?.conversions?.add_to_cart;
+                             if (atcConv) {
+                                 window.gtag('event', 'conversion', { send_to: atcConv, value: atcPrice, currency: 'TRY' });
+                             }
+                         }
+                         if (typeof window.fbq === 'function') {
+                             window.fbq('track', 'AddToCart', { content_ids: ['FLW-{{ $product->id }}'], content_type: 'product', value: atcPrice, currency: 'TRY' });
+                         }
+                         if (typeof window.tbShowCartToast === 'function') {
+                             window.tbShowCartToast(@js($product->name) + ' sepete eklendi!', data.cartUrl || '{{ route('cart.index') }}', false);
+                         }
+                     } else {
+                         this.deliveryError = data.message || 'Ürün sepete eklenemedi.';
+                     }
+                 } catch (e) {
+                     this.deliveryError = 'Bağlantı hatası oluştu. Lütfen tekrar deneyin.';
+                 }
+                 this.addingToCart = false;
+             },
+             async detectCurrentLocation() {
+                 if (!navigator.geolocation || this.geoLocating) return;
+                 this.geoLocating = true;
+                 this.deliveryError = '';
+                 navigator.geolocation.getCurrentPosition(async (pos) => {
+                     try {
+                         const res = await fetch('{{ route('api.locationReverse') }}?lat=' + encodeURIComponent(pos.coords.latitude) + '&lng=' + encodeURIComponent(pos.coords.longitude));
+                         const data = await res.json().catch(() => ({}));
+                         if (res.ok && data.result && data.result.region_id) {
+                             await this.selectRegion(data.result);
+                         } else {
+                             this.deliveryError = 'Konumunuz belirlenemedi; lütfen mahalle veya ilçe adını yazarak seçin.';
+                         }
+                     } catch (e) {
+                         this.deliveryError = 'Konum servisine erişilemedi.';
+                     }
+                     this.geoLocating = false;
+                 }, () => {
+                     this.deliveryError = 'Tarayıcı konum izni verilmedi. Mahalle veya cadde adını yazarak hızlıca seçebilirsiniz.';
+                     this.geoLocating = false;
+                 }, { enableHighAccuracy: true, timeout: 8000 });
+             },
              formatDateLabel(iso) {
                  if (!iso) return 'Tarih Seçiniz';
                  if (iso === '{{ now()->format('Y-m-d') }}') return 'Bugün';
@@ -207,6 +300,7 @@
              async selectRegion(r) {
                  this.selectedRegionId = r.region_id;
                  this.selectedRegionLabel = r.display_label || r.label;
+                 this.selectedFullAddress = r.full_address || '';
                  this.regionQuery = '';
                  this.regionDropdown = false;
                  this.regionError = false;
@@ -518,6 +612,7 @@
                         <input type="hidden" name="region_id" :value="selectedRegionId">
                         <input type="hidden" name="recipient_district" :value="selectedRegionLabel">
                         <input type="hidden" name="display_label" :value="selectedRegionLabel">
+                        <input type="hidden" name="full_address" :value="selectedFullAddress">
                         <input type="hidden" name="delivery_date" :value="deliveryDate">
                         <input type="hidden" name="delivery_time_slot" :value="deliverySlot">
 
@@ -596,9 +691,14 @@
                                         </span>
                                         <div class="flex items-center gap-2">
                                             <span x-show="regionError" class="text-[11px] font-bold text-rose-600">Lütfen mahalle/ilçe seçin</span>
+                                            <button type="button" @click="detectCurrentLocation()" :disabled="geoLocating"
+                                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-black cursor-pointer transition">
+                                                <i class="fas" :class="geoLocating ? 'fa-spinner fa-spin' : 'fa-crosshairs'"></i>
+                                                <span x-text="geoLocating ? 'Bulunuyor...' : 'Konumumu Bul'"></span>
+                                            </button>
                                             <button type="button" @click="$dispatch('open-location-modal')"
                                                     class="text-[11px] font-bold text-emerald-700 hover:underline cursor-pointer">
-                                                Kayıtlı Adresler / Detaylı Ara
+                                                Detaylı Ara
                                             </button>
                                         </div>
                                     </div>
@@ -735,15 +835,41 @@
                             </div>
                         </div>
 
-                        <!-- SİPARİŞ VER CTA BUTONU -->
+                        <!-- SEPETE EKLE & SİPARİŞ VER CTA BUTONLARI -->
                         <div class="pt-1 space-y-3" x-ref="mainCtaWrap">
-                            <button type="submit" 
-                                    class="w-full py-4 bg-forest-700 hover:bg-forest-800 text-white rounded-2xl font-black text-base shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer hover:-translate-y-0.5">
-                                <i class="fas fa-shopping-bag"></i>
-                                <span>Sipariş Ver</span>
-                                <span class="text-white/50 text-sm font-normal">•</span>
-                                <span class="text-white font-extrabold">₺<span x-text="formatMoney(activePrice)">{{ number_format($initialEffectivePrice, 0, ',', '.') }}</span></span>
-                            </button>
+                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                                <button type="button"
+                                        @click="addToCartOnly()"
+                                        :disabled="addingToCart"
+                                        class="sm:col-span-5 py-4 bg-white hover:bg-rose-50 text-rose-700 border-2 border-rose-600 rounded-2xl font-black text-sm sm:text-base shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95">
+                                    <i class="fas" :class="addingToCart ? 'fa-spinner fa-spin' : (addedToCartSuccess ? 'fa-check-circle text-emerald-600' : 'fa-cart-plus')"></i>
+                                    <span x-text="addingToCart ? 'Ekleniyor...' : (addedToCartSuccess ? 'Sepete Eklendi' : 'Sepete Ekle')">Sepete Ekle</span>
+                                </button>
+                                <button type="submit" 
+                                        class="sm:col-span-7 py-4 bg-forest-700 hover:bg-forest-800 text-white rounded-2xl font-black text-base shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer hover:-translate-y-0.5">
+                                    <i class="fas fa-shopping-bag"></i>
+                                    <span>Hemen Sipariş Ver</span>
+                                    <span class="text-white/50 text-sm font-normal">•</span>
+                                    <span class="text-white font-extrabold">₺<span x-text="formatMoney(activePrice)">{{ number_format($initialEffectivePrice, 0, ',', '.') }}</span></span>
+                                </button>
+                            </div>
+
+                            <!-- Sepete Eklendi Hızlı Onay Bandı -->
+                            <div x-show="addedToCartSuccess" x-transition x-cloak
+                                 class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                                <span class="font-black text-emerald-900 flex items-center gap-1.5">
+                                    <i class="fas fa-check-circle text-emerald-600"></i>
+                                    Ürün sepetinize eklendi!
+                                </span>
+                                <div class="flex items-center gap-2">
+                                    <a href="{{ route('cart.index') }}" class="px-3.5 py-1.5 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white font-black transition">
+                                        Sepete Git &rarr;
+                                    </a>
+                                    <a href="{{ route('products.index') }}" class="px-3 py-1.5 rounded-full bg-white border border-emerald-300 text-emerald-800 font-bold hover:bg-emerald-100 transition">
+                                        Alışverişe Devam
+                                    </a>
+                                </div>
+                            </div>
 
                             <!-- Hızlı Teslimat & Taksit Güveni Şeridi -->
                             <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-emerald-50/70 border border-emerald-200/75 text-[11px] font-bold">
@@ -1161,6 +1287,11 @@
                                 ₺<span x-text="formatMoney(activePrice)"></span>
                             </div>
                         </div>
+                        <button type="button" @click="addToCartOnly()" :disabled="addingToCart"
+                                class="px-4 py-2.5 sm:py-3 bg-white hover:bg-rose-50 text-rose-700 border-2 border-rose-600 rounded-full font-black text-xs sm:text-sm transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap">
+                            <i class="fas fa-cart-plus"></i>
+                            <span class="hidden sm:inline">Sepete Ekle</span>
+                        </button>
                         <button type="button" @click="document.getElementById('flowerOrderForm')?.requestSubmit()"
                                 class="px-5 sm:px-6 py-2.5 sm:py-3 bg-forest-700 hover:bg-forest-800 text-white rounded-full font-black text-xs sm:text-sm shadow-md transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap">
                             <i class="fas fa-shopping-bag"></i>

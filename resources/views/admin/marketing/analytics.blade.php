@@ -171,97 +171,352 @@
                 @endforeach
             </div>
 
-            <!-- 2. HAFTALIK & GÜNLÜK TREND GRAFİĞİ -->
+            <!-- 2. İNTERAKTİF HAFTALIK & GÜNLÜK PERFORMANS GRAFİĞİ -->
             <div class="bg-white rounded-3xl p-6 border border-gray-200/80 shadow-xs space-y-5"
-                 x-data="{ chartTab: 'weekly' }">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-4">
+                 x-data="tbTrendChart(@js($dailyChart), @js($weeklyChart))">
+                <div class="flex flex-col gap-3 border-b border-gray-100 pb-4">
                     <div>
                         <h3 class="text-base font-black text-gray-900 flex items-center gap-2">
-                            <i class="fas fa-chart-bar text-blue-600"></i> Haftalık &amp; Günlük Gidişat Grafiği
+                            <i class="fas fa-chart-area text-rose-600"></i> Etkileşimli Haftalık &amp; Günlük Performans Grafiği
                         </h3>
                         <p class="text-xs text-gray-500 mt-0.5">
-                            Toplam ziyaret, ücretsiz Google organik girişi, reklam tıklamaları ve gerçek sipariş eğilimini yan yana kıyaslayın.
+                            Metrik sekmesini seçin; nokta veya sütunların üzerine gelerek o gün/haftadaki ciro, organik giriş ve sipariş detayını görün.
                         </p>
                     </div>
-                    <div class="flex items-center gap-2 shrink-0">
-                        <button type="button" @click="chartTab = 'weekly'"
-                                class="px-3.5 py-1.5 rounded-xl text-xs font-black transition cursor-pointer whitespace-nowrap shrink-0"
-                                :class="chartTab === 'weekly' ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'">
-                            Son 4 Hafta
-                        </button>
-                        <button type="button" @click="chartTab = 'daily'"
-                                class="px-3.5 py-1.5 rounded-xl text-xs font-black transition cursor-pointer whitespace-nowrap shrink-0"
-                                :class="chartTab === 'daily' ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'">
-                            Günlük ({{ count($dailyChart) }} Gün)
-                        </button>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <!-- Zaman Modu -->
+                        <div class="inline-flex bg-gray-100 p-1 rounded-2xl border border-gray-200">
+                            <button type="button" @click="setRange('daily')"
+                                    class="px-3 py-1.5 rounded-xl text-xs font-black transition cursor-pointer whitespace-nowrap"
+                                    :class="range === 'daily' ? 'bg-white text-gray-900 shadow-xs' : 'text-gray-600 hover:text-gray-900'">
+                                Günlük ({{ count($dailyChart) }} Gün)
+                            </button>
+                            <button type="button" @click="setRange('weekly')"
+                                    class="px-3 py-1.5 rounded-xl text-xs font-black transition cursor-pointer whitespace-nowrap"
+                                    :class="range === 'weekly' ? 'bg-white text-gray-900 shadow-xs' : 'text-gray-600 hover:text-gray-900'">
+                                Haftalık (4 Hafta)
+                            </button>
+                        </div>
+
+                        <!-- Metrik Modu -->
+                        <div class="inline-flex bg-slate-900 p-1 rounded-2xl">
+                            <button type="button" @click="metric = 'revenue'"
+                                    class="px-3 py-1.5 rounded-xl text-xs font-black transition cursor-pointer whitespace-nowrap"
+                                    :class="metric === 'revenue' ? 'bg-rose-600 text-white shadow-xs' : 'text-slate-300 hover:text-white'">
+                                Ciro (₺)
+                            </button>
+                            <button type="button" @click="metric = 'traffic'"
+                                    class="px-3 py-1.5 rounded-xl text-xs font-black transition cursor-pointer whitespace-nowrap"
+                                    :class="metric === 'traffic' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-300 hover:text-white'">
+                                Trafik &amp; Organik
+                            </button>
+                            <button type="button" @click="metric = 'funnel'"
+                                    class="px-3 py-1.5 rounded-xl text-xs font-black transition cursor-pointer whitespace-nowrap"
+                                    :class="metric === 'funnel' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-300 hover:text-white'">
+                                Sipariş &amp; Sepet
+                            </button>
+                        </div>
                     </div>
                 </div>
 
-                <!-- Legend -->
-                <div class="flex flex-wrap items-center gap-4 text-[11px] font-bold">
-                    <span class="inline-flex items-center gap-1.5 text-slate-700"><span class="w-3 h-3 rounded bg-slate-300 inline-block"></span> Toplam Oturum</span>
-                    <span class="inline-flex items-center gap-1.5 text-emerald-800"><span class="w-3 h-3 rounded bg-emerald-500 inline-block"></span> Organik (Ücretsiz)</span>
-                    <span class="inline-flex items-center gap-1.5 text-amber-800"><span class="w-3 h-3 rounded bg-amber-500 inline-block"></span> Reklam (Ads/Meta)</span>
-                    <span class="inline-flex items-center gap-1.5 text-rose-700"><span class="w-3 h-3 rounded bg-rose-600 inline-block"></span> Sipariş Adedi</span>
+                <!-- Seçili Gün / Hafta Canlı Özet Çubuğu -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 bg-slate-50 rounded-2xl p-3.5 border border-slate-200/80" x-show="activeRow">
+                    <div class="col-span-2 sm:col-span-1">
+                        <div class="text-[10px] font-black uppercase text-gray-400">Seçili Dönem</div>
+                        <div class="text-xs font-black text-gray-900" x-text="activeRow?.label"></div>
+                        <div class="text-[10px] text-gray-500" x-text="activeRow?.range"></div>
+                    </div>
+                    <div>
+                        <div class="text-[10px] font-bold text-gray-400">Toplam Ziyaret</div>
+                        <div class="text-sm font-black text-slate-800" x-text="activeRow?.total ?? 0"></div>
+                    </div>
+                    <div>
+                        <div class="text-[10px] font-bold text-emerald-700">Organik (Ücretsiz)</div>
+                        <div class="text-sm font-black text-emerald-700" x-text="activeRow?.organic ?? 0"></div>
+                    </div>
+                    <div>
+                        <div class="text-[10px] font-bold text-amber-700">Reklam Tıklama</div>
+                        <div class="text-sm font-black text-amber-700" x-text="activeRow?.ads ?? 0"></div>
+                    </div>
+                    <div>
+                        <div class="text-[10px] font-bold text-blue-700">Sepet / WA-Tel</div>
+                        <div class="text-sm font-black text-blue-800"><span x-text="activeRow?.carts ?? 0"></span> / <span x-text="activeRow?.contacts ?? 0"></span></div>
+                    </div>
+                    <div>
+                        <div class="text-[10px] font-bold text-rose-700">Sipariş</div>
+                        <div class="text-sm font-black text-rose-700" x-text="activeRow?.orders ?? 0"></div>
+                    </div>
+                    <div>
+                        <div class="text-[10px] font-bold text-indigo-700">Ciro</div>
+                        <div class="text-sm font-black text-indigo-900" x-text="formatTry(activeRow?.revenue ?? 0)"></div>
+                    </div>
                 </div>
 
-                <!-- Weekly 4-Bar Chart -->
-                @php
-                    $maxWeeklyVal = max(1, collect($weeklyChart)->max(fn ($w) => max($w['total'], $w['orders'])));
-                    $maxDailyVal = max(1, collect($dailyChart)->max(fn ($d) => max($d['total'], $d['orders'])));
-                @endphp
-                <div x-show="chartTab === 'weekly'" class="grid grid-cols-1 sm:grid-cols-4 gap-4 items-end pt-2">
-                    @foreach($weeklyChart as $wk)
-                        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/70 space-y-3">
-                            <div class="h-36 flex items-end justify-center gap-2 border-b border-slate-200 pb-2">
-                                <div class="w-6 rounded-t-lg bg-slate-300 transition-all" title="Toplam: {{ $wk['total'] }}"
-                                     style="height: {{ max(6, round(($wk['total'] / $maxWeeklyVal) * 100)) }}%"></div>
-                                <div class="w-6 rounded-t-lg bg-emerald-500 transition-all" title="Organik: {{ $wk['organic'] }}"
-                                     style="height: {{ max(6, round(($wk['organic'] / $maxWeeklyVal) * 100)) }}%"></div>
-                                <div class="w-6 rounded-t-lg bg-amber-500 transition-all" title="Reklam: {{ $wk['ads'] }}"
-                                     style="height: {{ max(6, round(($wk['ads'] / $maxWeeklyVal) * 100)) }}%"></div>
-                                <div class="w-6 rounded-t-lg bg-rose-600 transition-all" title="Sipariş: {{ $wk['orders'] }}"
-                                     style="height: {{ max(6, round(($wk['orders'] / $maxWeeklyVal) * 100)) }}%"></div>
+                <!-- Açıklama / Legend -->
+                <div class="flex flex-wrap items-center justify-between gap-3 text-[11px] font-bold">
+                    <div class="flex flex-wrap items-center gap-4">
+                        <template x-if="metric === 'revenue'">
+                            <span class="inline-flex items-center gap-1.5 text-rose-700"><span class="w-3 h-3 rounded-full bg-rose-600 inline-block"></span> Toplam Ciro (₺) Trendi &amp; Günlük/Haftalık Bar</span>
+                        </template>
+                        <template x-if="metric === 'traffic'">
+                            <div class="flex flex-wrap items-center gap-4">
+                                <span class="inline-flex items-center gap-1.5 text-slate-700"><span class="w-3 h-3 rounded-full bg-slate-600 inline-block"></span> Toplam Ziyaret</span>
+                                <span class="inline-flex items-center gap-1.5 text-emerald-700"><span class="w-3 h-3 rounded-full bg-emerald-600 inline-block"></span> Organik Giriş</span>
+                                <span class="inline-flex items-center gap-1.5 text-amber-700"><span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span> Reklam Tıklamaları</span>
                             </div>
-                            <div class="text-center">
-                                <div class="text-xs font-black text-gray-900">{{ $wk['label'] }}</div>
-                                <div class="text-[10px] text-gray-500">{{ $wk['range'] }}</div>
+                        </template>
+                        <template x-if="metric === 'funnel'">
+                            <div class="flex flex-wrap items-center gap-4">
+                                <span class="inline-flex items-center gap-1.5 text-blue-700"><span class="w-3 h-3 rounded-full bg-blue-600 inline-block"></span> Sepete Ekleme</span>
+                                <span class="inline-flex items-center gap-1.5 text-emerald-700"><span class="w-3 h-3 rounded-full bg-emerald-600 inline-block"></span> WhatsApp / Telefon</span>
+                                <span class="inline-flex items-center gap-1.5 text-rose-700"><span class="w-3 h-3 rounded-full bg-rose-600 inline-block"></span> Sipariş Adedi</span>
                             </div>
-                            <div class="grid grid-cols-2 gap-1.5 text-[11px] pt-1 border-t border-slate-200/70">
-                                <div>Ziyaret: <strong>{{ $wk['total'] }}</strong></div>
-                                <div class="text-emerald-700">Organik: <strong>{{ $wk['organic'] }}</strong></div>
-                                <div class="text-amber-700">Reklam: <strong>{{ $wk['ads'] }}</strong></div>
-                                <div class="text-rose-700">Sipariş: <strong>{{ $wk['orders'] }}</strong></div>
-                            </div>
-                            <div class="text-center text-xs font-black text-gray-900 bg-white py-1 rounded-xl border border-slate-200">
-                                ₺{{ number_format($wk['revenue'], 0, ',', '.') }} Ciro
-                            </div>
-                        </div>
-                    @endforeach
+                        </template>
+                    </div>
+                    <span class="text-[11px] text-gray-400">Herhangi bir sütuna dokunarak detayları sabitleyin</span>
                 </div>
 
-                <!-- Daily Scrollable Bar Chart -->
-                <div x-show="chartTab === 'daily'" x-cloak class="overflow-x-auto pb-2">
-                    <div class="min-w-[680px] flex items-end gap-2 h-52 pt-4 px-2 border-b border-gray-200">
-                        @foreach($dailyChart as $dy)
-                            <div class="flex-1 flex flex-col items-center gap-1.5">
-                                <div class="w-full h-36 flex items-end justify-center gap-0.5">
-                                    <div class="w-2.5 rounded-t bg-slate-300" title="Toplam {{ $dy['total'] }}"
-                                         style="height: {{ max(4, round(($dy['total'] / $maxDailyVal) * 100)) }}%"></div>
-                                    <div class="w-2.5 rounded-t bg-emerald-500" title="Organik {{ $dy['organic'] }}"
-                                         style="height: {{ max(4, round(($dy['organic'] / $maxDailyVal) * 100)) }}%"></div>
-                                    <div class="w-2.5 rounded-t bg-amber-500" title="Reklam {{ $dy['ads'] }}"
-                                         style="height: {{ max(4, round(($dy['ads'] / $maxDailyVal) * 100)) }}%"></div>
-                                    <div class="w-2.5 rounded-t bg-rose-600" title="Sipariş {{ $dy['orders'] }}"
-                                         style="height: {{ max(4, round(($dy['orders'] / $maxDailyVal) * 100)) }}%"></div>
-                                </div>
-                                <div class="text-[10px] font-bold text-gray-600 whitespace-nowrap">{{ $dy['label'] }}</div>
-                                <div class="text-[10px] font-black text-rose-700">{{ $dy['orders'] }} sip.</div>
-                            </div>
-                        @endforeach
+                <!-- SVG Etkileşimli Grafik Alanı -->
+                <div class="w-full overflow-x-auto pb-1">
+                    <div class="min-w-[600px] relative select-none cursor-crosshair"
+                         x-ref="chartWrap"
+                         @mousemove="pickIndex($event)"
+                         @click="pickIndex($event)"
+                         x-html="chartSvg"></div>
+                </div>
+
+                <!-- Alt Özet Şeridi -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-gray-100 text-xs">
+                    <div class="bg-slate-50 rounded-2xl px-4 py-2.5 flex items-center justify-between">
+                        <span class="text-gray-500 font-bold">Dönem Toplam Ciro:</span>
+                        <strong class="text-gray-900 font-black" x-text="formatTry(periodTotals.revenue)"></strong>
+                    </div>
+                    <div class="bg-emerald-50/70 rounded-2xl px-4 py-2.5 flex items-center justify-between">
+                        <span class="text-emerald-800 font-bold">Organik / Toplam Ziyaret:</span>
+                        <strong class="text-emerald-900 font-black"><span x-text="periodTotals.organic"></span> / <span x-text="periodTotals.total"></span></strong>
+                    </div>
+                    <div class="bg-rose-50/70 rounded-2xl px-4 py-2.5 flex items-center justify-between">
+                        <span class="text-rose-800 font-bold">En Yüksek Gün/Hafta:</span>
+                        <strong class="text-rose-900 font-black" x-text="periodTotals.peakLabel"></strong>
                     </div>
                 </div>
             </div>
+
+            <script>
+                function tbTrendChart(dailyData, weeklyData) {
+                    return {
+                        daily: Array.isArray(dailyData) ? dailyData : [],
+                        weekly: Array.isArray(weeklyData) ? weeklyData : [],
+                        range: 'daily',
+                        metric: 'revenue',
+                        hoverIndex: Math.max(0, (Array.isArray(dailyData) ? dailyData.length : 1) - 1),
+                        padLeft: 76,
+                        padRight: 28,
+                        topY: 24,
+                        baseY: 232,
+                        width: 840,
+
+                        get currentSeries() {
+                            return this.range === 'weekly' ? this.weekly : this.daily;
+                        },
+                        setRange(nextRange) {
+                            this.range = nextRange;
+                            this.hoverIndex = Math.max(0, this.currentSeries.length - 1);
+                        },
+                        get activeRow() {
+                            return this.currentSeries[this.hoverIndex] || this.currentSeries[this.currentSeries.length - 1] || null;
+                        },
+                        get colWidth() {
+                            const count = Math.max(1, this.currentSeries.length);
+                            return (this.width - this.padLeft - this.padRight) / count;
+                        },
+                        xPos(idx) {
+                            const count = this.currentSeries.length;
+                            if (count <= 1) return (this.padLeft + (this.width - this.padRight)) / 2;
+                            return this.padLeft + (this.colWidth * idx) + (this.colWidth / 2);
+                        },
+                        barWidth(mode) {
+                            const cw = this.colWidth;
+                            if (mode === 'triple') return Math.max(6, Math.min(18, cw * 0.2));
+                            return Math.max(10, Math.min(34, cw * 0.42));
+                        },
+                        get maxScale() {
+                            const rows = this.currentSeries;
+                            let rawMax = 0;
+                            rows.forEach((r) => {
+                                if (this.metric === 'revenue') rawMax = Math.max(rawMax, Number(r.revenue || 0));
+                                else if (this.metric === 'traffic') rawMax = Math.max(rawMax, Number(r.total || 0), Number(r.organic || 0), Number(r.ads || 0));
+                                else rawMax = Math.max(rawMax, Number(r.carts || 0), Number(r.contacts || 0), Number(r.orders || 0));
+                            });
+                            if (this.metric === 'revenue') {
+                                if (rawMax <= 0) return 1000;
+                                const unit = Math.max(250, Math.pow(10, Math.floor(Math.log10(rawMax))) / 4);
+                                return Math.max(1000, Math.ceil((rawMax * 1.15) / (unit * 4)) * (unit * 4));
+                            }
+                            if (rawMax <= 0) return 4;
+                            const step = rawMax <= 4 ? 1 : (rawMax <= 20 ? 2 : Math.ceil(rawMax / 8) * 2);
+                            return Math.max(4, Math.ceil((rawMax * 1.15) / (step * 4)) * (step * 4));
+                        },
+                        get yTicks() {
+                            const maxV = this.maxScale;
+                            return [0, 0.25, 0.5, 0.75, 1].map((ratio) => {
+                                const val = Math.round(maxV * ratio);
+                                const y = this.baseY - ((this.baseY - this.topY) * ratio);
+                                const label = this.metric === 'revenue' ? this.formatCompactTry(val) : String(val);
+                                return { val, y, label };
+                            });
+                        },
+                        points(field) {
+                            const maxV = Math.max(1, this.maxScale);
+                            const span = this.baseY - this.topY;
+                            return this.currentSeries.map((r, idx) => {
+                                const raw = Number(r[field] || 0);
+                                const y = this.baseY - ((raw / maxV) * span);
+                                return { x: this.xPos(idx), y, raw };
+                            });
+                        },
+                        linePath(field) {
+                            const pts = this.points(field);
+                            if (pts.length === 0) return '';
+                            if (pts.length === 1) return `M ${pts[0].x} ${pts[0].y}`;
+                            let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+                            for (let i = 1; i < pts.length; i++) {
+                                const prev = pts[i - 1];
+                                const cur = pts[i];
+                                const cx = ((prev.x + cur.x) / 2).toFixed(1);
+                                d += ` C ${cx} ${prev.y.toFixed(1)}, ${cx} ${cur.y.toFixed(1)}, ${cur.x.toFixed(1)} ${cur.y.toFixed(1)}`;
+                            }
+                            return d;
+                        },
+                        areaPath(field) {
+                            const pts = this.points(field);
+                            if (pts.length === 0) return '';
+                            const line = this.linePath(field);
+                            const last = pts[pts.length - 1];
+                            const first = pts[0];
+                            return `${line} L ${last.x.toFixed(1)} ${this.baseY} L ${first.x.toFixed(1)} ${this.baseY} Z`;
+                        },
+                        formatTry(val) {
+                            return '₺' + Number(val || 0).toLocaleString('tr-TR', { maximumFractionDigits: 0 });
+                        },
+                        formatCompactTry(val) {
+                            const n = Number(val || 0);
+                            if (n >= 100000) return '₺' + (n / 1000).toFixed(0) + ' B';
+                            return '₺' + Math.round(n).toLocaleString('tr-TR');
+                        },
+                        get periodTotals() {
+                            let revenue = 0, total = 0, organic = 0, peakRev = -1, peakOrd = -1, peakLabel = '—';
+                            this.currentSeries.forEach((r) => {
+                                revenue += Number(r.revenue || 0);
+                                total += Number(r.total || 0);
+                                organic += Number(r.organic || 0);
+                                const rev = Number(r.revenue || 0);
+                                const ord = Number(r.orders || 0);
+                                if (rev > peakRev || (rev === peakRev && ord > peakOrd)) {
+                                    peakRev = rev;
+                                    peakOrd = ord;
+                                    peakLabel = `${r.label} (${this.formatTry(rev)})`;
+                                }
+                            });
+                            return { revenue, total, organic, peakLabel };
+                        },
+                        esc(v) {
+                            return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                        },
+                        pickIndex(e) {
+                            const rect = this.$refs.chartWrap?.getBoundingClientRect();
+                            if (!rect || rect.width <= 0 || this.currentSeries.length === 0) return;
+                            const svgX = ((e.clientX - rect.left) / rect.width) * this.width;
+                            let bestIdx = 0, bestDist = Infinity;
+                            this.currentSeries.forEach((_, i) => {
+                                const d = Math.abs(svgX - this.xPos(i));
+                                if (d < bestDist) { bestDist = d; bestIdx = i; }
+                            });
+                            this.hoverIndex = bestIdx;
+                        },
+                        get chartSvg() {
+                            const rows = this.currentSeries;
+                            if (!rows.length) return '';
+                            const hIdx = Math.min(rows.length - 1, Math.max(0, this.hoverIndex));
+                            const parts = [];
+                            parts.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${this.width} 270" class="w-full h-[250px] sm:h-[270px]" role="img" aria-label="Haftalık ve günlük gidişat grafiği">`);
+                            parts.push(`<defs>
+                                <linearGradient id="tbRevFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e11d48" stop-opacity="0.22"/><stop offset="100%" stop-color="#e11d48" stop-opacity="0.01"/></linearGradient>
+                                <linearGradient id="tbOrgFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#059669" stop-opacity="0.20"/><stop offset="100%" stop-color="#059669" stop-opacity="0.01"/></linearGradient>
+                            </defs>`);
+
+                            this.yTicks.forEach((t) => {
+                                parts.push(`<line x1="68" y1="${t.y.toFixed(1)}" x2="820" y2="${t.y.toFixed(1)}" stroke="${t.val === 0 ? '#cbd5e1' : '#e2e8f0'}" stroke-width="1" ${t.val === 0 ? '' : 'stroke-dasharray="4 4"'} />`);
+                                parts.push(`<text x="60" y="${(t.y + 4).toFixed(1)}" text-anchor="end" font-size="11" font-weight="700" fill="#64748b">${this.esc(t.label)}</text>`);
+                            });
+
+                            const activeX = this.xPos(hIdx).toFixed(1);
+                            parts.push(`<line x1="${activeX}" y1="16" x2="${activeX}" y2="${this.baseY}" stroke="#0f172a" stroke-opacity="0.16" stroke-width="1.5" stroke-dasharray="3 3" />`);
+
+                            if (this.metric === 'revenue') {
+                                const pts = this.points('revenue');
+                                const bw = this.barWidth('single');
+                                parts.push(`<path d="${this.areaPath('revenue')}" fill="url(#tbRevFill)" />`);
+                                pts.forEach((pt, idx) => {
+                                    const bh = Math.max(0, this.baseY - pt.y);
+                                    const fill = idx === hIdx ? '#be123c' : '#fda4af';
+                                    parts.push(`<rect x="${(pt.x - bw / 2).toFixed(1)}" y="${pt.y.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="5" fill="${fill}" fill-opacity="${idx === hIdx ? '0.65' : '0.40'}" />`);
+                                });
+                                parts.push(`<path d="${this.linePath('revenue')}" fill="none" stroke="#e11d48" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />`);
+                                pts.forEach((pt, idx) => {
+                                    const r = idx === hIdx ? 6.5 : 4.2;
+                                    parts.push(`<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${r}" fill="#e11d48" stroke="#ffffff" stroke-width="2" />`);
+                                    if (pt.raw > 0) {
+                                        parts.push(`<text x="${pt.x.toFixed(1)}" y="${Math.max(14, pt.y - 11).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="800" fill="#9f1239">${this.esc(this.formatCompactTry(pt.raw))}</text>`);
+                                    }
+                                });
+                            } else if (this.metric === 'traffic') {
+                                parts.push(`<path d="${this.areaPath('organic')}" fill="url(#tbOrgFill)" />`);
+                                parts.push(`<path d="${this.linePath('total')}" fill="none" stroke="#475569" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />`);
+                                parts.push(`<path d="${this.linePath('organic')}" fill="none" stroke="#059669" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />`);
+                                parts.push(`<path d="${this.linePath('ads')}" fill="none" stroke="#d97706" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 3" />`);
+                                const pTot = this.points('total'), pOrg = this.points('organic'), pAds = this.points('ads');
+                                rows.forEach((_, idx) => {
+                                    const isH = idx === hIdx;
+                                    parts.push(`<circle cx="${pTot[idx].x.toFixed(1)}" cy="${pTot[idx].y.toFixed(1)}" r="${isH ? 5.5 : 3.5}" fill="#475569" stroke="#fff" stroke-width="1.5" />`);
+                                    parts.push(`<circle cx="${pOrg[idx].x.toFixed(1)}" cy="${pOrg[idx].y.toFixed(1)}" r="${isH ? 6.5 : 4}" fill="#059669" stroke="#fff" stroke-width="2" />`);
+                                    parts.push(`<circle cx="${pAds[idx].x.toFixed(1)}" cy="${pAds[idx].y.toFixed(1)}" r="${isH ? 5.5 : 3.5}" fill="#d97706" stroke="#fff" stroke-width="1.5" />`);
+                                    const topVal = Math.max(pTot[idx].raw, pOrg[idx].raw, pAds[idx].raw);
+                                    if (topVal > 0 && (isH || rows.length <= 14)) {
+                                        const topY = Math.min(pTot[idx].y, pOrg[idx].y, pAds[idx].y);
+                                        parts.push(`<text x="${pTot[idx].x.toFixed(1)}" y="${Math.max(14, topY - 10).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#1e293b">${topVal}</text>`);
+                                    }
+                                });
+                            } else {
+                                const pC = this.points('carts'), pCo = this.points('contacts'), pO = this.points('orders');
+                                const bw = this.barWidth('triple');
+                                rows.forEach((_, idx) => {
+                                    const cx = pC[idx].x;
+                                    const h1 = Math.max(0, this.baseY - pC[idx].y);
+                                    const h2 = Math.max(0, this.baseY - pCo[idx].y);
+                                    const h3 = Math.max(0, this.baseY - pO[idx].y);
+                                    parts.push(`<rect x="${(cx - bw * 1.5 - 2).toFixed(1)}" y="${pC[idx].y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h1.toFixed(1)}" rx="3" fill="#2563eb" />`);
+                                    parts.push(`<rect x="${(cx - bw * 0.5).toFixed(1)}" y="${pCo[idx].y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h2.toFixed(1)}" rx="3" fill="#059669" />`);
+                                    parts.push(`<rect x="${(cx + bw * 0.5 + 2).toFixed(1)}" y="${pO[idx].y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h3.toFixed(1)}" rx="3" fill="#e11d48" />`);
+                                    if (pO[idx].raw > 0) {
+                                        parts.push(`<text x="${(cx + bw + 2).toFixed(1)}" y="${Math.max(14, pO[idx].y - 7).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#be123c">${pO[idx].raw}</text>`);
+                                    }
+                                });
+                            }
+
+                            rows.forEach((row, idx) => {
+                                if (rows.length > 16 && idx % 2 === 1 && idx !== rows.length - 1 && idx !== hIdx) return;
+                                const isH = idx === hIdx;
+                                parts.push(`<text x="${this.xPos(idx).toFixed(1)}" y="${this.baseY + 20}" text-anchor="middle" font-size="11" font-weight="${isH ? '800' : '600'}" fill="${isH ? '#0f172a' : '#64748b'}">${this.esc(row.label)}</text>`);
+                            });
+
+                            parts.push('</svg>');
+                            return parts.join('');
+                        }
+                    };
+                }
+            </script>
 
             <!-- 3. ORGANİK GİRİŞ NEDİR & HANGİ SAYFALAR ORGANİK ÇEKİYOR -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">

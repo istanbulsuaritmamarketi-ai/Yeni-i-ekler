@@ -343,7 +343,22 @@ class MarketingController extends Controller
             'flash_deal_slot_prices',
             'flash_deal_slots_submitted',
             'flash_deal_slide_count',
+            'custom_scripts',
+            'custom_scripts_submitted',
         ]);
+
+        if ($request->boolean('custom_scripts_submitted')) {
+            $normalizedScripts = \App\Services\TrackingService::normalizeSubmittedScripts($request->input('custom_scripts', []));
+            Setting::updateOrCreate(
+                ['key' => 'custom_scripts_list'],
+                ['value' => json_encode($normalizedScripts, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)]
+            );
+            $renderedLegacy = \App\Services\TrackingService::renderCustomScripts([
+                'custom_scripts_list' => json_encode($normalizedScripts, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            ]);
+            Setting::updateOrCreate(['key' => 'header_scripts'], ['value' => $renderedLegacy['head']]);
+            Setting::updateOrCreate(['key' => 'body_scripts'], ['value' => $renderedLegacy['body_start']]);
+        }
 
         if ($request->boolean('flash_deal_slots_submitted')) {
             $slideCount = $this->sanitizeFlashDealSlideCount(
@@ -404,9 +419,13 @@ class MarketingController extends Controller
 
         foreach ($data as $key => $value) {
             if (! in_array($key, $fileKeys)) {
+                $cleanVal = is_array($value) ? json_encode($value) : (is_string($value) ? trim($value) : $value);
+                if ($key === 'google_ads_id' && is_string($cleanVal)) {
+                    $cleanVal = \App\Services\TrackingService::normalizeAdsId($cleanVal);
+                }
                 Setting::updateOrCreate(
                     ['key' => $key],
-                    ['value' => is_array($value) ? json_encode($value) : (is_string($value) ? trim($value) : $value)]
+                    ['value' => $cleanVal]
                 );
             }
         }

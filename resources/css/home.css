@@ -1,0 +1,116 @@
+@config "../../tailwind.home.config.js";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Metric-Matched System Fallback for Zero-CLS Font Swap */
+@font-face {
+    font-family: 'Figtree Fallback';
+    src: local('Arial'), local('Segoe UI'), local('Helvetica Neue'), local('Roboto');
+    ascent-override: 93%;
+    descent-override: 24%;
+    line-gap-override: 0%;
+    size-adjust: 100%;
+}
+
+/* Lean 2-Weight Self-Hosted Figtree (400 + 700 covers 600-900 — drops 2 extra 600 woff2 files!) */
+@font-face {
+    font-family: 'Figtree';
+    font-style: normal;
+    font-weight: 400 500;
+    font-display: swap;
+    src: url('/fonts/figtree-latin-400.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'Figtree';
+    font-style: normal;
+    font-weight: 400 500;
+    font-display: swap;
+    src: url('/fonts/figtree-latin-ext-400.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+    font-family: 'Figtree';
+    font-style: normal;
+    font-weight: 600 900;
+    font-display: swap;
+    src: url('/fonts/figtree-latin-700.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'Figtree';
+    font-style: normal;
+    font-weight: 600 900;
+    font-display: swap;
+    src: url('/fonts/figtree-latin-ext-700.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+[x-cloak] {
+    display: none !important;
+}
+
+html, body {
+    max-width: 100%;
+    overflow-x: hidden !important;
+    position: relative;
+    -webkit-text-size-adjust: 100%;
+}
+
+html {
+    scroll-behavior: smooth;
+    font-size: 17.5px;
+}
+
+@media (min-width: 1024px) {
+    html {
+        font-size: 22px;
+    }
+}
+
+@media (min-width: 1536px) {
+    html {
+        font-size: 23px;
+    }
+}
+
+img, svg {
+    max-width: 100%;
+    height: auto;
+}
+
+.surface-soft {
+    box-shadow: 0 6px 24px -8px rgba(15, 23, 42, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.03);
+}
+
+.surface-soft-hover {
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.surface-soft-hover:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 30px -10px rgba(171, 28, 82, 0.12), 0 4px 10px -4px rgba(15, 23, 42, 0.05);
+}
+
+.cv-auto {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 560px;
+}
+
+.cv-footer {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 420px;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}

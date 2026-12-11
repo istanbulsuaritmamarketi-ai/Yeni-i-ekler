@@ -11,7 +11,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 class GuestPageCache
 {
-    public const TTL_SECONDS = 300;
+    public const TTL_SECONDS = 3600;
 
     public const CSRF_PLACEHOLDER = '__TB_CSRF_TOKEN__';
 
@@ -46,7 +46,7 @@ class GuestPageCache
                 @mkdir($dir, 0775, true);
             }
 
-            $html = (string) $response->getContent();
+            $html = self::compactHtml((string) $response->getContent());
             $token = $request->hasSession() ? $request->session()->token() : '';
             if ($token !== '') {
                 $html = str_replace($token, self::CSRF_PLACEHOLDER, $html);
@@ -57,10 +57,36 @@ class GuestPageCache
                 @rename($tmp, $cacheFile);
             }
 
+            $response->setContent($token !== '' ? str_replace(self::CSRF_PLACEHOLDER, $token, $html) : $html);
             $response->headers->set('X-Page-Cache', 'MISS');
         }
 
         return $response;
+    }
+
+    /**
+     * Safely collapse redundant inter-tag indentation outside script/style/pre/textarea blocks.
+     */
+    protected static function compactHtml(string $html): string
+    {
+        $parts = preg_split('/(<(?:script|style|pre|textarea)\b[^>]*>.*?<\/(?:script|style|pre|textarea)>)/is', $html, -1, PREG_SPLIT_DELIM_CAPTURE);
+        if (! is_array($parts)) {
+            return $html;
+        }
+
+        foreach ($parts as $i => $part) {
+            if ($i % 2 === 1) {
+                continue;
+            }
+            // Strip HTML comments except Cloudflare email_off directives
+            $part = preg_replace('/<!--(?!\s*\/?email_off\s*-->).*?-->/s', '', $part) ?? $part;
+            // Collapse inter-tag whitespace cleanly
+            $part = preg_replace('/>\s+</', '> <', $part) ?? $part;
+            $part = preg_replace('/\s{2,}/', ' ', $part) ?? $part;
+            $parts[$i] = $part;
+        }
+
+        return implode('', $parts);
     }
 
     public static function flushPages(): void
@@ -127,8 +153,7 @@ class GuestPageCache
                 || $session->has('flower_delivery')
                 || $session->has('success')
                 || $session->has('error')
-                || $session->has('status')
-                || $session->has('utm_data')) {
+                || $session->has('status')) {
                 return false;
             }
         }

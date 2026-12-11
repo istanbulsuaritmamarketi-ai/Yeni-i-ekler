@@ -71,6 +71,23 @@ class TrackingService
     }
 
     /**
+     * Normalize Google Ads ID so numeric Conversion IDs (e.g. "18618340715") automatically become "AW-18618340715".
+     */
+    public static function normalizeAdsId(?string $raw): string
+    {
+        $val = strtoupper(trim((string) $raw));
+        if ($val === '') {
+            return '';
+        }
+
+        if (preg_match('/^\d{6,15}$/', $val)) {
+            return 'AW-'.$val;
+        }
+
+        return $val;
+    }
+
+    /**
      * Format a Google Ads conversion `send_to` target from stored Ads ID and either bare label or `AW-.../label`.
      */
     public static function formatConversionTarget(?string $adsId, ?string $rawLabel): ?string
@@ -84,7 +101,7 @@ class TrackingService
             return $label;
         }
 
-        $adsId = trim((string) $adsId);
+        $adsId = self::normalizeAdsId($adsId);
         if ($adsId === '') {
             return null;
         }
@@ -165,5 +182,129 @@ class TrackingService
         }
 
         return $val !== '' ? $val : null;
+    }
+
+    /**
+     * Load structured custom tracking scripts, seamlessly migrating legacy header/body script fields.
+     *
+     * @return array<int, array{uid: string, name: string, placement: string, enabled: bool, code: string}>
+     */
+    public static function parseCustomScripts(array $settings): array
+    {
+        if (array_key_exists('custom_scripts_list', $settings)) {
+            $decoded = json_decode((string) $settings['custom_scripts_list'], true);
+            if (! is_array($decoded)) {
+                return [];
+            }
+
+            $out = [];
+            foreach ($decoded as $i => $row) {
+                if (! is_array($row)) {
+                    continue;
+                }
+                $code = (string) ($row['code'] ?? '');
+                if (trim($code) === '') {
+                    continue;
+                }
+                $placement = in_array($row['placement'] ?? 'head', ['head', 'body_start', 'body_end'], true)
+                    ? (string) $row['placement']
+                    : 'head';
+
+                $out[] = [
+                    'uid' => (string) ($row['uid'] ?? ('scr_'.($i + 1))),
+                    'name' => trim((string) ($row['name'] ?? '')) ?: ('Script '.($i + 1)),
+                    'placement' => $placement,
+                    'enabled' => (bool) ($row['enabled'] ?? true),
+                    'code' => $code,
+                ];
+            }
+
+            return $out;
+        }
+
+        $legacy = [];
+        $legacyHeader = trim((string) ($settings['header_scripts'] ?? ''));
+        if ($legacyHeader !== '') {
+            $legacy[] = [
+                'uid' => 'scr_legacy_head',
+                'name' => 'Script 1 — Header Kodu',
+                'placement' => 'head',
+                'enabled' => true,
+                'code' => $legacyHeader,
+            ];
+        }
+        $legacyBody = trim((string) ($settings['body_scripts'] ?? ''));
+        if ($legacyBody !== '') {
+            $legacy[] = [
+                'uid' => 'scr_legacy_body',
+                'name' => 'Script '.(count($legacy) + 1).' — Body Kodu',
+                'placement' => 'body_start',
+                'enabled' => true,
+                'code' => $legacyBody,
+            ];
+        }
+
+        return $legacy;
+    }
+
+    /**
+     * Normalize submitted `custom_scripts` rows from admin form.
+     *
+     * @return array<int, array{uid: string, name: string, placement: string, enabled: bool, code: string}>
+     */
+    public static function normalizeSubmittedScripts(mixed $raw): array
+    {
+        if (! is_array($raw)) {
+            return [];
+        }
+
+        $normalized = [];
+        foreach (array_values($raw) as $i => $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            $code = trim((string) ($row['code'] ?? ''));
+            if ($code === '') {
+                continue;
+            }
+            $placement = in_array($row['placement'] ?? 'head', ['head', 'body_start', 'body_end'], true)
+                ? (string) $row['placement']
+                : 'head';
+            $enabledRaw = $row['enabled'] ?? '1';
+            $enabled = in_array((string) $enabledRaw, ['1', 'true', 'on'], true) || $enabledRaw === true;
+
+            $normalized[] = [
+                'uid' => preg_replace('/[^A-Za-z0-9_-]/', '', (string) ($row['uid'] ?? '')) ?: ('scr_'.($i + 1).'_'.substr(md5($code), 0, 6)),
+                'name' => mb_substr(trim((string) ($row['name'] ?? '')) ?: ('Script '.($i + 1)), 0, 120),
+                'placement' => $placement,
+                'enabled' => $enabled,
+                'code' => $code,
+            ];
+        }
+
+        return $normalized;
+    }
+
+    /**
+     * Group active custom scripts by HTML injection slot (`head`, `body_start`, `body_end`).
+     *
+     * @return array{head: string, body_start: string, body_end: string}
+     */
+    public static function renderCustomScripts(array $settings): array
+    {
+        $grouped = ['head' => [], 'body_start' => [], 'body_end' => []];
+        foreach (self::parseCustomScripts($settings) as $item) {
+            if (! $item['enabled'] || trim($item['code']) === '') {
+                continue;
+            }
+            $slot = $item['placement'];
+            $grouped[$slot][] = $item['code'];
+        }
+
+        return [
+            'head' => implode("\n", $grouped['head']),
+            'body_start' => implode("\n", $grouped['body_start']),
+            'body_end' => implode("\n", $grouped['body_end']),
+        ];
     }
 }

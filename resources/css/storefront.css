@@ -1,0 +1,204 @@
+@config "../../tailwind.storefront.config.js";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Metric-Matched System Fallback for Zero-CLS Font Swap */
+@font-face {
+    font-family: 'Figtree Fallback';
+    src: local('Arial'), local('Segoe UI'), local('Helvetica Neue'), local('Roboto');
+    ascent-override: 93%;
+    descent-override: 24%;
+    line-gap-override: 0%;
+    size-adjust: 100%;
+}
+
+/* Lean 2-Weight Self-Hosted Figtree (400 + 700 covers 600-900) */
+@font-face {
+    font-family: 'Figtree';
+    font-style: normal;
+    font-weight: 400 500;
+    font-display: swap;
+    src: url('/fonts/figtree-latin-400.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'Figtree';
+    font-style: normal;
+    font-weight: 400 500;
+    font-display: swap;
+    src: url('/fonts/figtree-latin-ext-400.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+    font-family: 'Figtree';
+    font-style: normal;
+    font-weight: 600 900;
+    font-display: swap;
+    src: url('/fonts/figtree-latin-700.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'Figtree';
+    font-style: normal;
+    font-weight: 600 900;
+    font-display: swap;
+    src: url('/fonts/figtree-latin-ext-700.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+[x-cloak] {
+    display: none !important;
+}
+
+html, body {
+    max-width: 100%;
+    overflow-x: hidden !important;
+    position: relative;
+    -webkit-text-size-adjust: 100%;
+}
+
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+img, svg, video, canvas, audio, iframe, embed, object {
+    max-width: 100%;
+    height: auto;
+}
+
+@layer base {
+    body {
+        background-color: #fbf9fa;
+        color: #18201a;
+    }
+
+    input[type="checkbox"] {
+        border-radius: 5px;
+    }
+
+    input:not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea {
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+}
+
+@layer utilities {
+    .surface-soft {
+        box-shadow: 0 6px 24px -8px rgba(15, 23, 42, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.03);
+    }
+    .surface-soft-hover {
+        transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+    .surface-soft-hover:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 14px 30px -10px rgba(171, 28, 82, 0.12), 0 4px 10px -4px rgba(15, 23, 42, 0.05);
+    }
+    .cv-auto {
+        content-visibility: auto;
+        contain-intrinsic-size: auto 560px;
+    }
+    .cv-footer {
+        content-visibility: auto;
+        contain-intrinsic-size: auto 420px;
+    }
+    .glass-card {
+        background: rgba(255, 255, 255, 0.85);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+    }
+    .glass-dark {
+        background: rgba(15, 23, 42, 0.85);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+    }
+    .text-gradient {
+        background: linear-gradient(135deg, #ab1c52 0%, #d92d73 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+    .text-gradient-forest {
+        background: linear-gradient(135deg, #1d553c 0%, #357755 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+}
+
+.w-1\.5.h-1\.5.rounded-full,
+.w-2.h-2.rounded-full,
+.w-2\.5.h-2\.5.rounded-full,
+.w-3.h-3.rounded-full {
+    border-radius: 9999px !important;
+}
+
+html {
+    scroll-behavior: smooth;
+    font-size: 17.5px;
+}
+
+@media (min-width: 1024px) {
+    html {
+        font-size: 22px;
+    }
+}
+
+@media (min-width: 1536px) {
+    html {
+        font-size: 23px;
+    }
+}
+
+.product-description-view {
+    line-height: 1.8 !important;
+    color: #334155;
+}
+
+.product-description-view p {
+    margin-bottom: 1rem !important;
+}
+
+.product-description-view p:empty,
+.product-description-view br {
+    display: inline-block;
+    content: "";
+    height: 1rem;
+}
+
+.product-description-view ul {
+    list-style-type: disc !important;
+    margin-left: 1.5rem !important;
+    margin-bottom: 1rem !important;
+}
+
+.product-description-view ol {
+    list-style-type: decimal !important;
+    margin-left: 1.5rem !important;
+    margin-bottom: 1rem !important;
+}
+
+.product-description-view li {
+    margin-bottom: 0.35rem !important;
+}
+
+.product-description-view h1,
+.product-description-view h2,
+.product-description-view h3,
+.product-description-view h4 {
+    font-weight: 800 !important;
+    color: #0f172a !important;
+    margin-top: 1.5rem !important;
+    margin-bottom: 0.75rem !important;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}

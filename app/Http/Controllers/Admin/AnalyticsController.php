@@ -285,6 +285,8 @@ class AnalyticsController extends Controller
         ])->pluck('value', 'key')->toArray();
 
         $recentClicks = $clickSessions->take(30);
+        $demandGenImages = $this->loadDemandGenImages();
+        $searchAdsKit = $this->buildSearchAdsStarterKit();
 
         return view('admin.marketing.ads', compact(
             'days',
@@ -295,8 +297,265 @@ class AnalyticsController extends Controller
             'recentClicks',
             'paidOrders',
             'spendLogs',
-            'trackingSettings'
+            'trackingSettings',
+            'demandGenImages',
+            'searchAdsKit'
         ));
+    }
+
+    /**
+     * Build copy-ready, character-limit-verified Google Search Ads campaign structure for TazeBuketler.com.
+     */
+    private function buildSearchAdsStarterKit(): array
+    {
+        $utmSuffix = fn (string $content): string => '?utm_source=google&utm_medium=cpc&utm_campaign=arama-istanbul&utm_content=' . $content . '&utm_term={keyword}';
+
+        return [
+            'negative_keywords' => [
+                'anlamı', 'nedir', 'bakımı', 'nasıl bakılır', 'nasıl sulanır', 'tohumu', 'fidanı',
+                'ücretsiz', 'bedava', 'resmi', 'duvar kağıdı', 'wallpaper', 'fotoğraf', 'indir',
+                'iş ilanı', 'eleman', 'staj', 'maaşı', 'nasıl yapılır', 'toptan', 'yapay', 'plastik',
+                'solmayan', 'kuru çiçek toptan', 'çiçeksepeti', 'çiçek sepeti', 'şikayet',
+                'ankara', 'izmir', 'bursa', 'antalya', 'adana', 'konya',
+            ],
+            'sitelinks' => [
+                [
+                    'title' => 'Yılbaşı Kokina Çiçekleri',
+                    'desc1' => '719 TL başlayan fiyatlarla',
+                    'desc2' => 'Aynı gün ücretsiz teslimat',
+                    'url' => route('category.show', 'yeni-yil') . $utmSuffix('sl-kokina'),
+                ],
+                [
+                    'title' => 'Kırmızı Gül Buketleri',
+                    'desc1' => '7 ve 11 gül buketleri 909 TL',
+                    'desc2' => 'Yola çıkmadan canlı fotoğraf',
+                    'url' => route('category.show', 'gul-buketleri') . $utmSuffix('sl-gul'),
+                ],
+                [
+                    'title' => 'Kendi Buketini Tasarla',
+                    'desc1' => 'Çiçeğini ve kurdeleni seç',
+                    'desc2' => 'Sana özel sıfırdan hazırlansın',
+                    'url' => route('custom-bouquet.index') . $utmSuffix('sl-tasarla'),
+                ],
+                [
+                    'title' => 'Aynı Gün Ücretsiz Kurye',
+                    'desc1' => 'İstanbul tüm ilçelere teslim',
+                    'desc2' => 'PayTR güvenli online ödeme',
+                    'url' => route('products.index', ['same_day' => 1]) . '&' . ltrim($utmSuffix('sl-aynigun'), '?'),
+                ],
+            ],
+            'callouts' => [
+                'Aynı Gün Ücretsiz Kurye',
+                'Yola Çıkmadan Foto Onay',
+                'Kayıtsız Hızlı Alışveriş',
+                'Zarflı Kart Notu Hediye',
+                'PayTR Güvenli Ödeme',
+            ],
+            'ad_groups' => [
+                [
+                    'key' => 'istanbul-genel',
+                    'name' => 'Grup 1: İstanbul Aynı Gün Çiçek Siparişi',
+                    'intent' => 'Ana vitrin — tüm genel çiçek gönderim aramaları',
+                    'final_url' => url('/') . $utmSuffix('genel'),
+                    'keywords' => [
+                        '[istanbul çiçek siparişi]',
+                        '[aynı gün çiçek gönder]',
+                        '"istanbul çiçek gönder"',
+                        '"online çiçek siparişi"',
+                        '"istanbul çiçekçi"',
+                        '[ücretsiz teslimat çiçek]',
+                    ],
+                    'headlines' => [
+                        'İstanbul Aynı Gün Çiçek',
+                        'Ücretsiz Çiçek Teslimatı',
+                        'TazeBuketler.com Resmi Site',
+                        'Yola Çıkmadan Fotoğraflı Onay',
+                        'Aynı Gün Hızlı Kurye',
+                        '579 TL Başlayan Buketler',
+                        'Kendi Buketini Kendin Tasarla',
+                        '11 Kırmızı Gül Sadece 909 TL',
+                        'Güvenli PayTR İle Ödeme',
+                        'Kayıt Olmadan Hızlı Sipariş',
+                    ],
+                    'descriptions' => [
+                        'İstanbul geneline aynı gün ücretsiz çiçek teslimatı. Hazırlanınca fotoğraflı onay alın!',
+                        'Gül, orkide, papatya ve kokina buketlerinde 579 TL başlayan fiyatlar. Hemen sipariş verin.',
+                        'Üye olmadan dakikalar içinde sipariş verin. Kuryeye çıkmadan çiçeğin fotoğrafını görün.',
+                        'Taptaze atölye buketleri, zarflı kart notu ve güvenli PayTR ödeme ile aynı gün kapıda.',
+                    ],
+                ],
+                [
+                    'key' => 'kokina-yilbasi',
+                    'name' => 'Grup 2: Aralık Özel — Kokina & Yılbaşı Çiçeği',
+                    'intent' => 'Aralık ayı yüksek talep — şans kokinası & ponsetya',
+                    'final_url' => route('category.show', 'yeni-yil') . $utmSuffix('kokina'),
+                    'keywords' => [
+                        '[kokina çiçeği siparişi]',
+                        '[kokina buketi istanbul]',
+                        '"yılbaşı çiçeği gönder"',
+                        '"kokina siparişi istanbul"',
+                        '[kokina siparişi]',
+                        '"atatürk çiçeği siparişi"',
+                    ],
+                    'headlines' => [
+                        'Yılbaşı Kokina Çiçeği 719 TL',
+                        'Aynı Gün Ücretsiz Teslimat',
+                        'Şans Getiren Taze Kokinalar',
+                        'İstanbul Kokina Siparişi',
+                        'Yılbaşı Çiçeği Ponsetya',
+                        'Yola Çıkmadan Fotoğraflı Onay',
+                        'Taptaze Kokina Buketleri',
+                        'Hemen Seç Bugün Teslim Edilsin',
+                    ],
+                    'descriptions' => [
+                        'Şans ve bereket getiren taptaze yılbaşı kokina buketleri 719 TL. Aynı gün ücretsiz kurye!',
+                        'Atatürk çiçeği ponsetya ve yılbaşı kokina aranjmanları. Kuryeye çıkmadan canlı foto gör.',
+                        'Yılbaşına özel taze kokina buketleri. Ücretsiz teslimat, kart notu ve PayTR ile hemen al.',
+                    ],
+                ],
+                [
+                    'key' => 'kirmizi-gul',
+                    'name' => 'Grup 3: Kırmızı Gül & Özür / Romantik',
+                    'intent' => 'Yüksek kâr marjlı 7-11-15 adet gül aranjmanları',
+                    'final_url' => route('category.show', 'gul-buketleri') . $utmSuffix('gul'),
+                    'keywords' => [
+                        '[kırmızı gül buketi siparişi]',
+                        '"sevgiliye gül gönder istanbul"',
+                        '"11 kırmızı gül siparişi"',
+                        '"gül buketi fiyatları"',
+                        '[özür çiçeği gönder]',
+                        '"kırmızı gül buketi istanbul"',
+                    ],
+                    'headlines' => [
+                        '7 Kırmızı Gül Buketi 909 TL',
+                        '11 Kırmızı Gül Sadece 909 TL',
+                        'Taptaze Ekvador & Yerli Güller',
+                        'Yola Çıkmadan Canlı Fotoğraf',
+                        'Aynı Gün Ücretsiz Teslimat',
+                        'Sevgiliye Özel Gül Buketleri',
+                        'Zarflı Kart Notu Hediye',
+                        'Kalp Vazoda Gül Aranjmanları',
+                    ],
+                    'descriptions' => [
+                        '7 ve 11 kırmızı gül buketleri 909 TL. Ücretsiz aynı gün teslimat ve canlı fotoğraf onayı!',
+                        'Özür, aşk ve yıldönümü için özel tasarım gül buketleri. Taptaze çiçek ve güvenli PayTR.',
+                        'Sürpriz yaşamayın: Ustamız buketi hazırlayınca fotoğrafını çekip onayınıza sunsun!',
+                    ],
+                ],
+                [
+                    'key' => 'esenyurt-lokal',
+                    'name' => 'Grup 4: Esenyurt & Yakın Çevre Ekspres',
+                    'intent' => 'Mağaza çevresi — en ucuz tıklama maliyeti & 60-90 dk kurye',
+                    'final_url' => route('district.show.neutral', 'esenyurt') . $utmSuffix('esenyurt'),
+                    'keywords' => [
+                        '[esenyurt çiçekçi]',
+                        '[esenyurt çiçek siparişi]',
+                        '"beylikdüzü çiçek siparişi"',
+                        '"avcılar çiçekçi"',
+                        '"bahçeşehir çiçek gönder"',
+                        '"büyükçekmece çiçek siparişi"',
+                    ],
+                    'headlines' => [
+                        'Esenyurt Çiçekçi Hızlı Kurye',
+                        'Beylikdüzü Avcılar Çiçek',
+                        '60-90 Dk Ekspres Teslimat',
+                        'Ücretsiz Aynı Gün Kurye',
+                        'Yola Çıkmadan Buket Fotoğrafı',
+                        '579 TL Başlayan Taze Buketler',
+                        'Doğan Araslı Butik Çiçekçi',
+                        'Hemen Ara veya Online Sipariş',
+                    ],
+                    'descriptions' => [
+                        'Esenyurt, Beylikdüzü ve Avcılar bölgesine atölyeden direkt hızlı ücretsiz çiçek teslimatı.',
+                        'Aracı komisyonu olmadan taptaze gül, orkide ve çelenkler. Hazırlanınca foto onayı alın!',
+                        'Yakın çevreye süper hızlı teslimat, WhatsApp destek ve güvenli online kart ödeme imkanı.',
+                    ],
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * Load generated Google Demand Gen image assets from public/ads-creatives/demand-gen/images.
+     */
+    private function loadDemandGenImages(): array
+    {
+        $imageMeta = [
+            'yatay-191-ayni-gun-guller.jpg' => [
+                'title' => 'Aynı Gün Güller — Tasarımlı Banner',
+                'ratio' => '1.91:1 Yatay (1200x628)',
+                'badge' => 'Tasarımlı CTA',
+            ],
+            'kare-11-fotografli-onay-koleksiyon.jpg' => [
+                'title' => '4\'lü Buket & Fotoğraflı Onay',
+                'ratio' => '1:1 Kare (1200x1200)',
+                'badge' => 'Tasarımlı CTA',
+            ],
+            'dikey-45-seni-mutlu-et.jpg' => [
+                'title' => 'Kalp Vazoda 11 Pembe Gül',
+                'ratio' => '4:5 Dikey (960x1200)',
+                'badge' => 'Tasarımlı CTA',
+            ],
+            'dikey-916-hikaye-shorts-kart.jpg' => [
+                'title' => 'Kraliyet Beyaz Orkide — Hikaye',
+                'ratio' => '9:16 Dikey (1080x1920)',
+                'badge' => 'Tasarımlı CTA',
+            ],
+            'temiz-191-yatay-kirmizi-gul.jpg' => [
+                'title' => 'Kırmızı Gül Stüdyo — Yazısız',
+                'ratio' => '1.91:1 Yatay (1200x628)',
+                'badge' => 'Temiz Discover',
+            ],
+            'temiz-11-kare-kalp-vazo.jpg' => [
+                'title' => 'Kalp Vazoda Gül Stüdyo — Yazısız',
+                'ratio' => '1:1 Kare (1200x1200)',
+                'badge' => 'Temiz Discover',
+            ],
+            'temiz-11-kare-kokina-yilbasi.jpg' => [
+                'title' => 'Kokina & Ayıcık Stüdyo — Yazısız',
+                'ratio' => '1:1 Kare (1200x1200)',
+                'badge' => 'Temiz Discover',
+            ],
+            'temiz-45-dikey-beyaz-orkide.jpg' => [
+                'title' => 'Beyaz Orkide Stüdyo — Yazısız',
+                'ratio' => '4:5 Dikey (960x1200)',
+                'badge' => 'Temiz Discover',
+            ],
+        ];
+
+        $dirPath = public_path('ads-creatives/demand-gen/images');
+        if (!is_dir($dirPath)) {
+            return [];
+        }
+
+        $files = scandir($dirPath) ?: [];
+        sort($files);
+        $items = [];
+
+        foreach ($files as $file) {
+            if ($file === '.' || $file === '..') {
+                continue;
+            }
+            $full = $dirPath . DIRECTORY_SEPARATOR . $file;
+            $ext = strtolower((string) pathinfo($file, PATHINFO_EXTENSION));
+            if (!is_file($full) || !in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+                continue;
+            }
+
+            $bytes = (int) (filesize($full) ?: 0);
+            $meta = $imageMeta[$file] ?? [];
+            $items[] = [
+                'filename' => $file,
+                'url' => asset('ads-creatives/demand-gen/images/' . $file),
+                'size_kb' => (int) max(1, round($bytes / 1024)),
+                'title' => $meta['title'] ?? $file,
+                'subtitle' => $meta['ratio'] ?? strtoupper($ext) . ' Görsel',
+                'placement' => $meta['badge'] ?? 'Demand Gen',
+                'is_clean' => str_starts_with($file, 'temiz-'),
+            ];
+        }
+
+        return $items;
     }
 
     /**

@@ -13,21 +13,19 @@
         $hoverImgUrl = $product->secondary_card_src ?: $product->secondary_image_url;
     @endphp
 
-<div class="bg-white rounded-2xl overflow-hidden border border-slate-200/75 hover:border-rose-300/80 surface-soft surface-soft-hover flex flex-col group relative h-full"
-     @if($hoverImgUrl) x-data="{ hoverLoaded: false }" @endif>
+<div class="bg-white rounded-2xl overflow-hidden border border-slate-200/75 hover:border-rose-300/80 surface-soft surface-soft-hover flex flex-col group relative h-full">
 
-    <!-- Sağ Üst Favori (Kalp) Butonu (Composited transform only - zero color transition repaint) -->
+    <!-- Sağ Üst Favori (Kalp) Butonu (Zero per-card Alpine binding, SVG heart eliminates fa-regular font) -->
     <button type="button"
-            @click.prevent="$store.favorites.toggle({{ $product->id }})"
-            :aria-label="$store.favorites.has({{ $product->id }}) ? 'Favorilerden çıkar' : 'Favorilere ekle'"
-            class="absolute top-2 right-2 z-10 w-8 h-8 rounded-full bg-white/95 border border-slate-200 hover:border-rose-300 flex items-center justify-center shadow-2xs cursor-pointer transition-transform duration-150 active:scale-95"
-            :class="$store.favorites.has({{ $product->id }}) ? 'text-rose-600 border-rose-200' : 'text-slate-600 hover:text-rose-600'">
-        <i :class="$store.favorites.has({{ $product->id }}) ? 'fas fa-heart' : 'far fa-heart'" class="text-xs sm:text-sm"></i>
+            data-fav-toggle="{{ $product->id }}"
+            onclick="window.tbToggleFav && window.tbToggleFav({{ $product->id }})"
+            aria-label="Favorilere ekle"
+            class="absolute top-2 right-2 z-10 w-8 h-8 rounded-full bg-white/95 border border-slate-200 hover:border-rose-300 text-slate-600 hover:text-rose-600 flex items-center justify-center shadow-2xs cursor-pointer transition-transform duration-150 active:scale-95">
+        <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
     </button>
 
-    <!-- Kare Ürün Görseli (Öne Çıkan Stüdyo Ortam Sıfıra Sıfır + Hover'da Yüklenen Beyaz Kesim) -->
+    <!-- Kare Ürün Görseli (Öne Çıkan Stüdyo Ortam Sıfıra Sıfır + Hover'da Delegasyonla Yüklenen 2. Görsel) -->
     <a href="{{ route('product.show', $product->slug) }}"
-       @if($hoverImgUrl) @mouseenter.once="hoverLoaded = true" @touchstart.passive.once="hoverLoaded = true" @endif
        class="relative block w-full aspect-square bg-white overflow-hidden">
         <img src="{{ $primaryImgUrl }}"
              @if($primarySrcset) srcset="{{ $primarySrcset }}" sizes="(max-width: 639px) 44vw, (max-width: 1023px) 30vw, 290px" @endif
@@ -36,47 +34,36 @@
              height="320"
              loading="lazy"
              decoding="async"
+             @if($hoverImgUrl)
+                 data-hover-src="{{ $hoverImgUrl }}"
+                 data-hover-alt="{{ $primaryIsLifestyle ? $product->name . ' beyaz arka plan stüdyo kesimi' : $product->name . ' stüdyo çekimi' }}"
+                 data-hover-cls="absolute inset-0 w-full h-full block {{ $primaryIsLifestyle ? 'bg-white object-contain p-2' : 'object-cover scale-[1.01]' }} opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
+             @endif
              class="w-full h-full block {{ $primaryIsLifestyle ? 'object-cover scale-[1.01]' : 'object-contain p-2' }} transition-opacity duration-300 {{ $hoverImgUrl ? 'group-hover:opacity-0' : '' }}">
-        @if($hoverImgUrl)
-            <template x-if="hoverLoaded">
-                <img src="{{ $hoverImgUrl }}"
-                     alt="{{ $primaryIsLifestyle ? $product->name . ' beyaz arka plan stüdyo kesimi' : $product->name . ' stüdyo çekimi' }}"
-                     width="320"
-                     height="320"
-                     decoding="async"
-                     class="absolute inset-0 w-full h-full block {{ $primaryIsLifestyle ? 'bg-white object-contain p-2' : 'object-cover scale-[1.01]' }} opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
-            </template>
-        @endif
     </a>
 
-    <!-- Kart İçeriği -->
-    <div class="p-2.5 sm:p-3.5 flex-1 flex flex-col justify-between {{ $primaryIsLifestyle ? '' : 'border-t border-slate-100' }}">
-        <div>
+    <!-- Kart İçeriği (Yalın DOM: kart başına -4 düğüm = anasayfada ~172 daha az DOM elemanı) -->
+    <div class="p-2.5 sm:p-3.5 flex-1 flex flex-col {{ $primaryIsLifestyle ? '' : 'border-t border-slate-100' }}">
+        @if(!is_null($revCount) && $revCount > 0)
             <div class="flex items-center justify-between gap-1 mb-0.5">
-                <span class="text-[9px] sm:text-[10px] font-bold text-rose-600 uppercase tracking-wider truncate">
-                    {{ $catName }}
-                </span>
-                @if(!is_null($revCount) && $revCount > 0)
-                    <span class="inline-flex items-center gap-0.5 text-[10px] font-bold text-amber-600 shrink-0">
-                        <i class="fas fa-star text-[9px]"></i>
-                        <span class="text-slate-700">{{ number_format((float) ($revAvg ?: 5.0), 1) }}</span>
-                    </span>
-                @endif
+                <span class="text-[9px] sm:text-[10px] font-bold text-rose-600 uppercase tracking-wider truncate">{{ $catName }}</span>
+                <span class="inline-flex items-center gap-0.5 text-[10px] font-bold text-amber-600 shrink-0"><i class="fas fa-star text-[9px]"></i><span class="text-slate-700">{{ number_format((float) ($revAvg ?: 5.0), 1) }}</span></span>
             </div>
+        @else
+            <span class="block text-[9px] sm:text-[10px] font-bold text-rose-600 uppercase tracking-wider truncate mb-0.5">{{ $catName }}</span>
+        @endif
 
-            <h3 class="text-xs sm:text-sm font-extrabold text-slate-900 line-clamp-2 min-h-[2.25rem] sm:min-h-[2.5rem] leading-snug group-hover:text-rose-600">
-                <a href="{{ route('product.show', $product->slug) }}">{{ $product->name }}</a>
-            </h3>
+        <h3 class="text-xs sm:text-sm font-extrabold text-slate-900 line-clamp-2 min-h-[2.25rem] sm:min-h-[2.5rem] leading-snug group-hover:text-rose-600 mb-1">
+            <a href="{{ route('product.show', $product->slug) }}">{{ $product->name }}</a>
+        </h3>
 
-            @if(!$product->in_stock)
-                <div class="text-[10px] text-amber-800 font-bold mt-1 flex items-center gap-1">
-                    <i class="fas fa-clock text-[9px]"></i>
-                    <span>Geçici Tükendi • Alternatiflere Bak</span>
-                </div>
-            @endif
-        </div>
+        <div class="text-[10px] sm:text-[11px] font-bold text-emerald-700 leading-tight mb-2 truncate">{{ ($product->same_day_delivery ?? true) ? 'Ücretsiz Teslimat • Aynı Gün' : 'Ücretsiz Teslimat' }}</div>
 
-        <div class="mt-2.5 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+        @if(!$product->in_stock)
+            <div class="text-[10px] text-amber-800 font-bold mb-2 flex items-center gap-1"><i class="fas fa-clock text-[9px]"></i>Geçici Tükendi • Alternatiflere Bak</div>
+        @endif
+
+        <div class="mt-auto pt-2 border-t border-slate-100 flex items-center justify-between gap-1.5">
             <div class="min-w-0">
                 @if($product->campaign_price && $product->campaign_price < $product->price)
                     <div class="text-[10px] text-slate-600 line-through leading-none">₺{{ number_format($product->price, 0, ',', '.') }}</div>
@@ -86,11 +73,16 @@
                 @endif
             </div>
 
-            <a href="{{ route('product.show', $product->slug) }}"
-               class="px-3 sm:px-3.5 py-1.5 sm:py-2 bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white rounded-full text-[11px] sm:text-xs font-black transition-all flex items-center gap-1 shrink-0 border border-rose-200/70 hover:border-rose-600">
-                <span>Gönder</span>
-                <i class="fas fa-chevron-right text-[9px]"></i>
-            </a>
+            @if($product->in_stock)
+                <button type="button"
+                        onclick="window.tbQuickAddToCart && window.tbQuickAddToCart({{ $product->id }}, this)"
+                        data-product-name="{{ e($product->name) }}"
+                        data-product-price="{{ (float) $product->effective_price }}"
+                        class="px-2.5 sm:px-3 py-1.5 sm:py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-full text-[10px] sm:text-xs font-black transition-all inline-flex items-center gap-1 shrink-0 cursor-pointer shadow-2xs active:scale-95 whitespace-nowrap">Sepete Ekle</button>
+            @else
+                <a href="{{ route('product.show', $product->slug) }}"
+                   class="px-2.5 sm:px-3 py-1.5 sm:py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-full text-[10px] sm:text-xs font-black transition-all inline-flex items-center gap-1 shrink-0 whitespace-nowrap">İncele &rsaquo;</a>
+            @endif
         </div>
     </div>
 </div>

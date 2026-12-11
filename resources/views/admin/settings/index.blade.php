@@ -246,6 +246,52 @@
                     </div>
                 </div>
 
+                <!-- 5.5 GOOGLE HARİTALAR (PLACES API) & HIZLI ADRES TAMAMLAMA -->
+                @php
+                    $activeGooglePlacesKey = trim((string) ($settings['google_places_api_key'] ?? config('services.google_places.key', '')));
+                @endphp
+                <div class="bg-gradient-to-br from-emerald-50/75 via-teal-50/40 to-white p-6 sm:p-8 rounded-3xl border border-emerald-200/80 shadow-sm space-y-4 mt-6">
+                    <div class="border-b border-emerald-200/60 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-base font-black text-emerald-950 flex items-center gap-2">
+                                <span class="w-7 h-7 rounded-xl bg-emerald-700 text-white flex items-center justify-center text-xs shadow-xs">
+                                    <i class="fas fa-map-marked-alt"></i>
+                                </span>Google Haritalar (Places API) — Hızlı Adres &amp; GPS Bulucu
+                            </h3>
+                            <p class="text-xs text-emerald-900/80 mt-1">
+                                Müşterileriniz ödeme ve ürün sayfalarında cadde, sokak, site, hastane veya AVM yazdığında ya da <strong>Konumumu Bul (GPS)</strong> tuşuna bastığında adres + ilçe otomatik dolar.
+                            </p>
+                        </div>
+                        <span class="inline-flex items-center gap-1.5 text-[11px] font-black px-3 py-1.5 rounded-full border whitespace-nowrap {{ $activeGooglePlacesKey !== '' ? 'bg-emerald-700 text-white border-emerald-700' : 'bg-white text-emerald-800 border-emerald-300' }}">
+                            <i class="fas {{ $activeGooglePlacesKey !== '' ? 'fa-check-circle' : 'fa-bolt' }}"></i>
+                            {{ $activeGooglePlacesKey !== '' ? 'Google Maps Places API Aktif' : 'Ücretsiz Hızlı Harita + GPS Modu Aktif' }}
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+                        <div>
+                            <label class="block text-xs font-black text-gray-800 mb-1">Google Maps Places &amp; Geocoding API Anahtarı <span class="text-gray-400 font-normal">(İsteğe Bağlı)</span></label>
+                            <input class="shadow-sm border border-gray-300 rounded-2xl w-full py-2.5 px-3.5 text-gray-900 text-xs font-mono bg-white focus:ring-emerald-600 focus:border-emerald-600"
+                                   name="google_places_api_key"
+                                   type="text"
+                                   value="{{ $settings['google_places_api_key'] ?? '' }}"
+                                   placeholder="AIzaSy... (Boş bırakılırsa ücretsiz Photon + OpenStreetMap + Yerel POI çalışır)">
+                            <p class="text-[11px] text-gray-500 mt-1.5 leading-relaxed">
+                                Anahtar girmezseniz bile sistem ücretsiz olarak <strong>974 ilçe + yerel hastane/AVM indeksi + Photon/OpenStreetMap + GPS</strong> ile anında çalışır. Daha hassas apartman/işyeri önerisi için Google API anahtarınızı buraya yapıştırıp kaydetmeniz yeterlidir (<code>.env</code> düzenlemenize gerek yok).
+                            </p>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-white border border-emerald-200/80 text-[11px] text-slate-700 space-y-1.5">
+                            <div class="font-black text-emerald-950">2 Dakikada Google Maps API Bağlama Adımları:</div>
+                            <ol class="list-decimal pl-4 space-y-1 leading-relaxed">
+                                <li><a href="https://console.cloud.google.com/google/maps-apis/api-list" target="_blank" rel="noopener" class="text-blue-700 font-bold hover:underline">Google Cloud Maps Console</a> hesabında <strong>Places API</strong> ve <strong>Geocoding API</strong> servislerini etkinleştirin (aylık $200 ücretsiz kullanım kredisi dahildir).</li>
+                                <li><strong>Credentials → Create Credentials → API Key</strong> adımıyla <code>AIza...</code> anahtarını oluşturun.</li>
+                                <li>Anahtarı soldaki kutuya yapıştırıp alttaki <strong>Kaydet</strong> butonuna basın — ödeme ve ürün sayfalarında anında aktif olur.</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- 6. YAPAY ZEKA (AI) VE AKILLI ÜRÜN ÖZELLEŞTİRME AYARLARI -->
                 <div class="bg-gradient-to-br from-purple-50/70 via-indigo-50/50 to-white p-6 sm:p-8 rounded-3xl border border-purple-200/80 shadow-sm space-y-5 mt-6">
                     <div class="border-b border-purple-200/60 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">

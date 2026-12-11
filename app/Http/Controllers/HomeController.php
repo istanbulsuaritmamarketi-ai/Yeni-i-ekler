@@ -6,10 +6,10 @@ use App\Models\Banner;
 use App\Models\Category;
 use App\Models\Faq;
 use App\Models\Product;
-use App\Models\Project;
 use App\Models\Setting;
 use App\Services\PopularShowcaseService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class HomeController extends Controller
 {
@@ -53,13 +53,7 @@ class HomeController extends Controller
                 $faqs = collect($this->defaultFloralFaqs())->map(fn ($item) => (object) $item);
             }
 
-            $homeCat1Id = $settings['home_cat_1'] ?? null;
-            $homeCat2Id = $settings['home_cat_2'] ?? null;
-
-            $homeCat1 = $homeCat1Id ? Category::find($homeCat1Id) : $categories->first();
-            $homeCat2 = $homeCat2Id ? Category::find($homeCat2Id) : $categories->skip(1)->first();
-
-            // 4 kategori × 4 ürün ile sade, dengeli ve hızlı DOM (<1000 eleman)
+            // 4 kategori × 4 ürün ile sade, dengeli ve hızlı DOM
             $categoryShowcases = $categories->take(4)->map(function (Category $cat) use ($baseProductQuery) {
                 $cat->setRelation(
                     'products',
@@ -69,8 +63,6 @@ class HomeController extends Controller
                 return $cat;
             })->filter(fn (Category $cat) => $cat->products->isNotEmpty())->values();
 
-            $featuredProjects = Project::where('is_active', true)->orderBy('sort_order')->take(6)->get();
-            $upsellGifts = \App\Models\Gift::where('is_active', true)->orderBy('sort_order')->take(4)->get();
             $sameDayFlowers = $baseProductQuery()
                 ->where(function ($q) {
                     $q->where('custom_badge', 'like', '%AYNI GÜN%')
@@ -94,8 +86,6 @@ class HomeController extends Controller
 
             return compact(
                 'categories',
-                'homeCat1',
-                'homeCat2',
                 'categoryShowcases',
                 'featuredProducts',
                 'popularShowcaseActive',
@@ -103,8 +93,6 @@ class HomeController extends Controller
                 'popularShowcaseTitle',
                 'banners',
                 'faqs',
-                'featuredProjects',
-                'upsellGifts',
                 'sameDayFlowers',
                 'googleReviews',
                 'googleRating',

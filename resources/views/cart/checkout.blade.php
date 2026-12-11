@@ -25,8 +25,90 @@
             recipientName: @js(old('recipient_name', '')),
             recipientPhone: @js(old('recipient_phone', '')),
             recipientInstitution: @js(old('recipient_institution', '')),
-            address: @js(old('address', !empty($flowerDelivery['neighborhood']) ? ($flowerDelivery['neighborhood'] . ', ') : '')),
+            address: @js(old('address', $flowerDelivery['full_address'] ?? (!empty($flowerDelivery['neighborhood']) ? ($flowerDelivery['neighborhood'] . ', ') : ''))),
             savedLocationLabel: @js($flowerDelivery['recipient_district'] ?? ''),
+            addrSearchQuery: '',
+            addrSearchResults: [],
+            addrSearchOpen: false,
+            addrSearchLoading: false,
+            addrSearchTimer: null,
+            geoLoading: false,
+            geoStatus: '',
+            mapVerifyLat: null,
+            mapVerifyLng: null,
+            scheduleAddrSearch() {
+                clearTimeout(this.addrSearchTimer);
+                const q = (this.addrSearchQuery || '').trim();
+                if (q.length < 2) {
+                    this.addrSearchResults = [];
+                    this.addrSearchOpen = false;
+                    return;
+                }
+                this.addrSearchTimer = setTimeout(() => this.fetchAddrSuggestions(q), 200);
+            },
+            async fetchAddrSuggestions(q) {
+                this.addrSearchLoading = true;
+                this.addrSearchOpen = true;
+                try {
+                    const res = await fetch('{{ route('api.locationSearch') }}?mode=address&q=' + encodeURIComponent(q));
+                    if (res.ok) {
+                        const data = await res.json();
+                        this.addrSearchResults = data.results || [];
+                    }
+                } catch (e) {}
+                this.addrSearchLoading = false;
+            },
+            applyFoundAddress(item) {
+                if (!item) return;
+                if (item.city && this.regionsByCity[item.city]) {
+                    this.selectedCity = item.city;
+                }
+                if (item.region_id) {
+                    this.selectedDistrictId = String(item.region_id);
+                    this.savedLocationLabel = item.display_label || ((item.city || '') + ' / ' + (item.district || ''));
+                    this.editRegion = false;
+                }
+                const resolved = (item.full_address || item.display_label || item.label || '').trim();
+                if (resolved) {
+                    this.address = resolved + ', ';
+                }
+                this.mapVerifyLat = item.lat || null;
+                this.mapVerifyLng = item.lng || null;
+                this.addrSearchQuery = '';
+                this.addrSearchOpen = false;
+                this.geoStatus = 'Adres ve ilçe otomatik dolduruldu — bina no / kat / daire ekleyebilirsiniz.';
+                this.$nextTick(() => this.$refs.addressTextarea?.focus());
+            },
+            detectCheckoutLocation() {
+                if (!navigator.geolocation || this.geoLoading) return;
+                this.geoLoading = true;
+                this.geoStatus = 'Konumunuz bulunuyor...';
+                navigator.geolocation.getCurrentPosition(async (pos) => {
+                    try {
+                        const res = await fetch('{{ route('api.locationReverse') }}?lat=' + encodeURIComponent(pos.coords.latitude) + '&lng=' + encodeURIComponent(pos.coords.longitude));
+                        const data = await res.json().catch(() => ({}));
+                        if (res.ok && data.result) {
+                            this.applyFoundAddress(data.result);
+                        } else {
+                            this.geoStatus = data.message || 'Konum çözümlenemedi; cadde veya mahalle adını yukarıya yazabilirsiniz.';
+                        }
+                    } catch (e) {
+                        this.geoStatus = 'Konum servisine bağlanılamadı.';
+                    }
+                    this.geoLoading = false;
+                }, () => {
+                    this.geoStatus = 'Tarayıcı konum izni reddedildi; mahalle veya cadde adını yazarak hızlıca bulabilirsiniz.';
+                    this.geoLoading = false;
+                }, { enableHighAccuracy: true, timeout: 8000 });
+            },
+            get googleMapsVerifyUrl() {
+                if (this.mapVerifyLat && this.mapVerifyLng) {
+                    return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(this.mapVerifyLat + ',' + this.mapVerifyLng);
+                }
+                const txt = (this.address || '').trim();
+                if (txt.length < 5) return '';
+                return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(txt + ' ' + this.selectedDistrictLabel);
+            },
             customerName: @js(old('customer_name', auth()->user()->name ?? ($flowerDelivery['sender_name'] ?? ''))),
             customerEmail: @js(old('customer_email', auth()->user()->email ?? '')),
             customerPhone: @js(old('customer_phone', '')),
@@ -337,9 +419,65 @@
                                            class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-sm focus:border-rose-600 focus:ring-0">
                                 </div>
 
+                                <!-- GOOGLE HARİTALAR / HIZLI ADRES BULUCU & GPS -->
+                                <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200/80 space-y-2.5" @click.away="addrSearchOpen = false">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <label class="text-xs font-black text-emerald-950 flex items-center gap-1.5">
+                                            <i class="fas fa-map-marked-alt text-emerald-700"></i>
+                                            <span>Hızlı Adres Bul (Sokak, Mahalle, Hastane, AVM)</span>
+                                        </label>
+                                        <button type="button" @click="detectCheckoutLocation()" :disabled="geoLoading"
+                                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white hover:bg-emerald-700 hover:text-white text-emerald-800 border border-emerald-300 text-[11px] font-black transition cursor-pointer shadow-2xs">
+                                            <i class="fas" :class="geoLoading ? 'fa-spinner fa-spin' : 'fa-crosshairs'"></i>
+                                            <span x-text="geoLoading ? 'Konum Alınıyor...' : 'Konumumu Bul (GPS)'"></span>
+                                        </button>
+                                    </div>
+
+                                    <div class="relative">
+                                        <i class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-emerald-700 text-xs"></i>
+                                        <input type="text"
+                                               x-model="addrSearchQuery"
+                                               @input="scheduleAddrSearch()"
+                                               @focus="if (addrSearchResults.length > 0) addrSearchOpen = true"
+                                               autocomplete="off"
+                                               placeholder="Cadde, sokak, mahalle, site veya hastane yazın (Örn: Bağdat Cad, Acıbadem)..."
+                                               class="w-full pl-9 pr-9 py-2.5 text-xs sm:text-sm font-semibold bg-white border border-emerald-300 rounded-xl focus:border-emerald-600 focus:ring-0">
+                                        <i x-show="addrSearchLoading" x-cloak class="fas fa-spinner fa-spin absolute right-3.5 top-1/2 -translate-y-1/2 text-emerald-600 text-xs"></i>
+
+                                        <div x-show="addrSearchOpen" x-cloak
+                                             class="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 shadow-2xl rounded-xl max-h-60 overflow-y-auto z-40 divide-y divide-slate-100">
+                                            <template x-for="(item, idx) in addrSearchResults" :key="'chk-addr-' + idx">
+                                                <button type="button" @click="applyFoundAddress(item)"
+                                                        class="w-full text-left px-3.5 py-2.5 hover:bg-emerald-50 transition flex items-center justify-between gap-2 cursor-pointer">
+                                                    <div class="min-w-0">
+                                                        <div class="text-xs font-extrabold text-slate-900 truncate" x-text="item.label"></div>
+                                                        <div class="text-[11px] text-slate-500 truncate" x-text="item.full_address || item.subtitle"></div>
+                                                    </div>
+                                                    <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold shrink-0" x-text="item.type"></span>
+                                                </button>
+                                            </template>
+                                            <div x-show="!addrSearchLoading && addrSearchResults.length === 0" class="px-4 py-3 text-xs text-slate-500">
+                                                Eşleşen adres bulunamadı; aşağıdaki kutuya açık adresinizi doğrudan yazabilirsiniz.
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div x-show="geoStatus" x-cloak class="text-[11px] font-bold text-emerald-800 flex items-center gap-1.5">
+                                        <i class="fas fa-check-circle text-emerald-600"></i>
+                                        <span x-text="geoStatus"></span>
+                                    </div>
+                                </div>
+
                                 <div>
-                                    <label class="block text-xs font-bold text-slate-700 mb-1">Teslimat Adresi *</label>
-                                    <textarea name="address" x-model="address" rows="3" required
+                                    <div class="flex items-center justify-between gap-2 mb-1">
+                                        <label class="block text-xs font-bold text-slate-700">Teslimat Adresi *</label>
+                                        <a x-show="googleMapsVerifyUrl" x-cloak :href="googleMapsVerifyUrl" target="_blank" rel="noopener"
+                                           class="inline-flex items-center gap-1 text-[11px] font-black text-blue-700 hover:underline">
+                                            <i class="fas fa-map-marker-alt text-rose-600"></i>
+                                            <span>Google Haritalar'da Doğrula ↗</span>
+                                        </a>
+                                    </div>
+                                    <textarea name="address" x-ref="addressTextarea" x-model="address" rows="3" required
                                               placeholder="Mahalle, Cadde/Sokak, Bina No, Kat, Daire, İşyeri/Kurum Adı ve varsa adres tarifi..."
                                               class="w-full p-3 text-sm border border-slate-300 rounded-sm focus:border-rose-600 focus:ring-0"></textarea>
                                 </div>

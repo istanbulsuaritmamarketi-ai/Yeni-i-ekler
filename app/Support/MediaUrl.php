@@ -119,6 +119,29 @@ class MediaUrl
     }
 
     /**
+     * Resolve the first existing generated WebP thumbnail from an ordered list of preferred widths.
+     *
+     * @param  array<int, int>  $preferredWidths
+     */
+    public static function bestVariant(?string $pathOrUrl, array $preferredWidths, ?string $fallback = null): ?string
+    {
+        $raw = trim((string) $pathOrUrl);
+        if ($raw === '') {
+            return $fallback ? asset($fallback) : null;
+        }
+
+        $resolvedFull = self::resolve($pathOrUrl, $fallback);
+        foreach ($preferredWidths as $w) {
+            $candidate = self::variant($pathOrUrl, (int) $w, $fallback);
+            if ($candidate && $candidate !== $resolvedFull) {
+                return $candidate;
+            }
+        }
+
+        return $resolvedFull;
+    }
+
+    /**
      * Build a responsive srcset string using generated thumbnails plus full-resolution master.
      *
      * @param  array<int, int>  $widths

@@ -129,6 +129,7 @@ class CartController extends Controller
             || $request->filled('delivery_time_slot')
             || $request->filled('recipient_district')
             || $request->filled('display_label')
+            || $request->filled('full_address')
         ) {
             $flowerDelivery = session()->get('flower_delivery', []);
             $resolvedLabel = $request->input('display_label') ?: $request->input('recipient_district');
@@ -138,6 +139,7 @@ class CartController extends Controller
                 'delivery_time_slot' => $request->input('delivery_time_slot'),
                 'recipient_district' => $resolvedLabel,
                 'neighborhood' => $request->input('neighborhood'),
+                'full_address' => $request->input('full_address'),
                 'card_note' => $request->input('card_note'),
                 'card_template_id' => $request->input('card_template_id'),
                 'sender_name' => $request->input('sender_name'),
@@ -173,10 +175,13 @@ class CartController extends Controller
         session()->put('cart', $cart);
 
         if ($request->ajax() || $request->wantsJson()) {
+            $totalQuantity = array_sum(array_map(fn ($row) => (int) ($row['quantity'] ?? 1), $cart));
+
             return response()->json([
                 'status' => 'success',
                 'message' => 'Ürün sepete eklendi!',
-                'cartCount' => count($cart),
+                'cartCount' => $totalQuantity,
+                'cartUrl' => route('cart.index'),
                 'cart' => $cart,
             ]);
         }

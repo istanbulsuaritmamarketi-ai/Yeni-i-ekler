@@ -45,7 +45,7 @@ class Category extends Model
 
     public function getThumbUrlAttribute(): string
     {
-        return MediaUrl::variant($this->image_path, 160, 'images/placeholder-category.svg');
+        return MediaUrl::bestVariant($this->image_path, [96, 160], 'images/placeholder-category.svg');
     }
 
     /**

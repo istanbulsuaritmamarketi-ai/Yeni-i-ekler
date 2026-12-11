@@ -36,11 +36,11 @@
                 ->all();
 
             $quickSmartItems = [
-                ['label' => 'Aynı Gün Teslim', 'url' => route('products.index', ['same_day' => 1]), 'img' => \App\Support\MediaUrl::variant('images/studio-products/s043.webp', 160), 'tint' => 'bg-emerald-50 border-emerald-200/70'],
-                ['label' => 'Sevgiliye Çiçek', 'url' => route('products.index', ['occasions' => ['ask']]), 'img' => \App\Support\MediaUrl::variant('images/studio-products/s105.webp', 160), 'tint' => 'bg-rose-50 border-rose-200/70'],
-                ['label' => 'Doğum Günü', 'url' => route('products.index', ['occasions' => ['dogum-gunu']]), 'img' => \App\Support\MediaUrl::variant('images/studio-products/s107.webp', 160), 'tint' => 'bg-teal-50 border-teal-200/70'],
-                ['label' => 'VIP Premium', 'url' => route('products.index', ['search' => 'VIP']), 'img' => \App\Support\MediaUrl::variant('images/studio-products/s111.webp', 160), 'tint' => 'bg-slate-100 border-slate-200'],
-                ['label' => 'Kendi Buketin', 'url' => route('custom-bouquet.index'), 'img' => \App\Support\MediaUrl::variant('images/studio-products/s046.webp', 160), 'tint' => 'bg-emerald-50 border-emerald-200/70'],
+                ['label' => 'Aynı Gün Teslim', 'url' => route('products.index', ['same_day' => 1]), 'img' => \App\Support\MediaUrl::bestVariant('images/studio-products/s043.webp', [96, 160]), 'tint' => 'bg-emerald-50 border-emerald-200/70'],
+                ['label' => 'Sevgiliye Çiçek', 'url' => route('products.index', ['occasions' => ['ask']]), 'img' => \App\Support\MediaUrl::bestVariant('images/studio-products/s105.webp', [96, 160]), 'tint' => 'bg-rose-50 border-rose-200/70'],
+                ['label' => 'Doğum Günü', 'url' => route('products.index', ['occasions' => ['dogum-gunu']]), 'img' => \App\Support\MediaUrl::bestVariant('images/studio-products/s107.webp', [96, 160]), 'tint' => 'bg-teal-50 border-teal-200/70'],
+                ['label' => 'VIP Premium', 'url' => route('products.index', ['search' => 'VIP']), 'img' => \App\Support\MediaUrl::bestVariant('images/studio-products/s111.webp', [96, 160]), 'tint' => 'bg-slate-100 border-slate-200'],
+                ['label' => 'Kendi Buketin', 'url' => route('custom-bouquet.index'), 'img' => \App\Support\MediaUrl::bestVariant('images/studio-products/s046.webp', [96, 160]), 'tint' => 'bg-emerald-50 border-emerald-200/70'],
             ];
 
             $quickCircleItems = array_merge($quickCircleItems, $quickSmartItems);
@@ -89,7 +89,7 @@
         $b6Attrs = \App\Models\Banner::responsiveAttributes($b6, 'images/banners/promo-dogumgunu.webp', [480, 720], 1280);
         $colVazodaAttrs = \App\Models\Banner::responsiveAttributes(null, 'images/banners/col-vazoda.webp', [480, 720], 1280);
     @endphp
-    <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 py-4 w-full overflow-hidden">
+    <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 py-4 w-full overflow-hidden cv-auto">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 items-stretch">
             <a href="{{ $b6->link_url ?? route('products.index', ['search' => 'Doğum Günü']) }}"
                class="relative rounded-2xl overflow-hidden min-h-[212px] sm:min-h-[238px] group flex flex-col bg-[#FFF8EE] border border-amber-200/75 surface-soft">
@@ -136,7 +136,7 @@
     </section>
 
     <!-- 4. AYNI GÜN HIZLI TESLİMAT VİTRİNİ (Yatay Kaydırmalı) -->
-    <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 py-4 sm:py-6 w-full overflow-hidden"
+    <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 py-4 sm:py-6 w-full overflow-hidden cv-auto"
              x-data="{
                  scrollLeft() { $refs.sameDaySlider.scrollBy({ left: -320, behavior: 'smooth' }); },
                  scrollRight() { $refs.sameDaySlider.scrollBy({ left: 320, behavior: 'smooth' }); }
@@ -180,7 +180,7 @@
     </section>
 
     <!-- 5. KENDİ BUKETİNİ KENDİN OLUŞTUR (ATÖLYE BANNERI - TAZEBUKETLER TEMASI) -->
-    <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 my-6 w-full overflow-hidden">
+    <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 my-6 w-full overflow-hidden cv-auto">
         <div class="relative bg-gradient-to-br from-white via-rose-50/85 to-forest-50/75 rounded-2xl p-6 sm:p-9 lg:p-10 text-slate-900 surface-soft overflow-hidden border border-rose-200/75">
             <div class="pointer-events-none absolute -top-16 -right-16 w-56 h-56 rounded-full bg-rose-200/30 blur-2xl" aria-hidden="true"></div>
             <div class="pointer-events-none absolute -bottom-16 -left-12 w-56 h-56 rounded-full bg-forest-200/35 blur-2xl" aria-hidden="true"></div>
@@ -251,7 +251,7 @@
     <!-- 6. KATEGORİ BAZLI VİTRİN ŞERİTLERİ -->
     @if(isset($categoryShowcases) && $categoryShowcases->isNotEmpty())
         @foreach($categoryShowcases as $catShowcase)
-            <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 py-5 w-full overflow-hidden">
+            <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 py-5 w-full overflow-hidden cv-auto">
                 <div class="flex items-center justify-between gap-2 mb-4 pb-2 border-b border-slate-200">
                     <div class="flex items-center gap-2.5">
                         <img src="{{ $catShowcase->thumb_url }}" alt="" aria-hidden="true" width="32" height="32" loading="lazy" decoding="async" class="w-8 h-8 rounded-sm object-contain bg-white border border-slate-200">
@@ -306,7 +306,7 @@
             ],
         ];
     @endphp
-    <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 py-4 w-full overflow-hidden">
+    <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 py-4 w-full overflow-hidden cv-auto">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-stretch">
             @foreach ($occBanners as $ob)
                 <a href="{{ $ob['url'] }}"
@@ -334,7 +334,7 @@
     </section>
 
     <!-- 7. FOTOĞRAFLI ONAY SÜRECİ & SON SİPARİŞ SAATLERİ TABLOSU -->
-    <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 py-8 w-full overflow-hidden">
+    <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 py-8 w-full overflow-hidden cv-auto">
         <div class="bg-white border border-slate-200/75 rounded-2xl p-5 sm:p-8 surface-soft space-y-8">
             <div class="text-center max-w-2xl mx-auto">
                 <span class="inline-flex items-center gap-1.5 px-3.5 py-1 bg-emerald-50 text-emerald-800 border border-emerald-200/70 rounded-full text-[11px] font-black uppercase tracking-wider mb-2">
@@ -420,7 +420,7 @@
 
     <!-- 8. MÜŞTERİ YORUMLARI & GOOGLE HARİTALAR CANLI ENTEGRASYONU -->
     @if($googleReviews->isNotEmpty())
-        <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 py-6 sm:py-10 w-full overflow-hidden">
+        <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 py-6 sm:py-10 w-full overflow-hidden cv-auto">
             <div class="bg-white border border-slate-200/90 rounded-md p-5 sm:p-8 shadow-2xs w-full max-w-full overflow-hidden">
                 <div class="text-center max-w-2xl mx-auto mb-8">
                     <div class="inline-flex items-center gap-2 px-3 py-1 rounded-sm bg-slate-50 text-slate-800 text-xs font-bold border border-slate-200 mb-2">
@@ -470,7 +470,7 @@
 
     <!-- 9. SIKÇA SORULAN SORULAR (10 MADDELİK AKORDEON) + ONLINE ÇİÇEK REHBERİ -->
     @if($faqs->isNotEmpty())
-        <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 pb-10 w-full overflow-hidden">
+        <section class="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-12 pb-10 w-full overflow-hidden cv-auto">
             <div class="bg-white border border-slate-200/75 rounded-2xl p-5 sm:p-8 surface-soft" x-data="{ openFaq: 0 }">
                 <div class="mb-5 pb-3 border-b border-slate-100">
                     <span class="text-[11px] font-black uppercase text-rose-600 tracking-wider">Merak Edilenler</span>

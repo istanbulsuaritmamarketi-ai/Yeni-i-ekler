@@ -108,7 +108,7 @@ class AppServiceProvider extends ServiceProvider
 
                 $bootData = app()->runningUnitTests()
                     ? $resolveSettings()
-                    : \Illuminate\Support\Facades\Cache::remember('tb_boot_settings_v2', 300, $resolveSettings);
+                    : \Illuminate\Support\Facades\Cache::remember('tb_boot_settings_v2', 3600, $resolveSettings);
 
                 if (! empty($bootData['siteSettings'])) {
                     View::share('siteSettings', $bootData['siteSettings']);

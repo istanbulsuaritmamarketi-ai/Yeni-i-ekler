@@ -57,6 +57,7 @@ Route::get('/favorilerim', [ProductController::class, 'favorites'])->name('favor
 Route::get('/api/search-preview', [ProductController::class, 'searchPreview'])->name('api.searchPreview');
 Route::get('/api/products-by-ids', [ProductController::class, 'byIds'])->name('api.productsByIds');
 Route::get('/api/location-search', [ProductController::class, 'locationSearch'])->name('api.locationSearch');
+Route::get('/api/location-reverse', [ProductController::class, 'locationReverse'])->name('api.locationReverse');
 Route::post('/api/delivery-region', [ProductController::class, 'setDeliveryRegion'])->name('api.setDeliveryRegion');
 Route::post('/api/analytics/collect', [App\Http\Controllers\AnalyticsController::class, 'collect'])->name('api.analytics.collect');
 Route::get('/medya/{path}', function (string $path) {

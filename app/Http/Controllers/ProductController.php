@@ -24,9 +24,32 @@ class ProductController extends Controller
     public function locationSearch(Request $request, LocationSearchService $locationSearch)
     {
         $q = (string) $request->query('q', '');
+        $addressMode = $request->query('mode') === 'address';
 
         return response()->json([
-            'results' => $locationSearch->search($q),
+            'results' => $locationSearch->search($q, $addressMode),
+            'provider' => $locationSearch->activeProvider(),
+        ]);
+    }
+
+    public function locationReverse(Request $request, LocationSearchService $locationSearch)
+    {
+        $validated = $request->validate([
+            'lat' => ['required', 'numeric', 'between:-90,90'],
+            'lng' => ['required', 'numeric', 'between:-180,180'],
+        ]);
+
+        $result = $locationSearch->reverseGeocode((float) $validated['lat'], (float) $validated['lng']);
+        if (! $result) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Konumunuza uygun teslimat bölgesi eşleştirilemedi.',
+            ], 404);
+        }
+
+        return response()->json([
+            'ok' => true,
+            'result' => $result,
         ]);
     }
 
@@ -36,6 +59,7 @@ class ProductController extends Controller
             'region_id' => ['required', 'integer', \Illuminate\Validation\Rule::exists('regions', 'id')->where('is_active', true)],
             'display_label' => ['nullable', 'string', 'max:255'],
             'neighborhood' => ['nullable', 'string', 'max:255'],
+            'full_address' => ['nullable', 'string', 'max:500'],
         ]);
 
         $region = Region::findOrFail($request->region_id);
@@ -49,6 +73,9 @@ class ProductController extends Controller
         $flowerDelivery['recipient_district'] = $displayLabel;
         if ($request->filled('neighborhood')) {
             $flowerDelivery['neighborhood'] = trim((string) $request->input('neighborhood'));
+        }
+        if ($request->filled('full_address')) {
+            $flowerDelivery['full_address'] = trim((string) $request->input('full_address'));
         }
         session()->put('flower_delivery', $flowerDelivery);
 

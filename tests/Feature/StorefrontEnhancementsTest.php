@@ -1904,6 +1904,12 @@ class StorefrontEnhancementsTest extends TestCase
         $html = $home->getContent();
         $this->assertStringNotContainsString('<link rel="stylesheet" href="/build/assets/', $html);
         $this->assertStringNotContainsString('__TB_CSRF_TOKEN__', $html);
+        $this->assertStringNotContainsString('fa-regular-400', $html);
+        $this->assertStringNotContainsString('fa-brands-400', $html);
+        $this->assertStringNotContainsString('figtree-latin-600', $html);
+        $this->assertStringContainsString('cv-auto', $html);
+        $this->assertStringContainsString('-96.webp', $html);
+        $this->assertStringContainsString('Figtree Fallback', $html);
 
         $this->get('/.well-known/ard.json')
             ->assertStatus(200)
@@ -1956,6 +1962,7 @@ class StorefrontEnhancementsTest extends TestCase
         $this->assertStringContainsString('googletagmanager.com/gtag/js?id=G-TAZE123456', $homeHtml);
         $this->assertStringContainsString('AW-999111222', $homeHtml);
         $this->assertSame('AW-999111222/PurChAsE999', \App\Services\TrackingService::formatConversionTarget('AW-999111222', 'PurChAsE999'));
+        $this->assertSame('AW-18618340715/pKqiCM6g_sgdEOuq9a1F', \App\Services\TrackingService::formatConversionTarget('18618340715', 'pKqiCM6g_sgdEOuq9a1F'));
         $this->assertSame('AW-999111222/WaClIcK888', \App\Services\TrackingService::formatConversionTarget('AW-999111222', 'AW-999111222/WaClIcK888'));
         $this->assertStringContainsString('PurChAsE999', $homeHtml);
         $this->assertStringContainsString('WaClIcK888', $homeHtml);
@@ -2086,5 +2093,205 @@ class StorefrontEnhancementsTest extends TestCase
             ->assertStatus(200)
             ->assertSee('Google Merchant Center')
             ->assertSee('show_in_merchant');
+
+        $this->actingAs($admin)
+            ->get(route('admin.marketing.seo'))
+            ->assertStatus(200)
+            ->assertSee('taze buket')
+            ->assertSee('Yeni Script Ekle')
+            ->assertDontSee('su arıtma')
+            ->assertDontSee('lg membran')
+            ->assertDontSee('Popüler Cihazlar');
+
+        // 5. Multiple custom scripts: save Script 1, then append Script 2 + disabled Script 3 without losing Script 1
+        $this->actingAs($admin)
+            ->post(route('admin.marketing.store'), [
+                'custom_scripts_submitted' => '1',
+                'custom_scripts' => [
+                    [
+                        'uid' => 's1',
+                        'name' => 'Script 1 — Head Etiketi',
+                        'placement' => 'head',
+                        'enabled' => '1',
+                        'code' => '<meta name="tb-script-one" content="ok">',
+                    ],
+                ],
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($admin)
+            ->post(route('admin.marketing.store'), [
+                'custom_scripts_submitted' => '1',
+                'custom_scripts' => [
+                    [
+                        'uid' => 's1',
+                        'name' => 'Script 1 — Head Etiketi',
+                        'placement' => 'head',
+                        'enabled' => '1',
+                        'code' => '<meta name="tb-script-one" content="ok">',
+                    ],
+                    [
+                        'uid' => 's2',
+                        'name' => 'Script 2 — Body Sonu',
+                        'placement' => 'body_end',
+                        'enabled' => '1',
+                        'code' => '<!-- TB_SCRIPT_TWO_ACTIVE -->',
+                    ],
+                    [
+                        'uid' => 's3',
+                        'name' => 'Script 3 — Pasif',
+                        'placement' => 'body_start',
+                        'enabled' => '0',
+                        'code' => '<!-- TB_SCRIPT_THREE_PAUSED -->',
+                    ],
+                ],
+            ])
+            ->assertRedirect();
+
+        $seoAfterHtml = $this->actingAs($admin)
+            ->get(route('admin.marketing.seo'))
+            ->assertStatus(200)
+            ->getContent();
+        $this->assertStringContainsString('Script 1 — Head Etiketi', $seoAfterHtml);
+        $this->assertStringContainsString('Script 2 — Body Sonu', $seoAfterHtml);
+        $this->assertStringContainsString('Script 3 — Pasif', $seoAfterHtml);
+
+        $multiScriptHome = $this->get('/')->assertStatus(200)->getContent();
+        $this->assertStringContainsString('<meta name="tb-script-one" content="ok">', $multiScriptHome);
+        $this->assertStringContainsString('<!-- TB_SCRIPT_TWO_ACTIVE -->', $multiScriptHome);
+        $this->assertStringNotContainsString('<!-- TB_SCRIPT_THREE_PAUSED -->', $multiScriptHome);
+
+        // 6. Google Demand Gen (Talep Yaratma) yalnızca görsel & reklam metni paketi (video yok)
+        $adsPageHtml = $this->actingAs($admin)
+            ->get(route('admin.marketing.ads'))
+            ->assertStatus(200)
+            ->getContent();
+        $this->assertStringContainsString('Talep Yaratma (Demand Gen)', $adsPageHtml);
+        $this->assertStringContainsString('utm_medium=demandgen', $adsPageHtml);
+        $this->assertStringContainsString('yatay-191-ayni-gun-guller.jpg', $adsPageHtml);
+        $this->assertStringContainsString('dikey-916-hikaye-shorts-kart.jpg', $adsPageHtml);
+        $this->assertStringContainsString('temiz-191-yatay-kirmizi-gul.jpg', $adsPageHtml);
+        $this->assertStringContainsString('Aynı Gün Ücretsiz Çiçek Teslimatı', $adsPageHtml);
+        $this->assertStringNotContainsString('.mp4', $adsPageHtml);
+    }
+
+    public function test_free_delivery_badges_add_to_cart_buttons_and_fast_maps_address_finder(): void
+    {
+        FeatureFlag::updateOrCreate(['key' => 'online_sales'], ['name' => 'Online Satış', 'is_enabled' => true]);
+        $admin = User::factory()->create(['is_admin' => true, 'role' => 'admin']);
+        $product = Product::where('is_active', true)->where('in_stock', true)->firstOrFail();
+
+        // 1. Anasayfa ürün kartlarında "Ücretsiz Teslimat" ve doğrudan "Sepete Ekle" butonu bulunmalı
+        $homeHtml = $this->get('/')->assertStatus(200)->getContent();
+        $this->assertStringContainsString('Ücretsiz Teslimat', $homeHtml);
+        $this->assertStringContainsString('tbQuickAddToCart', $homeHtml);
+        $this->assertStringContainsString('Sepete Ekle', $homeHtml);
+        $this->assertStringContainsString('data-cart-badge', $homeHtml);
+
+        // 2. Ürün detay sayfasında hem "Sepete Ekle" hem "Hemen Sipariş Ver" hem de "Konumumu Bul" olmalı
+        $productHtml = $this->get(route('product.show', $product->slug))->assertStatus(200)->getContent();
+        $this->assertStringContainsString('addToCartOnly()', $productHtml);
+        $this->assertStringContainsString('Sepete Ekle', $productHtml);
+        $this->assertStringContainsString('Hemen Sipariş Ver', $productHtml);
+        $this->assertStringContainsString('Konumumu Bul', $productHtml);
+
+        // 3. Hızlı sepete ekleme (AJAX JSON) teslimat tarihi seçilmeden de çalışmalı ve toplam adedi dönmeli
+        $this->postJson(route('cart.add', $product->id), ['quantity' => 1])
+            ->assertStatus(200)
+            ->assertJson(['status' => 'success', 'cartCount' => 1]);
+        $this->postJson(route('cart.add', $product->id), ['quantity' => 1])
+            ->assertStatus(200)
+            ->assertJson(['status' => 'success', 'cartCount' => 2]);
+
+        // 4. Hızlı adres arama (mode=address) ve GPS ters coğrafi kodlama (/api/location-reverse)
+        $this->getJson(route('api.locationSearch', ['q' => 'Moda', 'mode' => 'address']))
+            ->assertStatus(200)
+            ->assertJsonStructure(['provider', 'results' => [['region_id', 'full_address', 'display_label']]]);
+
+        $this->getJson(route('api.locationReverse', ['lat' => 41.0082, 'lng' => 28.9784]))
+            ->assertStatus(200)
+            ->assertJson(['ok' => true])
+            ->assertJsonStructure(['result' => ['region_id', 'city', 'district', 'full_address']]);
+
+        // 5. Ödeme sayfasında hızlı adres bulucu, GPS ve Google Haritalar doğrulama bağlantısı olmalı
+        $checkoutHtml = $this->withSession(['checkout_guest' => true])
+            ->get(route('checkout'))
+            ->assertStatus(200)
+            ->getContent();
+        $this->assertStringContainsString('Hızlı Adres Bul', $checkoutHtml);
+        $this->assertStringContainsString('Konumumu Bul (GPS)', $checkoutHtml);
+        $this->assertStringContainsString("Google Haritalar'da Doğrula", $checkoutHtml);
+
+        // 6. Admin Genel Ayarlar'da Google Maps Places API anahtarı kaydedilip aktif sağlayıcıya geçebilmeli
+        $this->actingAs($admin)
+            ->get(route('admin.settings.index'))
+            ->assertStatus(200)
+            ->assertSee('google_places_api_key', false);
+
+        $this->actingAs($admin)
+            ->post(route('admin.settings.store'), ['google_places_api_key' => 'AIzaTestMapsKey123'])
+            ->assertRedirect();
+
+        $this->assertSame('google_places', app(\App\Services\LocationSearchService::class)->activeProvider());
+    }
+
+    public function test_dual_gtm_google_ads_tracking_and_search_ads_starter_kit(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true, 'role' => 'admin']);
+
+        // When GTM AND Google Ads Conversion ID are both configured, both gtm.js and gtag.js?id=AW-... must load
+        $this->actingAs($admin)
+            ->post(route('admin.marketing.store'), [
+                'gtm_id' => 'GTM-W25C4DWL',
+                'google_ads_id' => '18618340715',
+                'google_ads_begin_checkout_label' => 'pKqiCM6g_sgdEOuq9a1F',
+                'google_ads_purchase_label' => 'PurConvLabel1',
+            ])
+            ->assertRedirect();
+
+        $homeHtml = $this->get('/')->assertStatus(200)->getContent();
+        $this->assertStringContainsString('googletagmanager.com/gtm.js?id=GTM-W25C4DWL', $homeHtml);
+        $this->assertStringContainsString('googletagmanager.com/gtag/js?id=AW-18618340715', $homeHtml);
+        $this->assertStringContainsString("gtag('config', 'AW-18618340715'", $homeHtml);
+        $this->assertStringContainsString('pKqiCM6g_sgdEOuq9a1F', $homeHtml);
+        $this->assertStringContainsString('PurConvLabel1', $homeHtml);
+
+        $adsHtml = $this->actingAs($admin)
+            ->get(route('admin.marketing.ads'))
+            ->assertStatus(200)
+            ->getContent();
+
+        $this->assertStringContainsString('Google Arama Ağı (Search Ads)', $adsHtml);
+        $this->assertStringContainsString('Grup 1: İstanbul Aynı Gün Çiçek Siparişi', $adsHtml);
+        $this->assertStringContainsString('Grup 2: Aralık Özel — Kokina &amp; Yılbaşı Çiçeği', $adsHtml);
+        $this->assertStringContainsString('Grup 3: Kırmızı Gül &amp; Özür / Romantik', $adsHtml);
+        $this->assertStringContainsString('Grup 4: Esenyurt &amp; Yakın Çevre Ekspres', $adsHtml);
+        $this->assertStringContainsString('[istanbul çiçek siparişi]', $adsHtml);
+        $this->assertStringContainsString('[kokina çiçeği siparişi]', $adsHtml);
+        $this->assertStringContainsString('utm_campaign=arama-istanbul', $adsHtml);
+        $this->assertStringContainsString('çiçeksepeti', $adsHtml);
+
+        // Enforce strict Google Search Ads character budgets on starter kit strings
+        $controller = new \App\Http\Controllers\Admin\AnalyticsController();
+        $ref = new \ReflectionMethod($controller, 'buildSearchAdsStarterKit');
+        $ref->setAccessible(true);
+        $kit = $ref->invoke($controller);
+
+        foreach ($kit['ad_groups'] as $grp) {
+            foreach ($grp['headlines'] as $headline) {
+                $this->assertLessThanOrEqual(30, mb_strlen($headline), "Headline over 30 chars: {$headline}");
+            }
+            foreach ($grp['descriptions'] as $description) {
+                $this->assertLessThanOrEqual(90, mb_strlen($description), "Description over 90 chars: {$description}");
+            }
+        }
+        foreach ($kit['sitelinks'] as $sl) {
+            $this->assertLessThanOrEqual(25, mb_strlen($sl['title']));
+            $this->assertLessThanOrEqual(35, mb_strlen($sl['desc1']));
+            $this->assertLessThanOrEqual(35, mb_strlen($sl['desc2']));
+        }
+        foreach ($kit['callouts'] as $co) {
+            $this->assertLessThanOrEqual(25, mb_strlen($co));
+        }
     }
 }

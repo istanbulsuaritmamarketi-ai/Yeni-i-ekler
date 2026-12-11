@@ -26,11 +26,20 @@
             <form method="POST" action="{{ route('admin.marketing.store') }}" enctype="multipart/form-data">
                 @csrf
 
+                @php
+                    $defaultSeoTitle = trim((string) ($settings['seo_title'] ?? '')) ?: 'TazeBuketler.com — Aynı Gün Taze Çiçek & Hediye Siparişi';
+                    $defaultSeoDesc = trim((string) ($settings['seo_description'] ?? '')) ?: 'TazeBuketler.com ile aynı gün taze çiçek ve hediye siparişi verin. Gül buketi, orkide ve papatya çeşitleri fotoğraflı onay garantisiyle hızlı teslim edilir.';
+                    $defaultFooterTags = trim((string) ($settings['seo_footer_tags'] ?? ''));
+                    if ($defaultFooterTags === '' || preg_match('/su arıtma|membran|filtre|cihaz/i', $defaultFooterTags)) {
+                        $defaultFooterTags = 'taze buket, aynı gün çiçek siparişi, istanbul çiçekçi, kırmızı gül buketi, orkide siparişi, vazoda çiçekler, kutuda güller, papatya buketi, sevgiliye çiçek, doğum günü çiçeği, açılış çelengi, fotoğraflı çiçek onayı, esenyurt çiçekçi, kadıköy çiçek siparişi, beşiktaş çiçek gönder, üsküdar çiçekçi, bakırköy çiçek siparişi, ataşehir çiçek, beyoğlu çiçekçi, şişli çiçek gönder';
+                    }
+                @endphp
+
                 <!-- 1. GOOGLE SERP META BİLGİLERİ -->
                 <div class="bg-white rounded-3xl p-6 sm:p-8 border border-gray-200/80 shadow-sm space-y-6"
                      x-data="{
-                        title: '{{ addslashes($settings['seo_title'] ?? config('app.name', 'Yiğit Ajans') . ' | Resmi Web Sitesi') }}',
-                        desc: '{{ addslashes($settings['seo_description'] ?? 'En kaliteli ürünler, profesyonel hizmet ve müşteri memnuniyeti garantisi.') }}'
+                        title: @js($defaultSeoTitle),
+                        desc: @js($defaultSeoDesc)
                      }">
                     
                     <div class="border-b border-gray-100 pb-4">
@@ -83,6 +92,7 @@
                             <div>
                                 <label class="block text-xs font-bold text-gray-800 mb-1">Anahtar Kelimeler (Meta Keywords)</label>
                                 <input type="text" name="seo_keywords" value="{{ $settings['seo_keywords'] ?? '' }}"
+                                       placeholder="çiçek siparişi, taze buket, istanbul çiçekçi, aynı gün teslimat, gül buketi, orkide"
                                        class="shadow-sm border border-gray-300 rounded-2xl w-full py-2 px-3 text-gray-900 text-xs focus:ring-blue-500 focus:border-blue-500">
                             </div>
                             <div>
@@ -100,7 +110,7 @@
                 <!-- 2. ANAHTAR KELİME BULUTU -->
                 <div class="bg-white rounded-3xl p-6 sm:p-8 border border-gray-200/80 shadow-sm space-y-4 mt-6"
                      x-data="{
-                        tagsText: '{{ addslashes($settings['seo_footer_tags'] ?? 'su arıtma cihazı, istanbul su arıtma, su arıtma servisi, tezgah altı su arıtma, pompalı su arıtma, kapalı kasa su arıtma, filtre değişimi, su arıtma montajı, kapıda ödemeli su arıtma, ücretsiz montaj, orijinal filtre, lg membran, 5 aşamalı filtre, alkali filtre, su yumuşatma, bina girişi arıtma, kadıköy su arıtma, ümraniye su arıtma, esenyurt su arıtma, pendik su arıtma, beylikdüzü su arıtma, üsküdar su arıtma') }}',
+                        tagsText: @js($defaultFooterTags),
                         newTag: '',
                         get tags() {
                             return this.tagsText.split(',').map(t => t.trim()).filter(t => t.length > 0);
@@ -127,9 +137,9 @@
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3">
                         <div>
                             <h4 class="text-sm font-black text-gray-900 flex items-center gap-2">
-                                <i class="fas fa-tags text-blue-600"></i> Sayfa Anahtar Kelime Bulutu (Keyword Density)
+                                <i class="fas fa-tags text-blue-600"></i> Çiçek &amp; Bölge Anahtar Kelime Bulutu (SEO Etiketleri)
                             </h4>
-                            <p class="text-xs text-gray-500">Footer alanında Google botları için arama yoğunluğu oluşturur.</p>
+                            <p class="text-xs text-gray-500">Arama motorlarına mağazanızın çiçek çeşitlerini ve teslimat ilçelerini tanıtan etiket listesi.</p>
                         </div>
                         <span class="text-xs font-bold bg-blue-50 text-blue-700 px-3 py-1 rounded-xl">
                             Toplam <strong x-text="tags.length"></strong> Kelime
@@ -140,7 +150,7 @@
                         <template x-for="(tag, index) in tags" :key="index">
                             <span class="inline-flex items-center gap-1.5 bg-white text-gray-800 text-xs font-semibold px-3 py-1.5 rounded-xl border border-gray-200 shadow-sm">
                                 <span x-text="tag"></span>
-                                <button type="button" @click="removeTag(tag)" class="text-gray-400 hover:text-red-600 text-sm ml-1">&times;</button>
+                                <button type="button" @click="removeTag(tag)" class="text-gray-400 hover:text-red-600 text-sm ml-1 cursor-pointer">&times;</button>
                             </span>
                         </template>
                     </div>
@@ -148,27 +158,27 @@
                     <div class="space-y-3">
                         <div class="flex gap-2">
                             <input type="text" x-model="newTag" @keydown.enter.prevent="addTag()" 
-                                   placeholder="Yeni kelime yazıp ekleyin (Örn: Beşiktaş Su Arıtma)..." 
+                                   placeholder="Yeni kelime yazıp ekleyin (Örn: Beşiktaş Çiçek Siparişi)..." 
                                    class="shadow-sm border border-gray-300 rounded-2xl flex-1 py-2 px-3 text-xs">
                             <button type="button" @click="addTag()" 
-                                    class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-2 rounded-2xl shadow-sm transition-colors flex items-center gap-1.5">
+                                    class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-2 rounded-2xl shadow-sm transition-colors flex items-center gap-1.5 cursor-pointer">
                                 <i class="fas fa-plus"></i> Ekle
                             </button>
                         </div>
 
                         <div class="flex flex-wrap items-center gap-2 text-xs">
-                            <span class="font-bold text-gray-500">Hızlı Paket:</span>
-                            <button type="button" @click="addPreset(['En İyi Su Arıtma', 'Tezgah Altı Arıtma Fiyatları', 'Alkali Su Arıtma Cihazı', 'Pompalı Arıtma Cihazı'])" 
-                                    class="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold rounded-lg border border-blue-200">
-                                + Popüler Cihazlar
+                            <span class="font-bold text-gray-500">Hızlı Çiçekçi Paketleri:</span>
+                            <button type="button" @click="addPreset(['Kırmızı Gül Buketi', 'Çift Dallı Beyaz Orkide', 'Vazoda Papatya Buketi', 'Kutuda Güller', 'Kokina Buketi', 'Açılış Çelengi'])" 
+                                    class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold rounded-lg border border-rose-200 cursor-pointer">
+                                + Çiçek &amp; Buketler
                             </button>
-                            <button type="button" @click="addPreset(['Kadıköy Su Arıtma', 'Ümraniye Filtre Değişimi', 'Ataşehir Arıtma Servisi', 'Kartal Su Arıtma', 'Maltepe Su Arıtma'])" 
-                                    class="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold rounded-lg border border-emerald-200">
+                            <button type="button" @click="addPreset(['Kadıköy Çiçek Siparişi', 'Beşiktaş Çiçek Gönder', 'Esenyurt Çiçekçi', 'Bakırköy Çiçekçi', 'Ataşehir Çiçek Siparişi', 'Şişli Çiçek Gönder'])" 
+                                    class="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold rounded-lg border border-emerald-200 cursor-pointer">
                                 + İstanbul İlçeleri
                             </button>
-                            <button type="button" @click="addPreset(['5li Filtre Seti', 'LG Membran Filtre Değişimi', 'Post Karbon Filtre', 'Sediment Tortu Filtresi'])" 
-                                    class="px-2.5 py-1 bg-purple-50 hover:bg-purple-100 text-purple-700 font-semibold rounded-lg border border-purple-200">
-                                + Filtreler
+                            <button type="button" @click="addPreset(['Aynı Gün Hızlı Teslimat', 'Fotoğraflı Buket Onayı', 'Doğum Günü Çiçekleri', 'Sevgiliye Güller', 'Geçmiş Olsun Buketi'])" 
+                                    class="px-2.5 py-1 bg-purple-50 hover:bg-purple-100 text-purple-700 font-semibold rounded-lg border border-purple-200 cursor-pointer">
+                                + Özel Gün &amp; Hizmet
                             </button>
                         </div>
 
@@ -333,16 +343,108 @@
                         </div>
                     </div>
 
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Özel Header Scriptleri (&lt;head&gt; içine)</label>
-                        <textarea name="header_scripts" rows="3"
-                                  class="shadow-sm border border-gray-300 rounded-2xl w-full py-2 px-3 text-gray-900 text-xs font-mono" placeholder="<!-- Ek takip veya doğrulama kodları -->">{{ $settings['header_scripts'] ?? '' }}</textarea>
-                    </div>
+                    @php
+                        $savedCustomScripts = \App\Services\TrackingService::parseCustomScripts($settings ?? []);
+                    @endphp
+                    <div class="pt-4 border-t border-gray-100 space-y-4"
+                         x-data="{
+                            scripts: @js($savedCustomScripts),
+                            addScript() {
+                                const nextNum = this.scripts.length + 1;
+                                this.scripts.push({
+                                    uid: 'scr_' + Date.now() + '_' + nextNum,
+                                    name: 'Script ' + nextNum,
+                                    placement: 'head',
+                                    enabled: true,
+                                    code: ''
+                                });
+                            },
+                            removeScript(idx) {
+                                this.scripts.splice(idx, 1);
+                            }
+                         }">
+                        <input type="hidden" name="custom_scripts_submitted" value="1">
 
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Özel Body Scriptleri (&lt;body&gt; hemen başına)</label>
-                        <textarea name="body_scripts" rows="3"
-                                  class="shadow-sm border border-gray-300 rounded-2xl w-full py-2 px-3 text-gray-900 text-xs font-mono" placeholder="<!-- Özel scriptler -->">{{ $settings['body_scripts'] ?? '' }}</textarea>
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <h4 class="text-sm font-black text-gray-900 flex items-center gap-2">
+                                    <i class="fas fa-code text-indigo-600"></i> Çoklu Özel Script &amp; Takip Kodları (Script 1, Script 2, ...)
+                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-indigo-50 text-indigo-700"
+                                          x-text="scripts.length + ' Adet'"></span>
+                                </h4>
+                                <p class="text-[11px] text-gray-500 mt-0.5">
+                                    Eklediğiniz her kod ayrı kart olarak kalır. Mevcut kodları bozmadan <strong>+ Yeni Script Ekle</strong> ile istediğiniz kadar yeni kod ekleyebilirsiniz.
+                                </p>
+                            </div>
+                            <button type="button" @click="addScript()"
+                                    class="inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black shadow-xs transition cursor-pointer shrink-0">
+                                <i class="fas fa-plus"></i> Yeni Script Ekle
+                            </button>
+                        </div>
+
+                        <div x-show="scripts.length === 0" class="p-6 bg-gray-50 rounded-2xl border border-dashed border-gray-300 text-center space-y-2">
+                            <div class="text-xs font-bold text-gray-600">Henüz eklenmiş özel script yok.</div>
+                            <p class="text-[11px] text-gray-500">Google Etiketi, Clarity, Meta Pixel snippet veya canlı destek gibi ek kodları ayrı ayrı ekleyip yönetebilirsiniz.</p>
+                            <button type="button" @click="addScript()"
+                                    class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-gray-300 hover:border-indigo-400 text-gray-800 text-xs font-black cursor-pointer">
+                                <i class="fas fa-plus text-indigo-600"></i> Script 1 Oluştur
+                            </button>
+                        </div>
+
+                        <div class="space-y-4">
+                            <template x-for="(item, idx) in scripts" :key="item.uid">
+                                <div class="p-4 sm:p-5 rounded-2xl border transition space-y-3"
+                                     :class="item.enabled ? 'bg-slate-50/80 border-slate-200' : 'bg-gray-100/70 border-gray-200 opacity-75'">
+                                    <input type="hidden" :name="'custom_scripts[' + idx + '][uid]'" :value="item.uid">
+                                    <input type="hidden" :name="'custom_scripts[' + idx + '][enabled]'" :value="item.enabled ? '1' : '0'">
+
+                                    <div class="flex flex-wrap items-center justify-between gap-3">
+                                        <div class="flex flex-wrap items-center gap-2.5 flex-1 min-w-[240px]">
+                                            <span class="px-2.5 py-1 rounded-xl bg-indigo-600 text-white text-[11px] font-black shrink-0"
+                                                  x-text="'Script ' + (idx + 1)"></span>
+                                            <input type="text"
+                                                   :name="'custom_scripts[' + idx + '][name]'"
+                                                   x-model="item.name"
+                                                   placeholder="Örn: Google Ads Etiketi / Clarity / Canlı Chat"
+                                                   class="border border-gray-300 bg-white rounded-xl py-1.5 px-3 text-xs font-bold text-gray-900 flex-1 min-w-[180px]">
+                                        </div>
+
+                                        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                                            <select :name="'custom_scripts[' + idx + '][placement]'"
+                                                    x-model="item.placement"
+                                                    class="border border-gray-300 bg-white rounded-xl py-1.5 px-3 text-xs font-bold text-gray-800">
+                                                <option value="head">&lt;head&gt; İçine (Önerilen)</option>
+                                                <option value="body_start">&lt;body&gt; Hemen Başına</option>
+                                                <option value="body_end">&lt;/body&gt; Sayfa Sonuna</option>
+                                            </select>
+
+                                            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-gray-300 text-xs font-bold cursor-pointer">
+                                                <input type="checkbox" x-model="item.enabled" class="rounded text-emerald-600">
+                                                <span x-text="item.enabled ? 'Aktif' : 'Pasif'"></span>
+                                            </label>
+
+                                            <button type="button" @click="removeScript(idx)"
+                                                    class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer">
+                                                <i class="fas fa-trash-alt mr-1"></i> Sil
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <textarea :name="'custom_scripts[' + idx + '][code]'"
+                                              x-model="item.code"
+                                              rows="3"
+                                              placeholder="<!-- HTML, <script> veya <meta> kodunuzu buraya yapıştırın -->"
+                                              class="shadow-sm border border-gray-300 bg-white rounded-2xl w-full py-2 px-3 text-gray-900 text-xs font-mono"></textarea>
+                                </div>
+                            </template>
+                        </div>
+
+                        <div x-show="scripts.length > 0" class="flex justify-start">
+                            <button type="button" @click="addScript()"
+                                    class="inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-black cursor-pointer">
+                                <i class="fas fa-plus"></i> Bir Script Daha Ekle (<span x-text="'Script ' + (scripts.length + 1)"></span>)
+                            </button>
+                        </div>
                     </div>
 
                 </div>
