@@ -53,12 +53,11 @@ class HomeController extends Controller
                 $faqs = collect($this->defaultFloralFaqs())->map(fn ($item) => (object) $item);
             }
 
-            // 4 kategori × 4 ürün ile sade, dengeli ve hızlı DOM
+            // 4 kategori × 4 ürün ile sade, dengeli ve hızlı DOM (kendi ürünlerimiz + Part3 dengeli)
             $categoryShowcases = $categories->take(4)->map(function (Category $cat) use ($baseProductQuery) {
-                $cat->setRelation(
-                    'products',
-                    $cat->scopeMatchingProductsQuery($baseProductQuery())->latest()->take(4)->get()
-                );
+                $pool = $cat->scopeMatchingProductsQuery($baseProductQuery())->latest()->get();
+                $mixed = PopularShowcaseService::interleaveOwnAndPart3($pool, 4, 2);
+                $cat->setRelation('products', $mixed);
 
                 return $cat;
             })->filter(fn (Category $cat) => $cat->products->isNotEmpty())->values();

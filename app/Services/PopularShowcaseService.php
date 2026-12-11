@@ -173,4 +173,143 @@ class PopularShowcaseService
 
         return $picked->take($limit)->values();
     }
+
+    /**
+     * Determine whether a product belongs to the Part3 external catalog import (`s146.webp` and above).
+     */
+    public static function isPart3Product(Product $product): bool
+    {
+        if (preg_match('/(?:^|\/)s(\d+)\.webp$/i', (string) $product->image_path, $matches)) {
+            return (int) $matches[1] >= 146;
+        }
+
+        return false;
+    }
+
+    /**
+     * Extract short studio image code (e.g. `s124`) for stable cross-environment product matching.
+     */
+    public static function extractStudioCode(?string $imagePath): ?string
+    {
+        if (preg_match('/(?:^|\/)(s\d+)\.webp$/i', (string) $imagePath, $matches)) {
+            return strtolower($matches[1]);
+        }
+
+        return null;
+    }
+
+    /**
+     * Interleave own workshop/admin products first alongside external Part3 items up to a strict limit.
+     *
+     * @param  Collection<int, Product>  $products
+     * @return Collection<int, Product>
+     */
+    public static function interleaveOwnAndPart3(Collection $products, int $limit, int $ownTarget): Collection
+    {
+        $own = $products->filter(fn (Product $p) => ! self::isPart3Product($p))->values();
+        $part3 = $products->filter(fn (Product $p) => self::isPart3Product($p))->values();
+
+        $ownQuota = min($ownTarget, $own->count());
+        $part3Quota = min(max(0, $limit - $ownQuota), $part3->count());
+
+        $ownPool = $own->take($ownQuota)->values();
+        $part3Pool = $part3->take($part3Quota)->values();
+
+        // Fill shortfall if one side has fewer items than requested
+        $remaining = $limit - ($ownPool->count() + $part3Pool->count());
+        if ($remaining > 0) {
+            if ($own->count() > $ownPool->count()) {
+                $ownPool = $ownPool->concat($own->slice($ownPool->count(), $remaining))->values();
+                $remaining = $limit - ($ownPool->count() + $part3Pool->count());
+            }
+            if ($remaining > 0 && $part3->count() > $part3Pool->count()) {
+                $part3Pool = $part3Pool->concat($part3->slice($part3Pool->count(), $remaining))->values();
+            }
+        }
+
+        $result = collect();
+        $oi = 0;
+        $pi = 0;
+        $ownPerPart3 = $part3Pool->isNotEmpty()
+            ? max(1, (int) ceil($ownPool->count() / $part3Pool->count()))
+            : $limit;
+
+        while ($result->count() < $limit && ($oi < $ownPool->count() || $pi < $part3Pool->count())) {
+            for ($k = 0; $k < $ownPerPart3 && $oi < $ownPool->count() && $result->count() < $limit; $k++) {
+                $result->push($ownPool[$oi++]);
+            }
+            if ($pi < $part3Pool->count() && $result->count() < $limit) {
+                $result->push($part3Pool[$pi++]);
+            }
+        }
+
+        return $result->take($limit)->values();
+    }
+
+    /**
+     * Build a balanced 20-product homepage showcase (12 own/admin products + 8 popular Part3 entries),
+     * matching across live title/slug edits via studio image codes and custom uploads.
+     *
+     * @return Collection<int, Product>
+     */
+    public static function pickBalancedOwnAndPart3Showcase(int $limit = 20, int $ownTarget = 12): Collection
+    {
+        $wreathIds = Category::where('slug', 'acilis-ve-merasim-celenkleri')->pluck('id')->all();
+
+        $all = Product::where('is_active', true)
+            ->when(! empty($wreathIds), fn ($q) => $q->whereNotIn('category_id', $wreathIds))
+            ->get();
+
+        $preferredOwnCodes = array_flip([
+            's124', 's101', 's123', 's005', 's126', 's042',
+            's105', 's122', 's018', 's102', 's119', 's049',
+        ]);
+        $preferredPart3Codes = array_flip([
+            's209', 's205', 's186', 's200', 's146', 's216', 's210', 's212',
+        ]);
+
+        $sortedOwn = $all
+            ->filter(fn (Product $p) => ! self::isPart3Product($p))
+            ->sort(function (Product $a, Product $b) use ($preferredOwnCodes): int {
+                $aCustom = ! str_starts_with((string) $a->image_path, 'studio-products/');
+                $bCustom = ! str_starts_with((string) $b->image_path, 'studio-products/');
+                if ($aCustom !== $bCustom) {
+                    return $aCustom ? -1 : 1;
+                }
+
+                $aCode = self::extractStudioCode($a->image_path);
+                $bCode = self::extractStudioCode($b->image_path);
+                $aRank = $aCode !== null && isset($preferredOwnCodes[$aCode]) ? $preferredOwnCodes[$aCode] : 999;
+                $bRank = $bCode !== null && isset($preferredOwnCodes[$bCode]) ? $preferredOwnCodes[$bCode] : 999;
+                if ($aRank !== $bRank) {
+                    return $aRank <=> $bRank;
+                }
+
+                $aExpensive = (float) $a->price >= 4000 ? 1 : 0;
+                $bExpensive = (float) $b->price >= 4000 ? 1 : 0;
+                if ($aExpensive !== $bExpensive) {
+                    return $aExpensive <=> $bExpensive;
+                }
+
+                return $b->id <=> $a->id;
+            })
+            ->values();
+
+        $sortedPart3 = $all
+            ->filter(fn (Product $p) => self::isPart3Product($p))
+            ->sort(function (Product $a, Product $b) use ($preferredPart3Codes): int {
+                $aCode = self::extractStudioCode($a->image_path);
+                $bCode = self::extractStudioCode($b->image_path);
+                $aRank = $aCode !== null && isset($preferredPart3Codes[$aCode]) ? $preferredPart3Codes[$aCode] : 999;
+                $bRank = $bCode !== null && isset($preferredPart3Codes[$bCode]) ? $preferredPart3Codes[$bCode] : 999;
+                if ($aRank !== $bRank) {
+                    return $aRank <=> $bRank;
+                }
+
+                return (float) $a->price <=> (float) $b->price;
+            })
+            ->values();
+
+        return self::interleaveOwnAndPart3($sortedOwn->concat($sortedPart3), $limit, $ownTarget);
+    }
 }

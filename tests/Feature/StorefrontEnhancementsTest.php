@@ -2294,4 +2294,49 @@ class StorefrontEnhancementsTest extends TestCase
             $this->assertLessThanOrEqual(25, mb_strlen($co));
         }
     }
+
+    public function test_balanced_own_and_part3_showcase_migration_and_category_showcases(): void
+    {
+        app(\Database\Seeders\UncleCatalogExpansionSeeder::class)->run();
+        app(\Database\Seeders\Part3CiceksepetiCatalogSeeder::class)->run();
+
+        $migration = require database_path('migrations/2026_12_11_123000_mix_own_products_in_popular_showcase.php');
+        $migration->up();
+
+        $configuredIds = \App\Services\PopularShowcaseService::extractConfiguredIds(
+            \App\Models\Setting::all()->pluck('value', 'key')->toArray()
+        );
+        $this->assertCount(20, $configuredIds);
+        $this->assertSame('20', \App\Models\Setting::where('key', 'popular_showcase_count')->value('value'));
+
+        $productsById = Product::whereIn('id', $configuredIds)->get()->keyBy('id');
+        $ownCount = 0;
+        $part3Count = 0;
+        foreach ($configuredIds as $id) {
+            $prod = $productsById->get($id);
+            $this->assertNotNull($prod);
+            if (\App\Services\PopularShowcaseService::isPart3Product($prod)) {
+                $part3Count++;
+            } else {
+                $ownCount++;
+            }
+        }
+        $this->assertSame(12, $ownCount);
+        $this->assertSame(8, $part3Count);
+
+        // First two items on homepage showcase must be own studio/admin products
+        $first = $productsById->get($configuredIds[0]);
+        $second = $productsById->get($configuredIds[1]);
+        $this->assertFalse(\App\Services\PopularShowcaseService::isPart3Product($first));
+        $this->assertFalse(\App\Services\PopularShowcaseService::isPart3Product($second));
+
+        $homeHtml = $this->get(route('home'))
+            ->assertStatus(200)
+            ->assertSee($first->name)
+            ->assertSee($second->name)
+            ->assertSee('7 Kırmızı Gül Buketi')
+            ->getContent();
+
+        $this->assertStringNotContainsString('Cenaze ve Merasime Çelenk', $homeHtml);
+    }
 }
