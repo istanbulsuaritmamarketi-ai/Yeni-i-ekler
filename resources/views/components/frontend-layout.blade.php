@@ -44,6 +44,7 @@
         $ga4Id = trim((string) ($siteSettings['google_analytics_id'] ?? ''));
         $gtmId = trim((string) ($siteSettings['gtm_id'] ?? ''));
         $metaPixelId = preg_replace('/\D+/', '', (string) ($siteSettings['meta_pixel_id'] ?? ''));
+        $clarityId = \App\Services\TrackingService::sanitizeClarityId($siteSettings['clarity_id'] ?? '');
         $customScriptSlots = \App\Services\TrackingService::renderCustomScripts($siteSettings ?? []);
 
         $adsConvPurchase = \App\Services\TrackingService::formatConversionTarget($googleAdsId, $siteSettings['google_ads_purchase_label'] ?? null);
@@ -244,6 +245,7 @@
             'ga4Id' => $ga4Id,
             'gtmId' => $gtmId,
             'pixelId' => $metaPixelId,
+            'clarityId' => $clarityId,
             'collectUrl' => route('api.analytics.collect'),
             'conversions' => [
                 'purchase' => $adsConvPurchase,
@@ -253,7 +255,7 @@
                 'phone' => $adsConvPhone,
             ],
         ]);
-        @if($gtmId !== '' || $primaryGtagId !== '' || $metaPixelId !== '')
+        @if($gtmId !== '' || $primaryGtagId !== '' || $metaPixelId !== '' || $clarityId !== '')
         (function(){
             @if($primaryGtagId !== '' && ($gtmId === '' || $googleAdsId !== ''))
                 gtag('js', new Date());
@@ -272,6 +274,9 @@
                 }
                 fbq('init', @js($metaPixelId));
                 fbq('track', 'PageView');
+            @endif
+            @if($clarityId !== '')
+                window.clarity = window.clarity || function(){ (window.clarity.q = window.clarity.q || []).push(arguments); };
             @endif
             var loaded = false;
             function injectScript(src) {
@@ -294,6 +299,9 @@
                 @endif
                 @if($metaPixelId !== '')
                     injectScript('https://connect.facebook.net/en_US/fbevents.js');
+                @endif
+                @if($clarityId !== '')
+                    injectScript('https://www.clarity.ms/tag/{{ urlencode($clarityId) }}');
                 @endif
             }
             window.tbBootThirdPartyTags = bootThirdPartyTags;

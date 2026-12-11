@@ -88,6 +88,27 @@ class TrackingService
     }
 
     /**
+     * Extract clean Microsoft Clarity Project ID from either bare ID, clarity.ms URL, or full embed snippet.
+     */
+    public static function sanitizeClarityId(?string $raw): string
+    {
+        $val = trim((string) $raw);
+        if ($val === '') {
+            return '';
+        }
+
+        if (preg_match('/clarity\.ms\/tag\/([A-Za-z0-9_-]{4,32})/i', $val, $m)) {
+            return $m[1];
+        }
+
+        if (preg_match('/(?:["\']clarity["\']\s*,\s*|\bclarity\s*\(\s*)["\']script["\']\s*,\s*["\']([A-Za-z0-9_-]{4,32})["\']/i', $val, $m)) {
+            return $m[1];
+        }
+
+        return preg_replace('/[^A-Za-z0-9_-]/', '', $val) ?? '';
+    }
+
+    /**
      * Format a Google Ads conversion `send_to` target from stored Ads ID and either bare label or `AW-.../label`.
      */
     public static function formatConversionTarget(?string $adsId, ?string $rawLabel): ?string

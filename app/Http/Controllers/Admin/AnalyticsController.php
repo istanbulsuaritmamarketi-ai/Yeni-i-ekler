@@ -312,11 +312,19 @@ class AnalyticsController extends Controller
 
         return [
             'negative_keywords' => [
+                'ibb', 'belediye', 'mezat', 'hali', 'sokak', 'tazecicek', '[taze çiçek]',
+                '[taze çiçek iletişim]', '[taze çiçek müşteri hizmetleri]', '"taze çiçek takip"', '"taze çiçek şubeleri"',
+                'çiçeksepeti', 'ciceksepeti', '"çiçek sepeti"', 'osevio', 'muhiku',
+                'müşteri hizmetleri', 'sipariş takip', 'sipariş sorgulama', 'şikayet', 'ekşi', 'yorumlar',
                 'anlamı', 'nedir', 'bakımı', 'nasıl bakılır', 'nasıl sulanır', 'tohumu', 'fidanı',
-                'ücretsiz', 'bedava', 'resmi', 'duvar kağıdı', 'wallpaper', 'fotoğraf', 'indir',
+                'ücretsiz', 'bedava', 'resmi', 'resimleri', 'fotoları', 'görselleri', 'duvar kağıdı', 'wallpaper', 'indir',
                 'iş ilanı', 'eleman', 'staj', 'maaşı', 'nasıl yapılır', 'toptan', 'yapay', 'plastik',
-                'solmayan', 'kuru çiçek toptan', 'çiçeksepeti', 'çiçek sepeti', 'şikayet',
-                'ankara', 'izmir', 'bursa', 'antalya', 'adana', 'konya',
+                'solmayan', 'kuru çiçek toptan', 'yurtdışı', 'yurt dışı', 'şehirlerarası', 'şehirler arası',
+                'ankara', 'izmir', 'bursa', 'antalya', 'adana', 'kocaeli', 'maraş', 'viyana',
+                'kadıköy', 'ataşehir', 'ümraniye', 'maltepe', 'pendik', 'kartal', 'tuzla', 'üsküdar',
+                'beykoz', 'şile', 'adalar', 'sancaktepe', 'çekmeköy', 'sultanbeyli', 'bostancı', 'çengelköy',
+                'şişli', 'beşiktaş', 'sarıyer', 'beyoğlu', 'kağıthane', 'mecidiyeköy', 'levent', 'maslak',
+                'nişantaşı', 'taksim', 'karaköy', 'bakırköy', 'fatih', 'bayrampaşa', 'esenler', 'güngören', 'bağcılar',
             ],
             'sitelinks' => [
                 [

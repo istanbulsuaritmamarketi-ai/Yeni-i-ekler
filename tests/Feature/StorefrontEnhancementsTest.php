@@ -2188,12 +2188,18 @@ class StorefrontEnhancementsTest extends TestCase
         $this->assertStringContainsString('Sepete Ekle', $homeHtml);
         $this->assertStringContainsString('data-cart-badge', $homeHtml);
 
-        // 2. Ürün detay sayfasında hem "Sepete Ekle" hem "Hemen Sipariş Ver" hem de "Konumumu Bul" olmalı
+        // 2. Ürün detay sayfasında hem "Sepete Ekle" hem "Hemen Sipariş Ver" hem de "Konumumu Bul" olmalı ve x-data özelliği kırılmamalı
         $productHtml = $this->get(route('product.show', $product->slug))->assertStatus(200)->getContent();
         $this->assertStringContainsString('addToCartOnly()', $productHtml);
         $this->assertStringContainsString('Sepete Ekle', $productHtml);
         $this->assertStringContainsString('Hemen Sipariş Ver', $productHtml);
         $this->assertStringContainsString('Konumumu Bul', $productHtml);
+        $this->assertStringNotContainsString('meta[name="csrf-token"]', $productHtml);
+        $dom = new \DOMDocument();
+        @$dom->loadHTML('<?xml encoding="utf-8" ?>' . $productHtml);
+        $xpath = new \DOMXPath($dom);
+        $xDataNodes = $xpath->query('//*[contains(@x-data, "addToCartOnly")]');
+        $this->assertGreaterThanOrEqual(1, $xDataNodes->length, 'Product page x-data attribute must remain valid HTML.');
 
         // 3. Hızlı sepete ekleme (AJAX JSON) teslimat tarihi seçilmeden de çalışmalı ve toplam adedi dönmeli
         $this->postJson(route('cart.add', $product->id), ['quantity' => 1])
@@ -2239,22 +2245,26 @@ class StorefrontEnhancementsTest extends TestCase
     {
         $admin = User::factory()->create(['is_admin' => true, 'role' => 'admin']);
 
-        // When GTM AND Google Ads Conversion ID are both configured, both gtm.js and gtag.js?id=AW-... must load
+        // When GTM AND Google Ads Conversion ID (+ Microsoft Clarity) are configured, all load cleanly
         $this->actingAs($admin)
             ->post(route('admin.marketing.store'), [
                 'gtm_id' => 'GTM-W25C4DWL',
                 'google_ads_id' => '18618340715',
                 'google_ads_begin_checkout_label' => 'pKqiCM6g_sgdEOuq9a1F',
                 'google_ads_purchase_label' => 'PurConvLabel1',
+                'clarity_id' => '<script>clarity("script","p9ClarityTest1")</script>',
             ])
             ->assertRedirect();
 
         $homeHtml = $this->get('/')->assertStatus(200)->getContent();
         $this->assertStringContainsString('googletagmanager.com/gtm.js?id=GTM-W25C4DWL', $homeHtml);
         $this->assertStringContainsString('googletagmanager.com/gtag/js?id=AW-18618340715', $homeHtml);
+        $this->assertStringContainsString('clarity.ms/tag/p9ClarityTest1', $homeHtml);
         $this->assertStringContainsString("gtag('config', 'AW-18618340715'", $homeHtml);
         $this->assertStringContainsString('pKqiCM6g_sgdEOuq9a1F', $homeHtml);
         $this->assertStringContainsString('PurConvLabel1', $homeHtml);
+        $this->assertSame('abcClarity99', \App\Services\TrackingService::sanitizeClarityId('https://www.clarity.ms/tag/abcClarity99'));
+        $this->assertSame('realClarity88', \App\Services\TrackingService::sanitizeClarityId('(window, document, "clarity", "script", "realClarity88");'));
 
         $adsHtml = $this->actingAs($admin)
             ->get(route('admin.marketing.ads'))

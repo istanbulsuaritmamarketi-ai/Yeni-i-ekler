@@ -260,7 +260,7 @@
                         </p>
                     </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                         <div>
                             <label class="block text-xs font-bold text-gray-800 mb-1">Google Ads Tag ID</label>
                             <input type="text" name="google_ads_id" value="{{ $settings['google_ads_id'] ?? '' }}"
@@ -281,6 +281,15 @@
                             <label class="block text-xs font-bold text-gray-800 mb-1">Meta Pixel ID (Facebook Ads)</label>
                             <input type="text" name="meta_pixel_id" value="{{ $settings['meta_pixel_id'] ?? '' }}"
                                    class="shadow-sm border border-gray-300 rounded-2xl w-full py-2 px-3 text-gray-900 text-xs font-mono" placeholder="123456789012345">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-800 mb-1 flex items-center justify-between gap-1">
+                                <span>Microsoft Clarity ID</span>
+                                <a href="https://clarity.microsoft.com/" target="_blank" rel="noopener" class="text-[10px] text-blue-600 hover:underline font-bold">Panel ↗</a>
+                            </label>
+                            <input type="text" name="clarity_id" value="{{ $settings['clarity_id'] ?? '' }}"
+                                   class="shadow-sm border border-gray-300 rounded-2xl w-full py-2 px-3 text-gray-900 text-xs font-mono" placeholder="Örn: p9xyz12ab">
+                            <span class="text-[10px] text-gray-400">Isı haritası &amp; ekran kaydı (hız dostu).</span>
                         </div>
                     </div>
 

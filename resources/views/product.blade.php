@@ -181,7 +181,7 @@
                  this.addingToCart = true;
                  this.deliveryError = '';
                  try {
-                     const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                     const token = document.querySelector('meta[name=csrf-token]')?.getAttribute('content') || '';
                      const payload = {
                          quantity: 1,
                          variant_key: this.selectedVariantKey || '',

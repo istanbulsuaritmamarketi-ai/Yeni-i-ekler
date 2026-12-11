@@ -422,6 +422,8 @@ class MarketingController extends Controller
                 $cleanVal = is_array($value) ? json_encode($value) : (is_string($value) ? trim($value) : $value);
                 if ($key === 'google_ads_id' && is_string($cleanVal)) {
                     $cleanVal = \App\Services\TrackingService::normalizeAdsId($cleanVal);
+                } elseif ($key === 'clarity_id' && is_string($cleanVal)) {
+                    $cleanVal = \App\Services\TrackingService::sanitizeClarityId($cleanVal);
                 }
                 Setting::updateOrCreate(
                     ['key' => $key],
