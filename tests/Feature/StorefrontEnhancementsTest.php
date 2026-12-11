@@ -2262,13 +2262,13 @@ class StorefrontEnhancementsTest extends TestCase
             ->getContent();
 
         $this->assertStringContainsString('Google Arama Ağı (Search Ads)', $adsHtml);
-        $this->assertStringContainsString('Grup 1: İstanbul Aynı Gün Çiçek Siparişi', $adsHtml);
+        $this->assertStringContainsString('Grup 1: Esenyurt, Beylikdüzü, Avcılar &amp; Başakşehir', $adsHtml);
         $this->assertStringContainsString('Grup 2: Aralık Özel — Kokina &amp; Yılbaşı Çiçeği', $adsHtml);
         $this->assertStringContainsString('Grup 3: Kırmızı Gül &amp; Özür / Romantik', $adsHtml);
-        $this->assertStringContainsString('Grup 4: Esenyurt &amp; Yakın Çevre Ekspres', $adsHtml);
-        $this->assertStringContainsString('[istanbul çiçek siparişi]', $adsHtml);
+        $this->assertStringContainsString('Grup 4: Doğum Günü, Papatya &amp; Orkide', $adsHtml);
+        $this->assertStringContainsString('[esenyurt çiçekçi]', $adsHtml);
         $this->assertStringContainsString('[kokina çiçeği siparişi]', $adsHtml);
-        $this->assertStringContainsString('utm_campaign=arama-istanbul', $adsHtml);
+        $this->assertStringContainsString('utm_campaign=arama-4ilce', $adsHtml);
         $this->assertStringContainsString('çiçeksepeti', $adsHtml);
 
         // Enforce strict Google Search Ads character budgets on starter kit strings

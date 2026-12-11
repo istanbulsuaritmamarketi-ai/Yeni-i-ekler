@@ -408,7 +408,7 @@
                         </div>
                         <div class="flex flex-wrap items-center gap-2 shrink-0 text-[11px] font-black">
                             <span class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200">
-                                Yalnızca İstanbul • Max TBM 12–18 TL Önerisi
+                                Odak: Esenyurt • Beylikdüzü • Avcılar • Başakşehir
                             </span>
                         </div>
                     </div>
@@ -421,7 +421,7 @@
                         </div>
                         <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5">
                             <div class="font-black text-slate-900">2. Hedef Konum</div>
-                            <div class="text-slate-600 mt-0.5">Yalnızca <strong>İstanbul</strong> + Seçeneklerden <strong>"Bulunan Kişiler"</strong> (İlgi gösteren kapalı).</div>
+                            <div class="text-slate-600 mt-0.5"><strong>Esenyurt, Beylikdüzü, Avcılar, Başakşehir</strong> + <strong>"Bulunan Kişiler"</strong> (İlgi gösteren kapalı).</div>
                         </div>
                         <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5">
                             <div class="font-black text-slate-900">3. Teklif &amp; Bütçe</div>
