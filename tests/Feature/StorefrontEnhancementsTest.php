@@ -2795,13 +2795,18 @@ class StorefrontEnhancementsTest extends TestCase
             'is_active' => true,
         ]);
 
-        // 1. Sayfada arama ve tıklayarak hariç tutma arayüzü yüklenir
-        $this->actingAs($admin)
+        // 1. Sayfada arama ve tıklayarak hariç tutma arayüzü yüklenir (ve Alpine JS HTML dışına sızmaz)
+        $pricesRes = $this->actingAs($admin)
             ->get(route('admin.prices.index'))
             ->assertStatus(200)
+            ->assertSee('x-data="batchPriceForm()"', false)
             ->assertSee('Ürün Ara &amp; Tıklayarak Hariç Tut', false)
             ->assertSee('Beyaz Çift Dallı Orkide')
             ->assertSee('Lüks Orkide ve Gül Kutusu');
+
+        $htmlWithoutScripts = preg_replace('/<script\b[^>]*>.*?<\/script>/is', '', (string) $pricesRes->getContent());
+        $this->assertStringNotContainsString('const cfg =', (string) $htmlWithoutScripts);
+        $this->assertStringNotContainsString('new Set([', (string) $htmlWithoutScripts);
 
         // 2. Boş seçim gönderildiğinde doğrulama hatası döner
         $this->actingAs($admin)

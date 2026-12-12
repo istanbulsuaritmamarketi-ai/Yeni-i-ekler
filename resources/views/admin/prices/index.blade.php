@@ -89,127 +89,144 @@
             {{-- 2. YENİ TOPLU FİYAT GÜNCELLEME FORMU --}}
             @php
                 $initialExcludedIds = collect(old('excluded_product_ids', []))->map(fn ($id) => (int) $id)->values()->all();
+                $batchPriceInitialConfig = [
+                    'direction' => old('direction', 'increase'),
+                    'actionType' => old('action_type', 'percentage'),
+                    'actionValue' => (string) old('action_value', '20'),
+                    'showDiscount' => (string) old('show_discount', '1'),
+                    'catalog' => $catalogProducts ?? [],
+                    'selectedCategoryId' => (string) old('category_id', ''),
+                    'searchQuery' => (string) old('search_query', ''),
+                    'excludedIds' => $initialExcludedIds,
+                    'categoryNames' => $categories->pluck('name', 'id'),
+                ];
             @endphp
-            <div x-data="{
-                    direction: @js(old('direction', 'increase')),
-                    actionType: @js(old('action_type', 'percentage')),
-                    actionValue: @js((string) old('action_value', '20')),
-                    showDiscount: @js((string) old('show_discount', '1')),
-                    catalog: @js($catalogProducts ?? []),
-                    selectedCategoryId: @js((string) old('category_id', '')),
-                    searchQuery: @js((string) old('search_query', '')),
-                    onlySearchMatches: true,
-                    excludedIds: @js($initialExcludedIds),
-                    showOnlyExcluded: false,
-                    categoryNames: @js($categories->pluck('name', 'id')),
-                    norm(txt) {
-                        return String(txt || '').toLocaleLowerCase('tr-TR').trim();
-                    },
-                    isExcluded(id) {
-                        return this.excludedIds.includes(Number(id));
-                    },
-                    toggleProduct(id) {
-                        const numId = Number(id);
-                        if (this.isExcluded(numId)) {
-                            this.excludedIds = this.excludedIds.filter(i => i !== numId);
-                        } else {
-                            this.excludedIds = [...this.excludedIds, numId];
+            <script>
+                window.batchPriceForm = function () {
+                    const cfg = @js($batchPriceInitialConfig);
+                    return {
+                        direction: cfg.direction,
+                        actionType: cfg.actionType,
+                        actionValue: cfg.actionValue,
+                        showDiscount: cfg.showDiscount,
+                        catalog: Array.isArray(cfg.catalog) ? cfg.catalog : [],
+                        selectedCategoryId: cfg.selectedCategoryId || '',
+                        searchQuery: cfg.searchQuery || '',
+                        onlySearchMatches: true,
+                        excludedIds: Array.isArray(cfg.excludedIds) ? cfg.excludedIds : [],
+                        showOnlyExcluded: false,
+                        categoryNames: cfg.categoryNames || {},
+                        norm(txt) {
+                            return String(txt || '').toLocaleLowerCase('tr-TR').trim();
+                        },
+                        isExcluded(id) {
+                            return this.excludedIds.includes(Number(id));
+                        },
+                        toggleProduct(id) {
+                            const numId = Number(id);
+                            if (this.isExcluded(numId)) {
+                                this.excludedIds = this.excludedIds.filter(i => i !== numId);
+                            } else {
+                                this.excludedIds = [...this.excludedIds, numId];
+                            }
+                        },
+                        get categoryFilteredCatalog() {
+                            if (!this.selectedCategoryId) {
+                                return this.catalog;
+                            }
+                            return this.catalog.filter(item => String(item.category_id || '') === String(this.selectedCategoryId));
+                        },
+                        get searchFilteredCatalog() {
+                            const q = this.norm(this.searchQuery);
+                            return this.categoryFilteredCatalog.filter(item => {
+                                if (!q) return true;
+                                return this.norm(item.name).includes(q) || this.norm(item.category_name).includes(q);
+                            });
+                        },
+                        get visibleCatalog() {
+                            const base = this.searchFilteredCatalog;
+                            if (this.showOnlyExcluded) {
+                                return base.filter(item => this.isExcluded(item.id));
+                            }
+                            return base;
+                        },
+                        get scopePool() {
+                            const q = this.norm(this.searchQuery);
+                            if (q !== '' && this.onlySearchMatches) {
+                                return this.searchFilteredCatalog;
+                            }
+                            return this.categoryFilteredCatalog;
+                        },
+                        get targetProducts() {
+                            return this.scopePool.filter(item => !this.isExcluded(item.id));
+                        },
+                        get scopeExcludedCount() {
+                            return this.scopePool.filter(item => this.isExcluded(item.id)).length;
+                        },
+                        get targetIdsCsv() {
+                            return this.targetProducts.map(item => item.id).join(',');
+                        },
+                        get computedScopeLabel() {
+                            const count = this.targetProducts.length;
+                            const excluded = this.scopeExcludedCount;
+                            const catLabel = this.selectedCategoryId && this.categoryNames[this.selectedCategoryId]
+                                ? this.categoryNames[this.selectedCategoryId]
+                                : 'Tüm Katalog';
+                            const q = this.searchQuery.trim();
+                            const base = (q !== '' && this.onlySearchMatches)
+                                ? ('Arama: "' + q + '"')
+                                : catLabel;
+                            return base + ' • ' + count + ' Ürün' + (excluded > 0 ? (' (' + excluded + ' Hariç)') : '');
+                        },
+                        excludeAllVisible() {
+                            const toAdd = this.visibleCatalog.map(i => Number(i.id));
+                            const set = new Set([...this.excludedIds, ...toAdd]);
+                            this.excludedIds = Array.from(set);
+                        },
+                        includeAllVisible() {
+                            const visibleSet = new Set(this.visibleCatalog.map(i => Number(i.id)));
+                            this.excludedIds = this.excludedIds.filter(id => !visibleSet.has(Number(id)));
+                        },
+                        resetExclusions() {
+                            this.excludedIds = [];
+                            this.showOnlyExcluded = false;
+                        },
+                        applyPreset(title, occasion, direction, type, val, showDiscount) {
+                            document.getElementById('title').value = title;
+                            document.getElementById('special_occasion').value = occasion;
+                            this.direction = direction;
+                            this.actionType = type;
+                            this.actionValue = String(val);
+                            this.showDiscount = String(showDiscount ?? '1');
+                        },
+                        calcAdjustedFor(basePrice, campPrice) {
+                            const val = parseFloat(this.actionValue) || 0;
+                            const oldBase = Number(basePrice) || 0;
+                            const hasCamp = campPrice !== null && campPrice !== undefined && Number(campPrice) > 0 && Number(campPrice) < oldBase;
+                            const currentSelling = hasCamp ? Number(campPrice) : oldBase;
+                            if (val <= 0) return currentSelling;
+                            let next = currentSelling;
+                            if (this.actionType === 'percentage') {
+                                next = this.direction === 'decrease' ? currentSelling * (1 - val / 100) : currentSelling * (1 + val / 100);
+                            } else {
+                                next = this.direction === 'decrease' ? currentSelling - val : currentSelling + val;
+                            }
+                            return Math.max(1, Math.round(next * 100) / 100);
+                        },
+                        previewPrice() {
+                            return this.calcAdjustedFor(1000, null);
+                        },
+                        formatMoney(num) {
+                            return Number(num).toLocaleString('tr-TR', { minimumFractionDigits: Number(num) % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 }) + ' ₺';
+                        },
+                        previewPercent() {
+                            const res = this.previewPrice();
+                            return Math.max(1, Math.round(((1000 - res) / 1000) * 100));
                         }
-                    },
-                    get categoryFilteredCatalog() {
-                        if (!this.selectedCategoryId) {
-                            return this.catalog;
-                        }
-                        return this.catalog.filter(item => String(item.category_id || '') === String(this.selectedCategoryId));
-                    },
-                    get searchFilteredCatalog() {
-                        const q = this.norm(this.searchQuery);
-                        return this.categoryFilteredCatalog.filter(item => {
-                            if (!q) return true;
-                            return this.norm(item.name).includes(q) || this.norm(item.category_name).includes(q);
-                        });
-                    },
-                    get visibleCatalog() {
-                        const base = this.searchFilteredCatalog;
-                        if (this.showOnlyExcluded) {
-                            return base.filter(item => this.isExcluded(item.id));
-                        }
-                        return base;
-                    },
-                    get scopePool() {
-                        const q = this.norm(this.searchQuery);
-                        if (q !== '' && this.onlySearchMatches) {
-                            return this.searchFilteredCatalog;
-                        }
-                        return this.categoryFilteredCatalog;
-                    },
-                    get targetProducts() {
-                        return this.scopePool.filter(item => !this.isExcluded(item.id));
-                    },
-                    get scopeExcludedCount() {
-                        return this.scopePool.filter(item => this.isExcluded(item.id)).length;
-                    },
-                    get targetIdsCsv() {
-                        return this.targetProducts.map(item => item.id).join(',');
-                    },
-                    get computedScopeLabel() {
-                        const count = this.targetProducts.length;
-                        const excluded = this.scopeExcludedCount;
-                        const catLabel = this.selectedCategoryId && this.categoryNames[this.selectedCategoryId]
-                            ? this.categoryNames[this.selectedCategoryId]
-                            : 'Tüm Katalog';
-                        const q = this.searchQuery.trim();
-                        const base = (q !== '' && this.onlySearchMatches)
-                            ? ('Arama: \"' + q + '\"')
-                            : catLabel;
-                        return base + ' • ' + count + ' Ürün' + (excluded > 0 ? (' (' + excluded + ' Hariç)') : '');
-                    },
-                    excludeAllVisible() {
-                        const toAdd = this.visibleCatalog.map(i => Number(i.id));
-                        const set = new Set([...this.excludedIds, ...toAdd]);
-                        this.excludedIds = Array.from(set);
-                    },
-                    includeAllVisible() {
-                        const visibleSet = new Set(this.visibleCatalog.map(i => Number(i.id)));
-                        this.excludedIds = this.excludedIds.filter(id => !visibleSet.has(Number(id)));
-                    },
-                    resetExclusions() {
-                        this.excludedIds = [];
-                        this.showOnlyExcluded = false;
-                    },
-                    applyPreset(title, occasion, direction, type, val, showDiscount) {
-                        document.getElementById('title').value = title;
-                        document.getElementById('special_occasion').value = occasion;
-                        this.direction = direction;
-                        this.actionType = type;
-                        this.actionValue = String(val);
-                        this.showDiscount = String(showDiscount ?? '1');
-                    },
-                    calcAdjustedFor(basePrice, campPrice) {
-                        const val = parseFloat(this.actionValue) || 0;
-                        const oldBase = Number(basePrice) || 0;
-                        const hasCamp = campPrice !== null && campPrice !== undefined && Number(campPrice) > 0 && Number(campPrice) < oldBase;
-                        const currentSelling = hasCamp ? Number(campPrice) : oldBase;
-                        if (val <= 0) return currentSelling;
-                        let next = currentSelling;
-                        if (this.actionType === 'percentage') {
-                            next = this.direction === 'decrease' ? currentSelling * (1 - val / 100) : currentSelling * (1 + val / 100);
-                        } else {
-                            next = this.direction === 'decrease' ? currentSelling - val : currentSelling + val;
-                        }
-                        return Math.max(1, Math.round(next * 100) / 100);
-                    },
-                    previewPrice() {
-                        return this.calcAdjustedFor(1000, null);
-                    },
-                    formatMoney(num) {
-                        return Number(num).toLocaleString('tr-TR', { minimumFractionDigits: Number(num) % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 }) + ' ₺';
-                    },
-                    previewPercent() {
-                        const res = this.previewPrice();
-                        return Math.max(1, Math.round(((1000 - res) / 1000) * 100));
-                    }
-                }"
+                    };
+                };
+            </script>
+            <div x-data="batchPriceForm()"
                  class="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-6 sm:p-8">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-100 pb-5 mb-6 gap-2">
                     <div>
