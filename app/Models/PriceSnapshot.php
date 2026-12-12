@@ -16,6 +16,7 @@ class PriceSnapshot extends Model
         'show_discount',
         'action_value',
         'category_id',
+        'scope_label',
         'snapshot_data',
         'status',
         'user_id',
@@ -57,6 +58,16 @@ class PriceSnapshot extends Model
     public function isDecrease(): bool
     {
         return ($this->direction ?? 'increase') === 'decrease';
+    }
+
+    public function displayScope(): string
+    {
+        $scope = trim((string) ($this->scope_label ?? ''));
+        if ($scope !== '') {
+            return $scope;
+        }
+
+        return $this->category?->name ?? 'Tüm Çiçek Kataloğu';
     }
 
     public function formattedChangeLabel(): string

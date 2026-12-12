@@ -2730,4 +2730,149 @@ class StorefrontEnhancementsTest extends TestCase
             }
         }
     }
+
+    public function test_admin_bulk_pricing_can_search_products_across_categories_and_exclude_clicked_items(): void
+    {
+        $admin = User::firstOrCreate(
+            ['email' => 'admin@yenicicek.com'],
+            [
+                'name' => 'Florist Admin',
+                'password' => bcrypt('cicek123456'),
+                'is_admin' => true,
+                'role' => 'admin',
+            ]
+        );
+
+        $orchidCat = Category::create([
+            'name' => 'Test Orkideler',
+            'slug' => 'test-orkideler-batch',
+            'is_active' => true,
+        ]);
+
+        $bouquetCat = Category::create([
+            'name' => 'Test Buketler',
+            'slug' => 'test-buketler-batch',
+            'is_active' => true,
+        ]);
+
+        $orchidWhite = Product::create([
+            'category_id' => $orchidCat->id,
+            'name' => 'Beyaz Çift Dallı Orkide',
+            'slug' => 'beyaz-cift-dalli-orkide-test',
+            'price' => 1000,
+            'campaign_price' => null,
+            'stock' => 10,
+            'is_active' => true,
+        ]);
+
+        $orchidPurple = Product::create([
+            'category_id' => $orchidCat->id,
+            'name' => 'Mor Kraliyet Orkide',
+            'slug' => 'mor-kraliyet-orkide-test',
+            'price' => 1500,
+            'campaign_price' => null,
+            'stock' => 10,
+            'is_active' => true,
+        ]);
+
+        $mixedOrchidBox = Product::create([
+            'category_id' => $bouquetCat->id,
+            'name' => 'Lüks Orkide ve Gül Kutusu',
+            'slug' => 'luks-orkide-ve-gul-kutusu-test',
+            'price' => 2000,
+            'campaign_price' => null,
+            'stock' => 10,
+            'is_active' => true,
+        ]);
+
+        $roseBouquet = Product::create([
+            'category_id' => $bouquetCat->id,
+            'name' => 'Kırmızı Gül Buketi',
+            'slug' => 'kirmizi-gul-buketi-test',
+            'price' => 800,
+            'campaign_price' => null,
+            'stock' => 10,
+            'is_active' => true,
+        ]);
+
+        // 1. Sayfada arama ve tıklayarak hariç tutma arayüzü yüklenir
+        $this->actingAs($admin)
+            ->get(route('admin.prices.index'))
+            ->assertStatus(200)
+            ->assertSee('Ürün Ara &amp; Tıklayarak Hariç Tut', false)
+            ->assertSee('Beyaz Çift Dallı Orkide')
+            ->assertSee('Lüks Orkide ve Gül Kutusu');
+
+        // 2. Boş seçim gönderildiğinde doğrulama hatası döner
+        $this->actingAs($admin)
+            ->post(route('admin.prices.store'), [
+                'title' => 'Boş Seçim Testi',
+                'direction' => 'decrease',
+                'action_type' => 'percentage',
+                'action_value' => 20,
+                'has_product_selection' => '1',
+                'selected_product_ids_csv' => '',
+            ])
+            ->assertSessionHasErrors('selected_product_ids');
+
+        // 3. "Orkide" aramasıyla kategori bağımsız seçilen 2 ürüne %25 indirim uygula, Mor Orkide ve Gül Buketi hariç kalsın
+        $this->actingAs($admin)
+            ->post(route('admin.prices.store'), [
+                'title' => 'Orkide %25 Kampanyası',
+                'direction' => 'decrease',
+                'action_type' => 'percentage',
+                'action_value' => 25,
+                'show_discount' => '1',
+                'has_product_selection' => '1',
+                'selected_product_ids_csv' => $orchidWhite->id . ',' . $mixedOrchidBox->id,
+                'excluded_product_ids' => [$orchidPurple->id],
+                'scope_label' => 'Arama: "Orkide" • 2 Ürün (1 Hariç)',
+            ])
+            ->assertRedirect(route('admin.prices.index'));
+
+        $snap = PriceSnapshot::latest('id')->firstOrFail();
+        $this->assertSame('Arama: "Orkide" • 2 Ürün (1 Hariç)', $snap->displayScope());
+        $this->assertCount(2, $snap->snapshot_data);
+
+        $orchidWhite->refresh();
+        $mixedOrchidBox->refresh();
+        $orchidPurple->refresh();
+        $roseBouquet->refresh();
+
+        $this->assertEquals(750.0, (float) $orchidWhite->campaign_price);
+        $this->assertEquals(1500.0, (float) $mixedOrchidBox->campaign_price);
+        $this->assertEquals(1500.0, (float) $orchidPurple->price);
+        $this->assertNull($orchidPurple->campaign_price);
+        $this->assertEquals(800.0, (float) $roseBouquet->price);
+        $this->assertNull($roseBouquet->campaign_price);
+
+        // Rollback sonrası geri yüklenir
+        $this->actingAs($admin)
+            ->post(route('admin.prices.rollback', $snap))
+            ->assertRedirect(route('admin.prices.index'));
+
+        $orchidWhite->refresh();
+        $mixedOrchidBox->refresh();
+        $this->assertNull($orchidWhite->campaign_price);
+        $this->assertNull($mixedOrchidBox->campaign_price);
+
+        // 4. Kategori seçilip sadece tıklanan ürün hariç bırakılarak (excluded_product_ids) toplu net indirim uygulanır
+        $this->actingAs($admin)
+            ->post(route('admin.prices.store'), [
+                'title' => 'Orkide Kategorisi (-200 TL, Mor Hariç)',
+                'direction' => 'decrease',
+                'action_type' => 'fixed',
+                'action_value' => 200,
+                'show_discount' => '0',
+                'category_id' => $orchidCat->id,
+                'excluded_product_ids' => [$orchidPurple->id],
+            ])
+            ->assertRedirect(route('admin.prices.index'));
+
+        $orchidWhite->refresh();
+        $orchidPurple->refresh();
+        $this->assertEquals(800.0, (float) $orchidWhite->price);
+        $this->assertNull($orchidWhite->campaign_price);
+        $this->assertEquals(1500.0, (float) $orchidPurple->price);
+    }
 }

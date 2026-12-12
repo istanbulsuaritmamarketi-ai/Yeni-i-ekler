@@ -34,7 +34,29 @@ class BatchPriceController extends Controller
 
         $totalProductCount = Product::count();
 
-        return view('admin.prices.index', compact('activeSnapshot', 'snapshots', 'categories', 'totalProductCount'));
+        $catalogProducts = Product::with('category:id,name')
+            ->orderByDesc('is_active')
+            ->orderBy('name')
+            ->get()
+            ->map(fn (Product $product) => [
+                'id' => (int) $product->id,
+                'name' => $product->name,
+                'category_id' => $product->category_id ? (int) $product->category_id : null,
+                'category_name' => $product->category?->name ?? 'Genel',
+                'price' => (float) ($product->price ?? $product->base_price ?? 0),
+                'campaign_price' => $product->campaign_price !== null ? (float) $product->campaign_price : null,
+                'is_active' => (bool) $product->is_active,
+                'image_url' => $product->featured_thumb_url,
+            ])
+            ->values();
+
+        return view('admin.prices.index', compact(
+            'activeSnapshot',
+            'snapshots',
+            'categories',
+            'totalProductCount',
+            'catalogProducts'
+        ));
     }
 
     public function store(Request $request): RedirectResponse
@@ -47,6 +69,14 @@ class BatchPriceController extends Controller
             'action_value' => ['required', 'numeric', 'min:0.01', 'max:50000'],
             'show_discount' => ['nullable', 'boolean'],
             'category_id' => ['nullable', 'exists:categories,id'],
+            'scope_label' => ['nullable', 'string', 'max:180'],
+            'search_query' => ['nullable', 'string', 'max:120'],
+            'has_product_selection' => ['nullable', 'boolean'],
+            'selected_product_ids' => ['nullable', 'array'],
+            'selected_product_ids.*' => ['integer', 'exists:products,id'],
+            'selected_product_ids_csv' => ['nullable', 'string'],
+            'excluded_product_ids' => ['nullable', 'array'],
+            'excluded_product_ids.*' => ['integer'],
         ], [
             'title.required' => 'Lütfen bu fiyat değişikliği için bir başlık giriniz (Örn: Anneler Günü %20 Zam veya Kış İndirimi %15).',
             'action_value.required' => 'Lütfen artış veya indirim miktarını/yüzdesini giriniz.',
@@ -73,18 +103,71 @@ class BatchPriceController extends Controller
             ]);
         }
 
-        $query = Product::query();
-        if (! empty($validated['category_id'])) {
-            $query->where('category_id', $validated['category_id']);
+        $selectedIds = $this->resolveProductIdList(
+            $validated['selected_product_ids'] ?? null,
+            $validated['selected_product_ids_csv'] ?? null
+        );
+        $excludedIds = collect($validated['excluded_product_ids'] ?? [])
+            ->map(fn ($id) => (int) $id)
+            ->filter(fn ($id) => $id > 0)
+            ->unique()
+            ->values()
+            ->all();
+
+        $hasExplicitSelection = $request->boolean('has_product_selection')
+            || $request->has('selected_product_ids')
+            || $request->has('selected_product_ids_csv');
+
+        if ($hasExplicitSelection) {
+            $effectiveSelectedIds = empty($excludedIds)
+                ? $selectedIds
+                : array_values(array_diff($selectedIds, $excludedIds));
+
+            if (empty($effectiveSelectedIds)) {
+                return back()
+                    ->withInput()
+                    ->withErrors(['selected_product_ids' => 'Fiyat değişikliği uygulanacak en az 1 ürün seçili olmalıdır.']);
+            }
+
+            $query = Product::query()->whereIn('id', $effectiveSelectedIds);
+        } else {
+            $query = Product::query();
+            if (! empty($validated['category_id'])) {
+                $query->where('category_id', $validated['category_id']);
+            }
+            $searchQuery = trim((string) ($validated['search_query'] ?? ''));
+            if ($searchQuery !== '') {
+                $query->where(function ($q) use ($searchQuery) {
+                    $q->where('name', 'like', '%' . $searchQuery . '%')
+                        ->orWhereHas('category', fn ($catQ) => $catQ->where('name', 'like', '%' . $searchQuery . '%'));
+                });
+            }
+            if (! empty($excludedIds)) {
+                $query->whereNotIn('id', $excludedIds);
+            }
         }
 
         $products = $query->get();
 
         if ($products->isEmpty()) {
-            return back()->withErrors(['category_id' => 'Seçilen kritere uygun aktif ürün bulunamadı.']);
+            return back()
+                ->withInput()
+                ->withErrors(['category_id' => 'Seçilen arama, kategori veya hariç tutma kriterine uygun ürün bulunamadı.']);
         }
 
-        DB::transaction(function () use ($validated, $products, $direction, $actionType, $actionValue, $showDiscount) {
+        $resolvedScopeLabel = trim((string) ($validated['scope_label'] ?? ''));
+        if ($resolvedScopeLabel === '') {
+            if (! empty($validated['search_query'])) {
+                $resolvedScopeLabel = 'Arama: "' . trim((string) $validated['search_query']) . '" (' . $products->count() . ' Ürün)';
+            } elseif (! empty($excludedIds) || $hasExplicitSelection) {
+                $catName = ! empty($validated['category_id'])
+                    ? (Category::where('id', $validated['category_id'])->value('name') ?? 'Kategori')
+                    : 'Özel Seçim';
+                $resolvedScopeLabel = $catName . ' (' . $products->count() . ' Ürün)';
+            }
+        }
+
+        DB::transaction(function () use ($validated, $products, $direction, $actionType, $actionValue, $showDiscount, $resolvedScopeLabel) {
             $snapshotData = [];
 
             foreach ($products as $product) {
@@ -142,6 +225,7 @@ class BatchPriceController extends Controller
                 'show_discount' => $showDiscount,
                 'action_value' => $actionValue,
                 'category_id' => $validated['category_id'] ?? null,
+                'scope_label' => $resolvedScopeLabel !== '' ? $resolvedScopeLabel : null,
                 'snapshot_data' => $snapshotData,
                 'status' => 'active',
                 'user_id' => auth()->id(),
@@ -296,6 +380,24 @@ class BatchPriceController extends Controller
 
             return $variant;
         }, $variants);
+    }
+
+    /**
+     * @param  array<int, mixed>|null  $idArray
+     * @return array<int, int>
+     */
+    private function resolveProductIdList(?array $idArray, ?string $idCsv): array
+    {
+        $source = is_array($idArray) && ! empty($idArray)
+            ? $idArray
+            : array_filter(array_map('trim', explode(',', (string) $idCsv)), fn ($v) => $v !== '');
+
+        return collect($source)
+            ->map(fn ($id) => (int) $id)
+            ->filter(fn ($id) => $id > 0)
+            ->unique()
+            ->values()
+            ->all();
     }
 
     private function flushPricingCaches(): void
