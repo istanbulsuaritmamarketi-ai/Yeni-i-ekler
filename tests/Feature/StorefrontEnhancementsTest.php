@@ -13,6 +13,7 @@ use App\Models\FeatureFlag;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Page;
+use App\Models\PriceSnapshot;
 use App\Models\Product;
 use App\Models\Region;
 use App\Models\Review;
@@ -1333,6 +1334,7 @@ class StorefrontEnhancementsTest extends TestCase
             ->getContent();
 
         $this->assertStringContainsString('tel:+908503020651', $homeHtml);
+        $this->assertStringContainsString('https://wa.me/908503020651?text=Merhaba', $homeHtml);
 
         $this->get(route('contact'))
             ->assertStatus(200)
@@ -1340,6 +1342,7 @@ class StorefrontEnhancementsTest extends TestCase
             ->assertSee('Sultaniye Mah. Doğan Araslı Blv. No: 152 A, Esenyurt / İstanbul')
             ->assertSee('+90 850 302 06 51')
             ->assertSee('tazebuketler@gmail.com')
+            ->assertSee('https://wa.me/908503020651?text=Merhaba', false)
             ->assertDontSee('destek@tazebuketler.com')
             ->assertDontSee('0850 300 34 34');
 
@@ -2348,5 +2351,383 @@ class StorefrontEnhancementsTest extends TestCase
             ->getContent();
 
         $this->assertStringNotContainsString('Cenaze ve Merasime Çelenk', $homeHtml);
+    }
+
+    public function test_istanbul_only_delivery_mode_shows_out_of_area_addresses_as_undeliverable_and_blocks_orders(): void
+    {
+        FeatureFlag::updateOrCreate(['key' => 'online_sales'], ['name' => 'Online Satış', 'is_enabled' => true]);
+        $admin = User::factory()->create(['is_admin' => true, 'role' => 'superadmin']);
+        $product = Product::where('is_active', true)->where('in_stock', true)->firstOrFail();
+
+        // Seed minimal provinces if Ankara is missing in minimal test fixture
+        Region::firstOrCreate(['city' => 'İstanbul', 'name' => 'Esenyurt'], ['is_active' => false]);
+        Region::firstOrCreate(['city' => 'İstanbul', 'name' => 'Kadıköy'], ['is_active' => false]);
+        $cankaya = Region::firstOrCreate(['city' => 'Ankara', 'name' => 'Çankaya'], ['is_active' => true]);
+
+        // 1. Admin preset: Sadece İstanbul açık, diğer tüm TR kapalı
+        $this->actingAs($admin)
+            ->get(route('admin.regions.index'))
+            ->assertStatus(200)
+            ->assertSee("Sadece İstanbul'u Aç", false);
+
+        $this->actingAs($admin)
+            ->post(route('admin.regions.toggleAll'), ['action' => 'only_istanbul'])
+            ->assertRedirect();
+
+        $this->assertGreaterThan(0, Region::where('city', 'İstanbul')->where('is_active', true)->count());
+        $this->assertSame(0, Region::where('city', 'İstanbul')->where('is_active', false)->count());
+        $this->assertSame(0, Region::where('city', '!=', 'İstanbul')->where('is_active', true)->count());
+
+        // 2. Popüler öneriler boş arama yaptığında dolu gelmeli (hiçbir zaman boş kalmamalı)
+        $popularJson = $this->getJson(route('api.locationSearch', ['q' => '']))
+            ->assertStatus(200)
+            ->json('results');
+        $this->assertNotEmpty($popularJson);
+        $this->assertTrue((bool) ($popularJson[0]['deliverable'] ?? false));
+
+        // 3. Google Haritalar açık adresleri (kapalı şehir dahil) göstermeli, ancak kapalıyı deliverable=false işaretlemeli
+        \App\Models\Setting::set('google_places_api_key', 'AIzaTestMapsKeyIstanbulOnly');
+        \Illuminate\Support\Facades\Http::fake([
+            'maps.googleapis.com/*' => \Illuminate\Support\Facades\Http::response([
+                'predictions' => [
+                    [
+                        'description' => 'Atatürk Blv., Kızılay, Çankaya/Ankara, Türkiye',
+                        'structured_formatting' => [
+                            'main_text' => 'Atatürk Blv., Kızılay',
+                            'secondary_text' => 'Çankaya/Ankara, Türkiye',
+                        ],
+                    ],
+                    [
+                        'description' => 'Doğan Araslı Blv., Esenyurt/İstanbul, Türkiye',
+                        'structured_formatting' => [
+                            'main_text' => 'Doğan Araslı Blv.',
+                            'secondary_text' => 'Esenyurt/İstanbul, Türkiye',
+                        ],
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $addrRes = $this->getJson(route('api.locationSearch', ['q' => 'Atatürk Bulvarı', 'mode' => 'address']))
+            ->assertStatus(200)
+            ->json('results');
+
+        $closedMatch = collect($addrRes)->first(fn ($r) => str_contains($r['full_address'] ?? '', 'Kızılay'));
+        $openMatch = collect($addrRes)->first(fn ($r) => str_contains($r['full_address'] ?? '', 'Esenyurt'));
+
+        $this->assertNotNull($closedMatch);
+        $this->assertFalse((bool) ($closedMatch['deliverable'] ?? true));
+        $this->assertNotEmpty($closedMatch['unavailable_reason']);
+
+        $this->assertNotNull($openMatch);
+        $this->assertTrue((bool) ($openMatch['deliverable'] ?? false));
+
+        // 4. Kapalı bölge seçilemez, sepete bağlanamaz ve ödemeye/siparişe geçemez
+        $this->postJson(route('api.setDeliveryRegion'), [
+            'region_id' => $cankaya->id,
+        ])->assertStatus(422);
+
+        $this->postJson(route('cart.add', $product->id), [
+            'quantity' => 1,
+            'region_id' => $cankaya->id,
+        ])->assertStatus(422);
+
+        $esenyurt = Region::where('city', 'İstanbul')->where('name', 'Esenyurt')->firstOrFail();
+        $this->postJson(route('cart.add', $product->id), [
+            'quantity' => 1,
+            'region_id' => $esenyurt->id,
+        ])->assertStatus(200);
+
+        $this->withSession(['checkout_guest' => true])
+            ->post(route('checkout.process'), [
+                'customer_name' => 'Test Alıcı',
+                'customer_phone' => '05321112233',
+                'address' => 'Kızılay Cad. No:5',
+                'region_id' => $cankaya->id,
+            ])
+            ->assertSessionHasErrors('region_id');
+    }
+
+    public function test_admin_bulk_pricing_supports_percentage_and_fixed_discounts_with_visibility_toggle_and_rollback(): void
+    {
+        $admin = User::firstOrCreate(
+            ['email' => 'admin@yenicicek.com'],
+            [
+                'name' => 'Florist Admin',
+                'password' => bcrypt('cicek123456'),
+                'is_admin' => true,
+                'role' => 'admin',
+            ]
+        );
+
+        $category = Category::create([
+            'name' => 'Toplu İndirim Test Kategorisi',
+            'slug' => 'toplu-indirim-test-kategorisi',
+            'is_active' => true,
+        ]);
+
+        $p1 = Product::create([
+            'category_id' => $category->id,
+            'name' => 'Test Kırmızı Güller',
+            'slug' => 'test-kirmizi-guller-batch',
+            'price' => 1000,
+            'campaign_price' => null,
+            'stock' => 20,
+            'is_active' => true,
+            'variants' => [
+                ['key' => 'klasik', 'label' => 'Klasik', 'price' => 1000, 'campaign_price' => null, 'is_default' => true],
+                ['key' => 'luks', 'label' => 'Lüks', 'price' => 1500, 'campaign_price' => null, 'is_default' => false],
+            ],
+        ]);
+
+        $p2 = Product::create([
+            'category_id' => $category->id,
+            'name' => 'Test Orkide Kampanyalı',
+            'slug' => 'test-orkide-kampanyali-batch',
+            'price' => 1200,
+            'campaign_price' => 1000,
+            'stock' => 20,
+            'is_active' => true,
+        ]);
+
+        $p3 = Product::create([
+            'category_id' => $category->id,
+            'name' => 'Test Mini Sukulent',
+            'slug' => 'test-mini-sukulent-batch',
+            'price' => 100,
+            'campaign_price' => null,
+            'stock' => 20,
+            'is_active' => true,
+        ]);
+
+        // 1. Admin UI yüklenir ve yön / görünüm seçenekleri görünür
+        $this->actingAs($admin)
+            ->get(route('admin.prices.index'))
+            ->assertStatus(200)
+            ->assertSee('Fiyat Artır (Zam)')
+            ->assertSee('Fiyat Azalt (İndirim)')
+            ->assertSee('İndirimi Göster (Kampanya Modu)')
+            ->assertSee('İndirimi Gizle (Sadece Yeni Net Fiyat)');
+
+        // 2. %100 ve üzeri indirim reddedilir
+        $this->actingAs($admin)
+            ->post(route('admin.prices.store'), [
+                'title' => 'Geçersiz İndirim',
+                'direction' => 'decrease',
+                'action_type' => 'percentage',
+                'action_value' => 100,
+                'show_discount' => '1',
+                'category_id' => $category->id,
+            ])
+            ->assertSessionHasErrors('action_value');
+
+        $this->assertSame(0, PriceSnapshot::count());
+
+        // 3. Yüzdelik (%20) İndirim + Vitrinde Göster (show_discount=1)
+        $this->actingAs($admin)
+            ->post(route('admin.prices.store'), [
+                'title' => 'Hafta Sonu %20 İndirim',
+                'special_occasion' => 'hafta_sonu',
+                'direction' => 'decrease',
+                'action_type' => 'percentage',
+                'action_value' => 20,
+                'show_discount' => '1',
+                'category_id' => $category->id,
+            ])
+            ->assertRedirect(route('admin.prices.index'));
+
+        $snapPercentVisible = PriceSnapshot::latest('id')->firstOrFail();
+        $this->assertSame('decrease', $snapPercentVisible->direction);
+        $this->assertTrue($snapPercentVisible->show_discount);
+        $this->assertSame('-%20', $snapPercentVisible->formattedChangeLabel());
+
+        $p1->refresh();
+        $p2->refresh();
+        $p3->refresh();
+
+        $this->assertEquals(1000.0, (float) $p1->price);
+        $this->assertEquals(800.0, (float) $p1->campaign_price);
+        $this->assertSame(20, $p1->discount_percent);
+        $this->assertEquals(800.0, (float) $p1->variants[0]['campaign_price']);
+        $this->assertEquals(1200.0, (float) $p1->variants[1]['campaign_price']);
+
+        $this->assertEquals(1200.0, (float) $p2->price);
+        $this->assertEquals(800.0, (float) $p2->campaign_price);
+        $this->assertEquals(100.0, (float) $p3->price);
+        $this->assertEquals(80.0, (float) $p3->campaign_price);
+
+        // Vitrinde çizili eski fiyat ve %20 rozeti görünür
+        $this->get(route('product.show', $p1->slug))
+            ->assertStatus(200)
+            ->assertSee('discount_percent: 20', false);
+
+        // Rollback tüm fiyatları ve varyantları geri alır
+        $this->actingAs($admin)
+            ->post(route('admin.prices.rollback', $snapPercentVisible))
+            ->assertRedirect(route('admin.prices.index'));
+
+        $p1->refresh();
+        $p2->refresh();
+        $p3->refresh();
+
+        $this->assertEquals(1000.0, (float) $p1->price);
+        $this->assertNull($p1->campaign_price);
+        $this->assertNull($p1->variants[0]['campaign_price']);
+        $this->assertNull($p1->variants[1]['campaign_price']);
+        $this->assertEquals(1200.0, (float) $p2->price);
+        $this->assertEquals(1000.0, (float) $p2->campaign_price);
+        $this->assertEquals(100.0, (float) $p3->price);
+        $this->assertNull($p3->campaign_price);
+
+        // 4. Sabit (-150 TL) İndirim + İndirim Gizli / Net Fiyat (show_discount=0) + Alt Sınır (1 TL) Koruması
+        $this->actingAs($admin)
+            ->post(route('admin.prices.store'), [
+                'title' => 'Sessiz -150 TL Fiyat Güncellemesi',
+                'direction' => 'decrease',
+                'action_type' => 'fixed',
+                'action_value' => 150,
+                'show_discount' => '0',
+                'category_id' => $category->id,
+            ])
+            ->assertRedirect(route('admin.prices.index'));
+
+        $snapFixedHidden = PriceSnapshot::latest('id')->firstOrFail();
+        $this->assertSame('decrease', $snapFixedHidden->direction);
+        $this->assertFalse($snapFixedHidden->show_discount);
+
+        $p1->refresh();
+        $p2->refresh();
+        $p3->refresh();
+
+        $this->assertEquals(850.0, (float) $p1->price);
+        $this->assertNull($p1->campaign_price);
+        $this->assertNull($p1->discount_percent);
+        $this->assertEquals(1350.0, (float) $p1->variants[1]['price']);
+        $this->assertNull($p1->variants[1]['campaign_price']);
+
+        $this->assertEquals(850.0, (float) $p2->price);
+        $this->assertNull($p2->campaign_price);
+
+        // 100 - 150 <= 0 olmamalı, 1 TL taban fiyat korunmalı
+        $this->assertEquals(1.0, (float) $p3->price);
+        $this->assertNull($p3->campaign_price);
+
+        // Vitrin ürün sayfasında indirim gizli olmalı
+        $this->get(route('product.show', $p1->slug))
+            ->assertStatus(200)
+            ->assertSee('discount_percent: null', false);
+
+        // Rollback orijinal fiyatları ve p2'nin önceki kampanya fiyatını geri getirir
+        $this->actingAs($admin)
+            ->post(route('admin.prices.rollback', $snapFixedHidden))
+            ->assertRedirect(route('admin.prices.index'));
+
+        $p1->refresh();
+        $p2->refresh();
+        $p3->refresh();
+
+        $this->assertEquals(1000.0, (float) $p1->price);
+        $this->assertNull($p1->campaign_price);
+        $this->assertEquals(1500.0, (float) $p1->variants[1]['price']);
+        $this->assertEquals(1200.0, (float) $p2->price);
+        $this->assertEquals(1000.0, (float) $p2->campaign_price);
+        $this->assertEquals(100.0, (float) $p3->price);
+
+        // 5. Geriye dönük uyumluluk: direction gönderilmeden +10% zam normal çalışır
+        $this->actingAs($admin)
+            ->post(route('admin.prices.store'), [
+                'title' => 'Özel Gün %10 Zam',
+                'action_type' => 'percentage',
+                'action_value' => 10,
+                'category_id' => $category->id,
+            ])
+            ->assertRedirect(route('admin.prices.index'));
+
+        $p1->refresh();
+        $p2->refresh();
+        $this->assertEquals(1100.0, (float) $p1->price);
+        $this->assertEquals(1320.0, (float) $p2->price);
+        $this->assertEquals(1100.0, (float) $p2->campaign_price);
+    }
+
+    public function test_homepage_seo_and_search_ads_kit_highlight_taze_cicekler_en_uygun_buketler_and_taze_buket(): void
+    {
+        $admin = User::firstOrCreate(
+            ['email' => 'admin@yenicicek.com'],
+            [
+                'name' => 'Florist Admin',
+                'password' => bcrypt('cicek123456'),
+                'is_admin' => true,
+                'role' => 'admin',
+            ]
+        );
+
+        // Migration mantığını test et: eski varsayılan değerler yeni başlık/açıklamaya güncellenir
+        Setting::updateOrCreate(
+            ['key' => 'site_title'],
+            ['value' => 'TazeBuketler.com — Aynı Gün Taze Çiçek & Hediye Siparişi']
+        );
+        Setting::whereIn('key', ['seo_title', 'seo_description'])->delete();
+
+        $migration = require database_path('migrations/2026_12_13_015500_update_homepage_seo_title_and_description.php');
+        $migration->up();
+
+        $this->assertSame(
+            'TazeBuketler.com — Taze Çiçekler & En Uygun Buketler',
+            Setting::get('seo_title')
+        );
+        $this->assertSame(
+            'TazeBuketler.com — Taze Çiçekler & En Uygun Buketler',
+            Setting::get('site_title')
+        );
+        $this->assertGreaterThanOrEqual(120, mb_strlen((string) Setting::get('seo_description')));
+
+        // 1. Ana sayfa <title>, meta description ve Schema alternateName çıktısı
+        $homeRes = $this->get('/')
+            ->assertStatus(200)
+            ->assertSee('TazeBuketler.com — Taze Çiçekler &amp; En Uygun Buketler', false)
+            ->assertSee('Taze buket, en uygun çiçekler ve en uygun buketler', false)
+            ->assertSee('"alternateName":["Taze Buket","Taze Buketler","TazeBuketler"]', false);
+
+        $this->assertNotNull($homeRes);
+
+        // 2. SEO panelinde varsayılan alanlar güncellenmiş görünür
+        $this->actingAs($admin)
+            ->get(route('admin.marketing.seo'))
+            ->assertStatus(200)
+            ->assertSee('Taze Çiçekler')
+            ->assertSee('En Uygun Buketler');
+
+        // 3. Google Ads paketinde Marka / Taze Buket grubu yer alır ve tüm başlık/açıklama limitleri uygundur
+        $adsRes = $this->actingAs($admin)
+            ->get(route('admin.marketing.ads'))
+            ->assertStatus(200)
+            ->assertSee('marka-taze-buket')
+            ->assertSee('Taze Buket — TazeBuketler.com')
+            ->assertSee('En Uygun Buketler Burada');
+
+        $kit = $adsRes->viewData('searchAdsKit');
+        $this->assertNotEmpty($kit['ad_groups']);
+
+        $brandGroup = collect($kit['ad_groups'])->firstWhere('key', 'marka-taze-buket');
+        $this->assertNotNull($brandGroup);
+        $this->assertContains('[taze buket]', $brandGroup['keywords']);
+
+        foreach ($kit['ad_groups'] as $group) {
+            foreach ($group['headlines'] as $headline) {
+                $this->assertLessThanOrEqual(
+                    30,
+                    mb_strlen($headline),
+                    "Google Ads başlığı 30 karakteri aşıyor: {$headline}"
+                );
+            }
+            foreach ($group['descriptions'] as $desc) {
+                $this->assertLessThanOrEqual(
+                    90,
+                    mb_strlen($desc),
+                    "Google Ads açıklaması 90 karakteri aşıyor: {$desc}"
+                );
+            }
+        }
     }
 }

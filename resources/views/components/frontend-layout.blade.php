@@ -18,17 +18,20 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     @php
-        $pageTitle = $title ?? ($siteSettings['seo_title'] ?? ($siteSettings['site_title'] ?? 'TazeBuketler.com — Aynı Gün Taze Çiçek & Hediye Siparişi'));
+        $seoTitleSetting = trim((string) ($siteSettings['seo_title'] ?? ''));
+        $siteTitleSetting = trim((string) ($siteSettings['site_title'] ?? ''));
+        $pageTitle = $title ?? ($seoTitleSetting !== '' ? $seoTitleSetting : ($siteTitleSetting !== '' ? $siteTitleSetting : 'TazeBuketler.com — Taze Çiçekler & En Uygun Buketler'));
         $rawDesc = trim((string) ($description ?? ($siteSettings['seo_description'] ?? ($siteSettings['site_slogan'] ?? ''))));
         $pageDescription = mb_strlen($rawDesc) >= 120
             ? $rawDesc
-            : 'TazeBuketler.com ile aynı gün taze çiçek ve hediye siparişi verin. Gül buketi, orkide ve papatya çeşitleri fotoğraflı onay garantisiyle hızlı teslim edilir.';
+            : 'Taze buket, en uygun çiçekler ve en uygun buketler TazeBuketler.com\'da! Gül, orkide ve papatyalar aynı gün ücretsiz teslimat ve foto onayıyla kapıda.';
         $metaKeywords = trim((string) ($siteSettings['seo_keywords'] ?? ''));
         $metaRobots = trim((string) ($siteSettings['seo_robots'] ?? '')) ?: 'index, follow';
         $canonicalUrl = $canonical ?? url()->current();
         $ogImage = $image ?? asset('images/logo.png');
         $businessPhone = $siteSettings['phone'] ?? '+90 850 302 06 51';
         $businessWhatsapp = preg_replace('/\D+/', '', (string) ($siteSettings['whatsapp'] ?? '908503020651')) ?: '908503020651';
+        $businessWhatsappChatUrl = 'https://wa.me/' . $businessWhatsapp . '?text=' . rawurlencode('Merhaba, TazeBuketler.com üzerinden çiçek siparişi ve destek almak istiyorum.');
         $businessEmail = $siteSettings['email'] ?? 'tazebuketler@gmail.com';
         $businessCompany = trim((string) ($siteSettings['company_name'] ?? '')) ?: 'Yunus Uzar — TazeBuketler.com';
         $businessAddress = trim((string) ($siteSettings['address'] ?? '')) ?: 'Sultaniye Mah. Doğan Araslı Blv. No: 152 A, Esenyurt / İstanbul';
@@ -140,6 +143,7 @@
                     '@id' => url('/') . '/#website',
                     'url' => url('/'),
                     'name' => 'TazeBuketler.com',
+                    'alternateName' => ['Taze Buket', 'Taze Buketler', 'TazeBuketler'],
                     'inLanguage' => 'tr-TR',
                     'publisher' => ['@id' => url('/') . '/#organization'],
                     'potentialAction' => [
@@ -889,7 +893,7 @@
                         TazeBuketler.com, sevdiklerinize en taze duyguları ulaştırmak için taze mezat çiçekleri, özenli el bağlama buketler ve fotoğraflı teslimat güvencesi sunar.
                     </p>
                     <div class="flex gap-2.5 mt-6">
-                        <a href="https://wa.me/{{ $businessWhatsapp }}" target="_blank" rel="noopener" aria-label="WhatsApp Sipariş Hattı" class="w-9 h-9 bg-emerald-700 hover:bg-emerald-600 rounded-xl flex items-center justify-center text-white transition">
+                        <a href="{{ $businessWhatsappChatUrl }}" target="_blank" rel="noopener" aria-label="WhatsApp Sipariş Hattı" class="w-9 h-9 bg-emerald-700 hover:bg-emerald-600 rounded-xl flex items-center justify-center text-white transition">
                             <svg class="w-4 h-4" viewBox="0 0 448 512" fill="currentColor" aria-hidden="true"><path d="M380.9 97.1C339 55.1 283.2 32 223.9 32c-122.4 0-222 99.6-222 222 0 39.1 10.2 77.3 29.6 111L0 480l117.7-30.9c32.4 17.7 68.9 27 106.1 27h.1c122.3 0 224.1-99.6 224.1-222 0-59.3-25.2-115-67.1-157zm-157 341.6c-33.2 0-65.7-8.9-94-25.7l-6.7-4-69.8 18.3L72 359.2l-4.4-7c-18.5-29.4-28.2-63.3-28.2-98.2 0-101.7 82.8-184.5 184.6-184.5 49.3 0 95.6 19.2 130.4 54.1 34.8 34.9 56.2 81.2 56.1 130.5 0 101.8-84.9 184.6-186.6 184.6zm101.2-138.2c-5.5-2.8-32.8-16.2-37.9-18-5.1-1.9-8.8-2.8-12.5 2.8-3.7 5.6-14.3 18-17.6 21.8-3.2 3.7-6.5 4.2-12 1.4-32.6-16.3-54-29.1-75.5-66-5.7-9.8 5.7-9.1 16.3-30.3 1.8-3.7.9-6.9-.5-9.7-1.4-2.8-12.5-30.1-17.1-41.2-4.5-10.8-9.1-9.3-12.5-9.5-3.2-.2-6.9-.2-10.6-.2-3.7 0-9.7 1.4-14.8 6.9-5.1 5.6-19.4 19-19.4 46.3 0 27.3 19.9 53.7 22.6 57.4 2.8 3.7 39.1 59.7 94.8 83.8 35.2 15.2 49 16.5 66.6 13.9 10.7-1.6 32.8-13.4 37.4-26.4 4.6-13 4.6-24.1 3.2-26.4-1.3-2.5-5-3.9-10.5-6.6z"/></svg>
                         </a>
                         <a href="{{ $siteSettings['instagram_url'] ?? 'https://instagram.com/tazebuketler' }}" target="_blank" rel="noopener" class="w-9 h-9 bg-rose-600 hover:bg-rose-500 rounded-xl flex items-center justify-center text-white transition" aria-label="Instagram">
@@ -941,7 +945,7 @@
                             </span>
                             <div>
                                 <span class="text-[10px] text-slate-300 block font-bold">WhatsApp Sipariş</span>
-                                <a href="https://wa.me/{{ $businessWhatsapp }}" target="_blank" rel="noopener" class="font-extrabold text-white text-sm hover:text-emerald-300 transition">{{ $businessPhone }}</a>
+                                <a href="{{ $businessWhatsappChatUrl }}" target="_blank" rel="noopener" class="font-extrabold text-white text-sm hover:text-emerald-300 transition">{{ $businessPhone }}</a>
                             </div>
                         </li>
                         <li class="flex items-center gap-3">
@@ -997,7 +1001,7 @@
             <i class="fas fa-truck text-base"></i>
             <span class="text-[10px] font-bold">Takip</span>
         </a>
-        <a href="https://wa.me/{{ $businessWhatsapp }}" target="_blank" rel="noopener" class="flex flex-col items-center gap-0.5 p-1 text-emerald-700">
+        <a href="{{ $businessWhatsappChatUrl }}" target="_blank" rel="noopener" class="flex flex-col items-center gap-0.5 p-1 text-emerald-700">
             <svg class="w-4 h-4 my-0.5" viewBox="0 0 448 512" fill="currentColor" aria-hidden="true"><path d="M380.9 97.1C339 55.1 283.2 32 223.9 32c-122.4 0-222 99.6-222 222 0 39.1 10.2 77.3 29.6 111L0 480l117.7-30.9c32.4 17.7 68.9 27 106.1 27h.1c122.3 0 224.1-99.6 224.1-222 0-59.3-25.2-115-67.1-157zm-157 341.6c-33.2 0-65.7-8.9-94-25.7l-6.7-4-69.8 18.3L72 359.2l-4.4-7c-18.5-29.4-28.2-63.3-28.2-98.2 0-101.7 82.8-184.5 184.6-184.5 49.3 0 95.6 19.2 130.4 54.1 34.8 34.9 56.2 81.2 56.1 130.5 0 101.8-84.9 184.6-186.6 184.6zm101.2-138.2c-5.5-2.8-32.8-16.2-37.9-18-5.1-1.9-8.8-2.8-12.5 2.8-3.7 5.6-14.3 18-17.6 21.8-3.2 3.7-6.5 4.2-12 1.4-32.6-16.3-54-29.1-75.5-66-5.7-9.8 5.7-9.1 16.3-30.3 1.8-3.7.9-6.9-.5-9.7-1.4-2.8-12.5-30.1-17.1-41.2-4.5-10.8-9.1-9.3-12.5-9.5-3.2-.2-6.9-.2-10.6-.2-3.7 0-9.7 1.4-14.8 6.9-5.1 5.6-19.4 19-19.4 46.3 0 27.3 19.9 53.7 22.6 57.4 2.8 3.7 39.1 59.7 94.8 83.8 35.2 15.2 49 16.5 66.6 13.9 10.7-1.6 32.8-13.4 37.4-26.4 4.6-13 4.6-24.1 3.2-26.4-1.3-2.5-5-3.9-10.5-6.6z"/></svg>
             <span class="text-[10px] font-bold">Destek</span>
         </a>
@@ -1012,7 +1016,7 @@
     </div>
 
     <!-- MASAÜSTÜ SOL ALT YÜZEN WHATSAPP DESTEK BUTONU -->
-    <a href="https://wa.me/{{ $businessWhatsapp }}" target="_blank" rel="noopener"
+    <a href="{{ $businessWhatsappChatUrl }}" target="_blank" rel="noopener"
        aria-label="WhatsApp Destek"
        class="hidden lg:flex fixed {{ request()->routeIs('product.show') ? 'bottom-24' : 'bottom-4' }} left-3 z-40 w-11 h-11 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white shadow-xl items-center justify-center text-xl transition hover:scale-105">
         <svg class="w-5 h-5" viewBox="0 0 448 512" fill="currentColor" aria-hidden="true"><path d="M380.9 97.1C339 55.1 283.2 32 223.9 32c-122.4 0-222 99.6-222 222 0 39.1 10.2 77.3 29.6 111L0 480l117.7-30.9c32.4 17.7 68.9 27 106.1 27h.1c122.3 0 224.1-99.6 224.1-222 0-59.3-25.2-115-67.1-157zm-157 341.6c-33.2 0-65.7-8.9-94-25.7l-6.7-4-69.8 18.3L72 359.2l-4.4-7c-18.5-29.4-28.2-63.3-28.2-98.2 0-101.7 82.8-184.5 184.6-184.5 49.3 0 95.6 19.2 130.4 54.1 34.8 34.9 56.2 81.2 56.1 130.5 0 101.8-84.9 184.6-186.6 184.6zm101.2-138.2c-5.5-2.8-32.8-16.2-37.9-18-5.1-1.9-8.8-2.8-12.5 2.8-3.7 5.6-14.3 18-17.6 21.8-3.2 3.7-6.5 4.2-12 1.4-32.6-16.3-54-29.1-75.5-66-5.7-9.8 5.7-9.1 16.3-30.3 1.8-3.7.9-6.9-.5-9.7-1.4-2.8-12.5-30.1-17.1-41.2-4.5-10.8-9.1-9.3-12.5-9.5-3.2-.2-6.9-.2-10.6-.2-3.7 0-9.7 1.4-14.8 6.9-5.1 5.6-19.4 19-19.4 46.3 0 27.3 19.9 53.7 22.6 57.4 2.8 3.7 39.1 59.7 94.8 83.8 35.2 15.2 49 16.5 66.6 13.9 10.7-1.6 32.8-13.4 37.4-26.4 4.6-13 4.6-24.1 3.2-26.4-1.3-2.5-5-3.9-10.5-6.6z"/></svg>
@@ -1144,7 +1148,7 @@
                         <a href="{{ route('cart.index') }}" class="p-2.5 rounded-sm bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 flex items-center gap-2">
                             <i class="fas fa-shopping-bag text-rose-600"></i> Sepetim
                         </a>
-                        <a href="https://wa.me/{{ $businessWhatsapp }}" target="_blank" class="p-2.5 rounded-sm bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 flex items-center gap-2">
+                        <a href="{{ $businessWhatsappChatUrl }}" target="_blank" class="p-2.5 rounded-sm bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 flex items-center gap-2">
                             <svg class="w-3.5 h-3.5 text-emerald-600 shrink-0" viewBox="0 0 448 512" fill="currentColor" aria-hidden="true"><path d="M380.9 97.1C339 55.1 283.2 32 223.9 32c-122.4 0-222 99.6-222 222 0 39.1 10.2 77.3 29.6 111L0 480l117.7-30.9c32.4 17.7 68.9 27 106.1 27h.1c122.3 0 224.1-99.6 224.1-222 0-59.3-25.2-115-67.1-157zm-157 341.6c-33.2 0-65.7-8.9-94-25.7l-6.7-4-69.8 18.3L72 359.2l-4.4-7c-18.5-29.4-28.2-63.3-28.2-98.2 0-101.7 82.8-184.5 184.6-184.5 49.3 0 95.6 19.2 130.4 54.1 34.8 34.9 56.2 81.2 56.1 130.5 0 101.8-84.9 184.6-186.6 184.6zm101.2-138.2c-5.5-2.8-32.8-16.2-37.9-18-5.1-1.9-8.8-2.8-12.5 2.8-3.7 5.6-14.3 18-17.6 21.8-3.2 3.7-6.5 4.2-12 1.4-32.6-16.3-54-29.1-75.5-66-5.7-9.8 5.7-9.1 16.3-30.3 1.8-3.7.9-6.9-.5-9.7-1.4-2.8-12.5-30.1-17.1-41.2-4.5-10.8-9.1-9.3-12.5-9.5-3.2-.2-6.9-.2-10.6-.2-3.7 0-9.7 1.4-14.8 6.9-5.1 5.6-19.4 19-19.4 46.3 0 27.3 19.9 53.7 22.6 57.4 2.8 3.7 39.1 59.7 94.8 83.8 35.2 15.2 49 16.5 66.6 13.9 10.7-1.6 32.8-13.4 37.4-26.4 4.6-13 4.6-24.1 3.2-26.4-1.3-2.5-5-3.9-10.5-6.6z"/></svg> WhatsApp
                         </a>
                     </div>

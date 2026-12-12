@@ -27,11 +27,11 @@
                 @csrf
 
                 @php
-                    $defaultSeoTitle = trim((string) ($settings['seo_title'] ?? '')) ?: 'TazeBuketler.com — Aynı Gün Taze Çiçek & Hediye Siparişi';
-                    $defaultSeoDesc = trim((string) ($settings['seo_description'] ?? '')) ?: 'TazeBuketler.com ile aynı gün taze çiçek ve hediye siparişi verin. Gül buketi, orkide ve papatya çeşitleri fotoğraflı onay garantisiyle hızlı teslim edilir.';
+                    $defaultSeoTitle = trim((string) ($settings['seo_title'] ?? '')) ?: 'TazeBuketler.com — Taze Çiçekler & En Uygun Buketler';
+                    $defaultSeoDesc = trim((string) ($settings['seo_description'] ?? '')) ?: 'Taze buket, en uygun çiçekler ve en uygun buketler TazeBuketler.com\'da! Gül, orkide ve papatyalar aynı gün ücretsiz teslimat ve foto onayıyla kapıda.';
                     $defaultFooterTags = trim((string) ($settings['seo_footer_tags'] ?? ''));
                     if ($defaultFooterTags === '' || preg_match('/su arıtma|membran|filtre|cihaz/i', $defaultFooterTags)) {
-                        $defaultFooterTags = 'taze buket, aynı gün çiçek siparişi, istanbul çiçekçi, kırmızı gül buketi, orkide siparişi, vazoda çiçekler, kutuda güller, papatya buketi, sevgiliye çiçek, doğum günü çiçeği, açılış çelengi, fotoğraflı çiçek onayı, esenyurt çiçekçi, kadıköy çiçek siparişi, beşiktaş çiçek gönder, üsküdar çiçekçi, bakırköy çiçek siparişi, ataşehir çiçek, beyoğlu çiçekçi, şişli çiçek gönder';
+                        $defaultFooterTags = 'taze buket, taze çiçekler, en uygun çiçekler, en uygun buketler, aynı gün çiçek siparişi, istanbul çiçekçi, kırmızı gül buketi, orkide siparişi, vazoda çiçekler, kutuda güller, papatya buketi, sevgiliye çiçek, doğum günü çiçeği, açılış çelengi, fotoğraflı çiçek onayı, esenyurt çiçekçi, kadıköy çiçek siparişi, beşiktaş çiçek gönder, üsküdar çiçekçi, bakırköy çiçek siparişi, ataşehir çiçek, beyoğlu çiçekçi, şişli çiçek gönder';
                     }
                 @endphp
 

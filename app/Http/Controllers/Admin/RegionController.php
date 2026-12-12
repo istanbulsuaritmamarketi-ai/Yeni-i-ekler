@@ -4,12 +4,18 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Region;
+use App\Services\LocationSearchService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class RegionController extends Controller
 {
+    private function flushRegionCaches(): void
+    {
+        Cache::forget('turkey_locations_all');
+        LocationSearchService::clearRegionCache();
+    }
     /**
      * 30 Büyükşehir Listesi
      */
@@ -97,7 +103,7 @@ class RegionController extends Controller
 
         $region->save();
 
-        Cache::forget('turkey_locations_all');
+        $this->flushRegionCaches();
 
         $statusText = $region->is_active ? 'teslimata açıldı' : 'teslimata kapatıldı';
         $message = "{$region->city} / {$region->name} ilçesi {$statusText}.";
@@ -128,7 +134,7 @@ class RegionController extends Controller
 
         $affected = Region::where('city', $city)->update(['is_active' => $status]);
 
-        Cache::forget('turkey_locations_all');
+        $this->flushRegionCaches();
 
         $statusText = $status ? 'teslimata açıldı' : 'teslimata kapatıldı';
 
@@ -141,12 +147,18 @@ class RegionController extends Controller
     public function toggleAll(Request $request)
     {
         $request->validate([
-            'action' => 'required|in:all_active,all_inactive,metropolitan',
+            'action' => 'required|in:all_active,all_inactive,metropolitan,only_istanbul',
         ]);
 
         $action = $request->input('action');
 
         switch ($action) {
+            case 'only_istanbul':
+                Region::where('city', 'İstanbul')->update(['is_active' => true]);
+                Region::where('city', '!=', 'İstanbul')->update(['is_active' => false]);
+                $message = 'Sadece İstanbul ilçeleri teslimata açıldı, diğer tüm iller kapatıldı.';
+                break;
+
             case 'all_active':
                 Region::query()->update(['is_active' => true]);
                 $message = 'Tüm Türkiye genelindeki 81 il ve tüm ilçeler teslimata açıldı.';
@@ -164,7 +176,7 @@ class RegionController extends Controller
                 break;
         }
 
-        Cache::forget('turkey_locations_all');
+        $this->flushRegionCaches();
 
         return back()->with('success', $message);
     }
@@ -188,7 +200,7 @@ class RegionController extends Controller
             $region->update(['is_active' => true]);
         }
 
-        Cache::forget('turkey_locations_all');
+        $this->flushRegionCaches();
 
         return back()->with('success', "{$request->city} - {$request->name} ilçesi sisteme eklendi.");
     }
@@ -202,7 +214,7 @@ class RegionController extends Controller
             'is_active' => $request->has('is_active'),
         ]);
 
-        Cache::forget('turkey_locations_all');
+        $this->flushRegionCaches();
 
         return redirect()->route('admin.regions.index', ['city' => $region->city])->with('success', 'Bölge durumu güncellendi.');
     }
@@ -236,7 +248,7 @@ class RegionController extends Controller
 
         $region->delete();
 
-        Cache::forget('turkey_locations_all');
+        $this->flushRegionCaches();
 
         return redirect()->route('admin.regions.index', ['city' => $city])->with('success', "{$city} / {$name} silindi.");
     }

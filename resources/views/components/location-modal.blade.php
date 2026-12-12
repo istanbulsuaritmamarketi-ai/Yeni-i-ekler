@@ -62,6 +62,11 @@
             this.loading = false;
         },
         async pick(item) {
+            if (!item || item.deliverable === false || !item.region_id) {
+                this.geoError = item?.unavailable_reason || 'Seçtiğiniz bölge şu anda teslimata kapalıdır. Yalnızca açık İstanbul ilçelerine teslimat ve sipariş kabul edilmektedir.';
+                return;
+            }
+            this.geoError = '';
             await $store.location.select(item);
             this.isOpen = false;
         },
@@ -151,21 +156,29 @@
             <div class="max-h-60 overflow-y-auto divide-y divide-slate-200/70 bg-white">
                 <template x-if="!loading && results.length === 0">
                     <div class="p-4 text-center text-xs text-slate-500">
-                        Eşleşen bölge bulunamadı. İlçe adı yazmayı deneyebilirsiniz (örn. Kadıköy, Beşiktaş, Çankaya).
+                        Eşleşen bölge bulunamadı. İstanbul içinden ilçe veya mahalle adı yazabilirsiniz (örn. Esenyurt, Beylikdüzü, Kadıköy).
                     </div>
                 </template>
 
-                <template x-for="(item, idx) in results" :key="'loc-' + idx + '-' + item.region_id">
+                <template x-for="(item, idx) in results" :key="'loc-' + idx + '-' + (item.region_id || item.label)">
                     <button type="button" @click="pick(item)"
-                            class="w-full text-left px-3.5 py-2.5 hover:bg-rose-50/60 transition flex items-center justify-between gap-3 cursor-pointer">
+                            class="w-full text-left px-3.5 py-2.5 transition flex items-center justify-between gap-3 cursor-pointer"
+                            :class="item.deliverable === false ? 'bg-slate-50/80 hover:bg-rose-50/50 opacity-85' : 'hover:bg-rose-50/60'">
                         <div class="flex items-start gap-2.5 min-w-0">
-                            <i class="fas fa-map-pin text-rose-500 text-xs mt-1 shrink-0"></i>
+                            <i class="fas fa-map-pin text-xs mt-1 shrink-0"
+                               :class="item.deliverable === false ? 'text-slate-400' : 'text-rose-500'"></i>
                             <div class="min-w-0">
-                                <div class="text-xs font-extrabold text-slate-900 truncate" x-text="item.label"></div>
-                                <div class="text-[11px] text-slate-500 truncate" x-text="item.subtitle"></div>
+                                <div class="text-xs font-extrabold truncate"
+                                     :class="item.deliverable === false ? 'text-slate-500 line-through' : 'text-slate-900'"
+                                     x-text="item.label"></div>
+                                <div class="text-[11px] truncate"
+                                     :class="item.deliverable === false ? 'text-rose-700 font-semibold' : 'text-slate-500'"
+                                     x-text="item.subtitle"></div>
                             </div>
                         </div>
-                        <span class="px-2 py-0.5 bg-slate-100 text-slate-600 text-[10px] font-bold rounded-sm shrink-0" x-text="item.type"></span>
+                        <span class="px-2 py-0.5 text-[10px] font-bold rounded-sm shrink-0"
+                              :class="item.deliverable === false ? 'bg-rose-100 text-rose-700 border border-rose-200' : 'bg-slate-100 text-slate-600'"
+                              x-text="item.type"></span>
                     </button>
                 </template>
             </div>

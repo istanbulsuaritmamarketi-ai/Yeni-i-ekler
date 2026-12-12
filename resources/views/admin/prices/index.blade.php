@@ -8,7 +8,7 @@
                 <div>
                     <h2 class="font-black text-xl text-slate-900 leading-tight">Özel Gün Toplu Fiyatlandırma &amp; Rollback
                     </h2>
-                    <p class="text-xs text-slate-500 mt-0.5">Sevgililer Günü, Anneler Günü veya mezat artışlarında tek tıkla % artış uygulayın ve tek tıkla eski fiyatlara geri dönün.</p>
+                    <p class="text-xs text-slate-500 mt-0.5">Sevgililer Günü, Anneler Günü ve kampanyalarda tek tıkla % veya ₺ bazlı zam / indirim uygulayın; indirimi vitrinde gösterip gizleyerek tek tıkla geri dönün.</p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -43,26 +43,41 @@
 
             {{-- 1. AKTİF ÖZEL GÜN FİYATLANDIRMASI BANNERI --}}
             @if($activeSnapshot)
-                <div class="bg-gradient-to-r from-amber-500 via-amber-600 to-amber-700 rounded-3xl p-6 sm:p-8 text-white shadow-lg relative overflow-hidden">
+                @php
+                    $isActiveDecrease = $activeSnapshot->isDecrease();
+                @endphp
+                <div class="{{ $isActiveDecrease ? 'bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700' : 'bg-gradient-to-r from-amber-500 via-amber-600 to-amber-700' }} rounded-3xl p-6 sm:p-8 text-white shadow-lg relative overflow-hidden">
                     <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
                         <div class="space-y-2">
-                            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/20 text-xs font-extrabold uppercase tracking-wider text-amber-100">
-                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-300 animate-pulse"></span>Şu Anda Yürürlükte
+                            <div class="flex flex-wrap items-center gap-2">
+                                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/20 text-xs font-extrabold uppercase tracking-wider text-white">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-300 animate-pulse"></span>Şu Anda Yürürlükte
+                                </div>
+                                <span class="inline-flex items-center px-3 py-1 rounded-full bg-white/20 text-xs font-black text-white">
+                                    {{ $activeSnapshot->formattedChangeLabel() }}
+                                </span>
+                                @if($isActiveDecrease)
+                                    <span class="inline-flex items-center px-3 py-1 rounded-full bg-black/20 text-xs font-bold text-emerald-100">
+                                        {{ $activeSnapshot->show_discount ? 'İndirim Vitrinlerde Görünüyor (Çizili Fiyat + % Rozet)' : 'İndirim Gizli (Sadece Net Yeni Fiyat)' }}
+                                    </span>
+                                @endif
                             </div>
                             <h2 class="text-2xl sm:text-3xl font-black tracking-tight">
                                 {{ $activeSnapshot->title }}
                             </h2>
-                            <p class="text-xs sm:text-sm text-amber-100 leading-relaxed max-w-2xl">Bu özel gün fiyat artışı <strong>{{ $activeSnapshot->applied_at ? $activeSnapshot->applied_at->format('d.m.Y H:i') : '' }}</strong> tarihinde 
-                                <strong>{{ count($activeSnapshot->snapshot_data ?? []) }}</strong> adet ürüne uygulandı. 
+                            <p class="text-xs sm:text-sm text-white/90 leading-relaxed max-w-2xl">
+                                Bu {{ $isActiveDecrease ? 'toplu fiyat indirimi' : 'özel gün fiyat artışı' }}
+                                <strong>{{ $activeSnapshot->applied_at ? $activeSnapshot->applied_at->format('d.m.Y H:i') : '' }}</strong> tarihinde
+                                <strong>{{ count($activeSnapshot->snapshot_data ?? []) }}</strong> adet ürüne uygulandı.
                                 Kapsam: <strong>{{ $activeSnapshot->category?->name ?? 'Tüm Çiçek Kataloğu' }}</strong>.
                             </p>
                         </div>
 
                         <div class="shrink-0">
-                            <form action="{{ route('admin.prices.rollback', $activeSnapshot) }}" method="POST" onsubmit="return confirm('Özel gün fiyatları sonlandırılarak tüm ürünlerin fiyatları orijinal haline geri döndürülecektir. Onaylıyor musunuz?')">
+                            <form action="{{ route('admin.prices.rollback', $activeSnapshot) }}" method="POST" onsubmit="return confirm('Özel gün fiyat değişikliği sonlandırılarak tüm ürünlerin fiyatları orijinal haline geri döndürülecektir. Onaylıyor musunuz?')">
                                 @csrf
-                                <button type="submit" class="h-12 px-6 rounded-2xl bg-white text-slate-900 font-black text-sm hover:bg-amber-50 shadow-md transition flex items-center gap-2 cursor-pointer active:scale-95">
-                                    <i class="fas fa-undo text-amber-600"></i>
+                                <button type="submit" class="h-12 px-6 rounded-2xl bg-white text-slate-900 font-black text-sm hover:bg-slate-50 shadow-md transition flex items-center gap-2 cursor-pointer active:scale-95">
+                                    <i class="fas fa-undo {{ $isActiveDecrease ? 'text-emerald-600' : 'text-amber-600' }}"></i>
                                     <span>Tek Tıkla Eski Fiyatlara Geri Dön (Rollback)</span>
                                 </button>
                             </form>
@@ -71,45 +86,160 @@
                 </div>
             @endif
 
-            {{-- 2. YENİ ÖZEL GÜN FİYAT ARTIŞI FORMU --}}
-            <div class="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-6 sm:p-8">
+            {{-- 2. YENİ TOPLU FİYAT GÜNCELLEME FORMU --}}
+            <div x-data="{
+                    direction: @js(old('direction', 'increase')),
+                    actionType: @js(old('action_type', 'percentage')),
+                    actionValue: @js((string) old('action_value', '20')),
+                    showDiscount: @js((string) old('show_discount', '1')),
+                    applyPreset(title, occasion, direction, type, val, showDiscount) {
+                        document.getElementById('title').value = title;
+                        document.getElementById('special_occasion').value = occasion;
+                        this.direction = direction;
+                        this.actionType = type;
+                        this.actionValue = String(val);
+                        this.showDiscount = String(showDiscount ?? '1');
+                    },
+                    previewPrice() {
+                        const base = 1000;
+                        const val = parseFloat(this.actionValue) || 0;
+                        if (val <= 0) return base;
+                        let next = base;
+                        if (this.actionType === 'percentage') {
+                            next = this.direction === 'decrease' ? base * (1 - val / 100) : base * (1 + val / 100);
+                        } else {
+                            next = this.direction === 'decrease' ? base - val : base + val;
+                        }
+                        return Math.max(1, Math.round(next * 100) / 100);
+                    },
+                    formatMoney(num) {
+                        return Number(num).toLocaleString('tr-TR', { minimumFractionDigits: Number(num) % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 }) + ' ₺';
+                    },
+                    previewPercent() {
+                        const res = this.previewPrice();
+                        return Math.max(1, Math.round(((1000 - res) / 1000) * 100));
+                    }
+                }"
+                 class="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-6 sm:p-8">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-100 pb-5 mb-6 gap-2">
                     <div>
-                        <h3 class="text-lg font-black text-slate-900">Özel Gün Toplu Zam Uygula</h3>
-                        <p class="text-xs text-slate-500 mt-0.5">Sevgililer Günü, Anneler Günü veya mezat artışlarında tüm ürünlere veya seçili kategoriye anında fiyat uygulayın.</p>
+                        <h3 class="text-lg font-black text-slate-900">Toplu Fiyat Artışı veya İndirimi Uygula</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">Tüm ürünlere veya seçili kategoriye anında yüzdelik (%) ya da sabit TL (₺) bazlı fiyat güncellemesi yapın.</p>
                     </div>
                 </div>
 
                 {{-- Hızlı Şablon Butonları (Presets) --}}
-                <div class="mb-6 bg-slate-50 rounded-2xl p-4 border border-slate-200/60">
-                    <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2.5">
-                        <i class="fas fa-magic text-rose-500 mr-1"></i> Özel Gün Hızlı Şablonları:
-                    </label>
-                    <div class="flex flex-wrap gap-2.5">
-                        <button type="button" onclick="fillPreset('14 Şubat Sevgililer Günü %25 Zam', 'sevgililer_gunu', 'percentage', 25)" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-300 text-xs font-bold text-slate-800 transition shadow-2xs cursor-pointer">14 Şubat Sevgililer Günü (%25)
-                        </button>
-                        <button type="button" onclick="fillPreset('Anneler Günü %20 Özel Fiyatlandırma', 'anneler_gunu', 'percentage', 20)" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-300 text-xs font-bold text-slate-800 transition shadow-2xs cursor-pointer">Anneler Günü (%20)
-                        </button>
-                        <button type="button" onclick="fillPreset('Öğretmenler Günü +150 TL Artış', 'ogretmenler_gunu', 'fixed', 150)" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-300 text-xs font-bold text-slate-800 transition shadow-2xs cursor-pointer">Öğretmenler Günü (+150 ₺)
-                        </button>
-                        <button type="button" onclick="fillPreset('Kadınlar Günü %15 Fiyat Güncellemesi', 'kadinlar_gunu', 'percentage', 15)" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-300 text-xs font-bold text-slate-800 transition shadow-2xs cursor-pointer">8 Mart Dünya Kadınlar Günü (%15)
-                        </button>
+                <div class="mb-6 bg-slate-50 rounded-2xl p-4 border border-slate-200/60 space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">
+                            <i class="fas fa-arrow-trend-up text-rose-500 mr-1"></i> Özel Gün Artış (Zam) Şablonları:
+                        </label>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" @click="applyPreset('14 Şubat Sevgililer Günü %25 Zam', 'sevgililer_gunu', 'increase', 'percentage', 25, '0')" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-300 text-xs font-bold text-slate-800 transition shadow-2xs cursor-pointer">
+                                14 Şubat Sevgililer Günü (+%25)
+                            </button>
+                            <button type="button" @click="applyPreset('Anneler Günü %20 Özel Fiyatlandırma', 'anneler_gunu', 'increase', 'percentage', 20, '0')" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-300 text-xs font-bold text-slate-800 transition shadow-2xs cursor-pointer">
+                                Anneler Günü (+%20)
+                            </button>
+                            <button type="button" @click="applyPreset('Öğretmenler Günü +150 TL Artış', 'ogretmenler_gunu', 'increase', 'fixed', 150, '0')" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-300 text-xs font-bold text-slate-800 transition shadow-2xs cursor-pointer">
+                                Öğretmenler Günü (+150 ₺)
+                            </button>
+                            <button type="button" @click="applyPreset('Kadınlar Günü %15 Fiyat Güncellemesi', 'kadinlar_gunu', 'increase', 'percentage', 15, '0')" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-300 text-xs font-bold text-slate-800 transition shadow-2xs cursor-pointer">
+                                8 Mart Dünya Kadınlar Günü (+%15)
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="pt-2 border-t border-slate-200/70">
+                        <label class="block text-xs font-bold text-emerald-700 uppercase tracking-wider mb-2">
+                            <i class="fas fa-arrow-trend-down text-emerald-600 mr-1"></i> Kampanya &amp; İndirim (Fiyat Azaltma) Şablonları:
+                        </label>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" @click="applyPreset('Hafta Sonu %20 Çiçek İndirimi', 'hafta_sonu_indirim', 'decrease', 'percentage', 20, '1')" class="px-3.5 py-2 rounded-xl border border-emerald-200 bg-white hover:bg-emerald-50 hover:border-emerald-400 text-xs font-bold text-emerald-800 transition shadow-2xs cursor-pointer">
+                                Hafta Sonu (-%20 • İndirimi Göster)
+                            </button>
+                            <button type="button" @click="applyPreset('Seçili Buketlerde 150 TL İndirim', 'stok_indirim', 'decrease', 'fixed', 150, '1')" class="px-3.5 py-2 rounded-xl border border-emerald-200 bg-white hover:bg-emerald-50 hover:border-emerald-400 text-xs font-bold text-emerald-800 transition shadow-2xs cursor-pointer">
+                                Hızlı Fırsat (-150 ₺ • İndirimi Göster)
+                            </button>
+                            <button type="button" @click="applyPreset('Mevsim Geçişi Net Fiyat Düşüşü %15', 'net_fiyat_dususu', 'decrease', 'percentage', 15, '0')" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 hover:border-slate-400 text-xs font-bold text-slate-700 transition shadow-2xs cursor-pointer">
+                                Sessiz Fiyat Düşüşü (-%15 • İndirim Gizli)
+                            </button>
+                            <button type="button" @click="applyPreset('Genel Fiyat Optimizasyonu -100 TL', 'sabit_net_dususu', 'decrease', 'fixed', 100, '0')" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 hover:border-slate-400 text-xs font-bold text-slate-700 transition shadow-2xs cursor-pointer">
+                                Net 100 TL Düşür (-100 ₺ • İndirim Gizli)
+                            </button>
+                        </div>
                     </div>
                 </div>
 
                 <form method="POST" action="{{ route('admin.prices.store') }}" class="space-y-6">
                     @csrf
 
+                    {{-- İşlem Yönü: Zam mı, İndirim mi? --}}
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">İşlem Yönü *</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <label :class="direction === 'increase' ? 'border-rose-500 bg-rose-50/70 ring-2 ring-rose-500/20' : 'border-slate-200 bg-white hover:border-slate-300'"
+                                   class="flex items-start gap-3 p-4 rounded-2xl border cursor-pointer transition">
+                                <input type="radio" name="direction" value="increase" x-model="direction" class="mt-1 text-rose-600 focus:ring-rose-500">
+                                <div>
+                                    <div class="text-sm font-black text-slate-900 flex items-center gap-1.5">
+                                        <span class="w-5 h-5 rounded-full bg-rose-100 text-rose-600 inline-flex items-center justify-center text-xs">+</span>
+                                        Fiyat Artır (Zam)
+                                    </div>
+                                    <p class="text-xs text-slate-500 mt-0.5">Sevgililer Günü, Anneler Günü gibi yoğun günler için fiyatları yukarı çeker.</p>
+                                </div>
+                            </label>
+
+                            <label :class="direction === 'decrease' ? 'border-emerald-500 bg-emerald-50/70 ring-2 ring-emerald-500/20' : 'border-slate-200 bg-white hover:border-slate-300'"
+                                   class="flex items-start gap-3 p-4 rounded-2xl border cursor-pointer transition">
+                                <input type="radio" name="direction" value="decrease" x-model="direction" class="mt-1 text-emerald-600 focus:ring-emerald-500">
+                                <div>
+                                    <div class="text-sm font-black text-slate-900 flex items-center gap-1.5">
+                                        <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 inline-flex items-center justify-center text-xs">−</span>
+                                        Fiyat Azalt (İndirim)
+                                    </div>
+                                    <p class="text-xs text-slate-500 mt-0.5">Yüzdelik (%) veya sabit TL (₺) olarak fiyatları aşağı çeker; vitrin görünümünü seçebilirsiniz.</p>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    {{-- İndirim Görünümü: İndirimi Göster / Gizle --}}
+                    <div x-show="direction === 'decrease'" x-cloak class="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 space-y-2.5">
+                        <label class="block text-xs font-extrabold text-emerald-900 uppercase tracking-wider">
+                            <i class="fas fa-eye mr-1"></i> İndirim Vitrinlerde Nasıl Görünsün? *
+                        </label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <label :class="showDiscount === '1' ? 'border-emerald-600 bg-white shadow-xs ring-2 ring-emerald-500/20' : 'border-emerald-200/80 bg-white/60 hover:bg-white'"
+                                   class="flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition">
+                                <input type="radio" name="show_discount" value="1" x-model="showDiscount" :disabled="direction !== 'decrease'" class="mt-1 text-emerald-600 focus:ring-emerald-500">
+                                <div>
+                                    <div class="text-xs sm:text-sm font-black text-slate-900">İndirimi Göster (Kampanya Modu)</div>
+                                    <p class="text-[11px] text-slate-600 mt-0.5 leading-relaxed">Eski fiyatın <strong>üstü çizilir</strong>, kırmızı <strong>-% İndirim</strong> rozeti gösterilir ve Google Merchant’a indirimli fiyat olarak bildirilir.</p>
+                                </div>
+                            </label>
+
+                            <label :class="showDiscount === '0' ? 'border-slate-700 bg-white shadow-xs ring-2 ring-slate-500/20' : 'border-emerald-200/80 bg-white/60 hover:bg-white'"
+                                   class="flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition">
+                                <input type="radio" name="show_discount" value="0" x-model="showDiscount" :disabled="direction !== 'decrease'" class="mt-1 text-slate-700 focus:ring-slate-500">
+                                <div>
+                                    <div class="text-xs sm:text-sm font-black text-slate-900">İndirimi Gizle (Sadece Yeni Net Fiyat)</div>
+                                    <p class="text-[11px] text-slate-600 mt-0.5 leading-relaxed">Üstü çizili eski fiyat ve <strong>% rozeti gösterilmez</strong>; ürün doğrudan yeni düşük fiyattan satılır (Rollback yine mevcuttur).</p>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                         <div>
                             <label for="title" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Başlık / Kampanya Adı *</label>
-                            <input type="text" id="title" name="title" value="{{ old('title') }}" required placeholder="Örn: 14 Şubat Sevgililer Günü %25 Fiyat Artışı" class="w-full h-12 px-4 rounded-xl border border-slate-200 text-sm font-semibold text-slate-900 focus:border-rose-600 focus:ring-rose-600">
+                            <input type="text" id="title" name="title" value="{{ old('title') }}" required placeholder="Örn: Hafta Sonu %20 İndirim veya 14 Şubat %25 Zam" class="w-full h-12 px-4 rounded-xl border border-slate-200 text-sm font-semibold text-slate-900 focus:border-rose-600 focus:ring-rose-600">
                         </div>
 
                         <div>
                             <label for="category_id" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Kapsam / Kategori</label>
                             <select id="category_id" name="category_id" class="w-full h-12 px-4 rounded-xl border border-slate-200 text-sm font-semibold text-slate-900 focus:border-rose-600 focus:ring-rose-600">
-                                <option value="">Tüm Katalog Ürünleri (Genel Artış)</option>
+                                <option value="">Tüm Katalog Ürünleri (Genel)</option>
                                 @foreach($categories as $category)
                                     <option value="{{ $category->id }}" {{ old('category_id') == $category->id ? 'selected' : '' }}>
                                         {{ $category->name }}
@@ -121,31 +251,57 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
                         <div>
-                            <label for="action_type" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Artış Tipi *</label>
-                            <select id="action_type" name="action_type" class="w-full h-12 px-4 rounded-xl border border-slate-200 text-sm font-semibold text-slate-900 focus:border-rose-600 focus:ring-rose-600">
-                                <option value="percentage" {{ old('action_type', 'percentage') === 'percentage' ? 'selected' : '' }}>Yüzdelik Artış (%)</option>
-                                <option value="fixed" {{ old('action_type') === 'fixed' ? 'selected' : '' }}>Sabit TL Artışı (₺)</option>
+                            <label for="action_type" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2" x-text="direction === 'decrease' ? 'İndirim Tipi *' : 'Artış Tipi *'">Artış Tipi *</label>
+                            <select id="action_type" name="action_type" x-model="actionType" class="w-full h-12 px-4 rounded-xl border border-slate-200 text-sm font-semibold text-slate-900 focus:border-rose-600 focus:ring-rose-600">
+                                <option value="percentage" x-text="direction === 'decrease' ? 'Yüzdelik İndirim (%)' : 'Yüzdelik Artış (%)'">Yüzdelik (%)</option>
+                                <option value="fixed" x-text="direction === 'decrease' ? 'Sabit TL İndirimi (₺)' : 'Sabit TL Artışı (₺)'">Sabit TL (₺)</option>
                             </select>
                         </div>
 
                         <div>
-                            <label for="action_value" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Artış Değeri *</label>
+                            <label for="action_value" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2" x-text="direction === 'decrease' ? 'İndirim Değeri *' : 'Artış Değeri *'">Değer *</label>
                             <div class="relative">
-                                <input type="number" step="0.01" min="0.01" id="action_value" name="action_value" value="{{ old('action_value', '20') }}" required placeholder="20" class="w-full h-12 px-4 rounded-xl border border-slate-200 text-sm font-extrabold text-slate-900 focus:border-rose-600 focus:ring-rose-600">
-                                <span id="value_unit" class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-black text-slate-400">%</span>
+                                <input type="number" step="0.01" min="0.01" :max="(direction === 'decrease' && actionType === 'percentage') ? 99 : 50000" id="action_value" name="action_value" x-model="actionValue" required placeholder="20" class="w-full h-12 px-4 pr-10 rounded-xl border border-slate-200 text-sm font-extrabold text-slate-900 focus:border-rose-600 focus:ring-rose-600">
+                                <span id="value_unit" class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-black text-slate-400" x-text="actionType === 'percentage' ? '%' : '₺'">%</span>
                             </div>
                         </div>
 
                         <div>
-                            <label for="special_occasion" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Özel Gün Etiketi</label>
-                            <input type="text" id="special_occasion" name="special_occasion" value="{{ old('special_occasion') }}" placeholder="sevgililer_gunu" class="w-full h-12 px-4 rounded-xl border border-slate-200 text-sm text-slate-900 focus:border-rose-600 focus:ring-rose-600">
+                            <label for="special_occasion" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Özel Gün / Kampanya Etiketi</label>
+                            <input type="text" id="special_occasion" name="special_occasion" value="{{ old('special_occasion') }}" placeholder="sevgililer_gunu / hafta_sonu" class="w-full h-12 px-4 rounded-xl border border-slate-200 text-sm text-slate-900 focus:border-rose-600 focus:ring-rose-600">
                         </div>
                     </div>
 
-                    <div class="pt-4 flex items-center justify-end">
-                        <button type="submit" class="h-12 px-8 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-sm shadow-md transition cursor-pointer active:scale-95 flex items-center gap-2">
+                    {{-- Canlı Örnek Önizleme --}}
+                    <div class="rounded-2xl bg-slate-50 border border-slate-200/80 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                        <div class="text-xs text-slate-600">
+                            <span class="font-bold text-slate-800">Örnek Ürün Önizlemesi (1.000 ₺):</span>
+                            <template x-if="direction === 'decrease' && showDiscount === '1'">
+                                <span class="inline-flex items-center gap-2 ml-2">
+                                    <span class="line-through text-slate-400">1.000 ₺</span>
+                                    <span class="font-black text-rose-600" x-text="formatMoney(previewPrice())"></span>
+                                    <span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-black" x-text="'-%' + previewPercent()"></span>
+                                </span>
+                            </template>
+                            <template x-if="direction === 'decrease' && showDiscount === '0'">
+                                <span class="inline-flex items-center gap-2 ml-2">
+                                    <span class="font-black text-emerald-700" x-text="formatMoney(previewPrice())"></span>
+                                    <span class="text-[11px] text-slate-500">(İndirim rozeti ve çizili eski fiyat gizli)</span>
+                                </span>
+                            </template>
+                            <template x-if="direction === 'increase'">
+                                <span class="inline-flex items-center gap-2 ml-2">
+                                    <span class="text-slate-400">1.000 ₺ →</span>
+                                    <span class="font-black text-rose-600" x-text="formatMoney(previewPrice())"></span>
+                                </span>
+                            </template>
+                        </div>
+
+                        <button type="submit"
+                                :class="direction === 'decrease' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'"
+                                class="h-12 px-8 rounded-2xl text-white font-extrabold text-sm shadow-md transition cursor-pointer active:scale-95 flex items-center gap-2 ml-auto">
                             <i class="fas fa-bolt"></i>
-                            <span>Fiyatları Anında Uygula &amp; Kaydet</span>
+                            <span x-text="direction === 'decrease' ? 'İndirimi Anında Uygula & Kaydet' : 'Fiyat Artışını Uygula & Kaydet'">Fiyatları Anında Uygula &amp; Kaydet</span>
                         </button>
                     </div>
                 </form>
@@ -166,7 +322,7 @@
                             <tr>
                                 <th class="py-4 px-6">Başlık</th>
                                 <th class="py-4 px-6">Kapsam</th>
-                                <th class="py-4 px-6 text-center">Artış</th>
+                                <th class="py-4 px-6 text-center">Değişim &amp; Görünüm</th>
                                 <th class="py-4 px-6 text-center">Etkilenen Ürün</th>
                                 <th class="py-4 px-6 text-center">Uygulanma</th>
                                 <th class="py-4 px-6 text-center">Durum</th>
@@ -182,8 +338,20 @@
                                     <td class="py-4 px-6 text-xs text-slate-600">
                                         {{ $snap->category?->name ?? 'Tüm Ürünler' }}
                                     </td>
-                                    <td class="py-4 px-6 text-center font-extrabold text-rose-600">
-                                        {{ $snap->action_type === 'percentage' ? '%' . number_format($snap->action_value, 0) : '+' . number_format($snap->action_value, 2, ',', '.') . ' ₺' }}
+                                    <td class="py-4 px-6 text-center">
+                                        @php
+                                            $snapDecrease = $snap->isDecrease();
+                                        @endphp
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-extrabold {{ $snapDecrease ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-600 border border-rose-200' }}">
+                                            {{ $snap->formattedChangeLabel() }}
+                                        </span>
+                                        <div class="text-[11px] font-semibold text-slate-500 mt-1">
+                                            @if($snapDecrease)
+                                                {{ $snap->show_discount ? 'İndirimli Göster' : 'İndirim Gizli (Net)' }}
+                                            @else
+                                                Fiyat Artışı
+                                            @endif
+                                        </div>
                                     </td>
                                     <td class="py-4 px-6 text-center text-xs font-bold text-slate-700">
                                         {{ count($snap->snapshot_data ?? []) }} Ürün
@@ -232,20 +400,4 @@
 
         </div>
     </div>
-
-    <script>function fillPreset(title, occasion, type, val) {
-            document.getElementById('title').value = title;
-            document.getElementById('special_occasion').value = occasion;
-            document.getElementById('action_type').value = type;
-            document.getElementById('action_value').value = val;
-            updateUnit();
-        }
-
-        function updateUnit() {
-            const type = document.getElementById('action_type').value;
-            document.getElementById('value_unit').innerText = type === 'percentage' ? '%' : '₺';
-        }
-
-        document.getElementById('action_type').addEventListener('change', updateUnit);
-    </script>
 </x-app-layout>

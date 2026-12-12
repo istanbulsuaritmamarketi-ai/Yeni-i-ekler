@@ -34,6 +34,7 @@
             addrSearchTimer: null,
             geoLoading: false,
             geoStatus: '',
+            geoStatusError: false,
             mapVerifyLat: null,
             mapVerifyLng: null,
             scheduleAddrSearch() {
@@ -60,6 +61,17 @@
             },
             applyFoundAddress(item) {
                 if (!item) return;
+                const resolved = (item.full_address || item.display_label || item.label || '').trim();
+                if (item.deliverable === false || !item.region_id || !item.city || !this.regionsByCity[item.city]) {
+                    this.selectedDistrictId = '';
+                    this.savedLocationLabel = '';
+                    this.editRegion = true;
+                    this.addrSearchOpen = false;
+                    this.geoStatusError = true;
+                    this.geoStatus = item.unavailable_reason || ((resolved ? resolved + ' adresi ' : 'Seçtiğiniz bölge ') + 'şu anda teslimata kapalıdır. Yalnızca açık İstanbul ilçelerine teslimat ve ödeme yapılabilmektedir.');
+                    this.stepError = this.geoStatus;
+                    return;
+                }
                 if (item.city && this.regionsByCity[item.city]) {
                     this.selectedCity = item.city;
                 }
@@ -68,7 +80,6 @@
                     this.savedLocationLabel = item.display_label || ((item.city || '') + ' / ' + (item.district || ''));
                     this.editRegion = false;
                 }
-                const resolved = (item.full_address || item.display_label || item.label || '').trim();
                 if (resolved) {
                     this.address = resolved + ', ';
                 }
@@ -76,6 +87,8 @@
                 this.mapVerifyLng = item.lng || null;
                 this.addrSearchQuery = '';
                 this.addrSearchOpen = false;
+                this.geoStatusError = false;
+                this.stepError = '';
                 this.geoStatus = 'Adres ve ilçe otomatik dolduruldu — bina no / kat / daire ekleyebilirsiniz.';
                 this.$nextTick(() => this.$refs.addressTextarea?.focus());
             },
@@ -448,12 +461,19 @@
                                              class="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 shadow-2xl rounded-xl max-h-60 overflow-y-auto z-40 divide-y divide-slate-100">
                                             <template x-for="(item, idx) in addrSearchResults" :key="'chk-addr-' + idx">
                                                 <button type="button" @click="applyFoundAddress(item)"
-                                                        class="w-full text-left px-3.5 py-2.5 hover:bg-emerald-50 transition flex items-center justify-between gap-2 cursor-pointer">
+                                                        class="w-full text-left px-3.5 py-2.5 transition flex items-center justify-between gap-2 cursor-pointer"
+                                                        :class="item.deliverable === false ? 'bg-slate-50/80 hover:bg-rose-50/50 opacity-85' : 'hover:bg-emerald-50'">
                                                     <div class="min-w-0">
-                                                        <div class="text-xs font-extrabold text-slate-900 truncate" x-text="item.label"></div>
-                                                        <div class="text-[11px] text-slate-500 truncate" x-text="item.full_address || item.subtitle"></div>
+                                                        <div class="text-xs font-extrabold truncate"
+                                                             :class="item.deliverable === false ? 'text-slate-500 line-through' : 'text-slate-900'"
+                                                             x-text="item.label"></div>
+                                                        <div class="text-[11px] truncate"
+                                                             :class="item.deliverable === false ? 'text-rose-700 font-semibold' : 'text-slate-500'"
+                                                             x-text="item.full_address || item.subtitle"></div>
                                                     </div>
-                                                    <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold shrink-0" x-text="item.type"></span>
+                                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold shrink-0"
+                                                          :class="item.deliverable === false ? 'bg-rose-100 text-rose-700 border border-rose-200' : 'bg-emerald-50 text-emerald-800 border border-emerald-200'"
+                                                          x-text="item.type"></span>
                                                 </button>
                                             </template>
                                             <div x-show="!addrSearchLoading && addrSearchResults.length === 0" class="px-4 py-3 text-xs text-slate-500">
@@ -462,8 +482,10 @@
                                         </div>
                                     </div>
 
-                                    <div x-show="geoStatus" x-cloak class="text-[11px] font-bold text-emerald-800 flex items-center gap-1.5">
-                                        <i class="fas fa-check-circle text-emerald-600"></i>
+                                    <div x-show="geoStatus" x-cloak
+                                         class="text-[11px] font-bold flex items-center gap-1.5"
+                                         :class="geoStatusError ? 'text-rose-700' : 'text-emerald-800'">
+                                        <i class="fas" :class="geoStatusError ? 'fa-ban text-rose-600' : 'fa-check-circle text-emerald-600'"></i>
                                         <span x-text="geoStatus"></span>
                                     </div>
                                 </div>

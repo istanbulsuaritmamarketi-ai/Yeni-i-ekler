@@ -40,10 +40,11 @@ class ProductController extends Controller
         ]);
 
         $result = $locationSearch->reverseGeocode((float) $validated['lat'], (float) $validated['lng']);
-        if (! $result) {
+        if (! $result || ($result['deliverable'] ?? true) === false) {
             return response()->json([
                 'ok' => false,
-                'message' => 'Konumunuza uygun teslimat bölgesi eşleştirilemedi.',
+                'deliverable' => false,
+                'message' => $result['unavailable_reason'] ?? 'Konumunuza uygun teslimat bölgesi eşleştirilemedi.',
             ], 404);
         }
 
@@ -60,6 +61,8 @@ class ProductController extends Controller
             'display_label' => ['nullable', 'string', 'max:255'],
             'neighborhood' => ['nullable', 'string', 'max:255'],
             'full_address' => ['nullable', 'string', 'max:500'],
+        ], [
+            'region_id.exists' => 'Seçilen ilçe veya adres şu anda teslimata ve siparişe kapalıdır.',
         ]);
 
         $region = Region::findOrFail($request->region_id);

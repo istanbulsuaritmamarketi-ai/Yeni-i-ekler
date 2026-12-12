@@ -69,6 +69,20 @@ class CartController extends Controller
             return back()->with('error', $msg);
         }
 
+        if ($request->filled('region_id')) {
+            $regionAllowed = Region::where('id', $request->input('region_id'))
+                ->where('is_active', true)
+                ->exists();
+            if (! $regionAllowed) {
+                $regionErr = 'Seçilen ilçe şu anda teslimata ve siparişe kapalıdır.';
+                if ($request->expectsJson() || $request->ajax()) {
+                    return response()->json(['success' => false, 'message' => $regionErr], 422);
+                }
+
+                return back()->withInput()->with('error', $regionErr)->withErrors(['region_id' => $regionErr]);
+            }
+        }
+
         if ($scheduleError = DeliveryScheduleService::validateSelection(
             $request->input('delivery_date'),
             $request->input('delivery_time_slot'),
@@ -450,6 +464,7 @@ class CartController extends Controller
         }
 
         $cartAllowsSameDay = $this->cartAllowsSameDayDelivery($cart);
+
         if ($scheduleError = DeliveryScheduleService::validateSelection(
             $request->input('delivery_date'),
             $request->input('delivery_time_slot'),

@@ -298,12 +298,22 @@
                  this.regionLoading = false;
              },
              async selectRegion(r) {
+                 if (!r || r.deliverable === false || !r.region_id) {
+                     this.selectedRegionId = null;
+                     this.selectedRegionLabel = '';
+                     this.selectedFullAddress = '';
+                     this.regionDropdown = false;
+                     this.regionError = true;
+                     this.deliveryError = r?.unavailable_reason || 'Seçtiğiniz bölge şu anda teslimata kapalıdır. Yalnızca açık İstanbul ilçelerine teslimat yapılmaktadır.';
+                     return;
+                 }
                  this.selectedRegionId = r.region_id;
                  this.selectedRegionLabel = r.display_label || r.label;
                  this.selectedFullAddress = r.full_address || '';
                  this.regionQuery = '';
                  this.regionDropdown = false;
                  this.regionError = false;
+                 this.deliveryError = '';
                  await window.Alpine?.store('location')?.select(r);
              },
              selectSlot(slot) {
@@ -722,21 +732,28 @@
                                                @focus="openRegionSearch()"
                                                @input="scheduleRegionSearch()"
                                                autocomplete="off"
-                                               placeholder="Mahalle, hastane, okul, AVM veya ilçe yazın (Örn: Moda, Acıbadem)..."
+                                               placeholder="Mahalle, hastane, okul, AVM veya ilçe yazın (Örn: Esenyurt, Moda)..."
                                                class="w-full pl-9 pr-8 py-2.5 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-md focus:bg-white focus:border-rose-500 focus:ring-rose-500">
                                         <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
                                         <i x-show="regionLoading" x-cloak class="fas fa-spinner fa-spin absolute right-3 top-1/2 -translate-y-1/2 text-rose-600 text-xs"></i>
 
                                         <div x-show="regionDropdown" x-cloak
                                              class="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 shadow-xl rounded-md max-h-60 overflow-y-auto z-40 divide-y divide-slate-100">
-                                            <template x-for="(r, idx) in regionResults" :key="'pr-' + idx + '-' + r.region_id">
+                                            <template x-for="(r, idx) in regionResults" :key="'pr-' + idx + '-' + (r.region_id || r.label)">
                                                 <button type="button" @click="selectRegion(r)"
-                                                        class="w-full text-left px-3.5 py-2.5 hover:bg-rose-50 transition flex items-center justify-between gap-2 cursor-pointer">
+                                                        class="w-full text-left px-3.5 py-2.5 transition flex items-center justify-between gap-2 cursor-pointer"
+                                                        :class="r.deliverable === false ? 'bg-slate-50/80 hover:bg-rose-50/50 opacity-85' : 'hover:bg-rose-50'">
                                                     <div class="min-w-0">
-                                                        <div class="text-xs font-bold text-slate-800 truncate" x-text="r.label"></div>
-                                                        <div class="text-[10px] text-slate-500 truncate" x-text="r.subtitle"></div>
+                                                        <div class="text-xs font-bold truncate"
+                                                             :class="r.deliverable === false ? 'text-slate-500 line-through' : 'text-slate-800'"
+                                                             x-text="r.label"></div>
+                                                        <div class="text-[10px] truncate"
+                                                             :class="r.deliverable === false ? 'text-rose-700 font-semibold' : 'text-slate-500'"
+                                                             x-text="r.subtitle"></div>
                                                     </div>
-                                                    <span class="px-2 py-0.5 bg-slate-100 text-slate-600 text-[10px] font-bold rounded-sm shrink-0" x-text="r.type"></span>
+                                                    <span class="px-2 py-0.5 text-[10px] font-bold rounded-sm shrink-0"
+                                                          :class="r.deliverable === false ? 'bg-rose-100 text-rose-700 border border-rose-200' : 'bg-slate-100 text-slate-600'"
+                                                          x-text="r.type"></span>
                                                 </button>
                                             </template>
                                             <div x-show="!regionLoading && regionResults.length === 0" class="px-4 py-3 text-xs text-slate-400">

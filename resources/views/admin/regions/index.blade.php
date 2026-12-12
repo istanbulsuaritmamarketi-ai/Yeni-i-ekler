@@ -88,6 +88,15 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
+                    <!-- Sadece İstanbul'u Aç (Tüm TR Kapalı) -->
+                    <form action="{{ route('admin.regions.toggleAll') }}" method="POST" onsubmit="return confirm('İstanbul ilindeki tüm 39 ilçeyi AÇIP, İstanbul dışındaki tüm illeri KAPATMAK istediğinize emin misiniz?')">
+                        @csrf
+                        <input type="hidden" name="action" value="only_istanbul">
+                        <button type="submit" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl shadow-2xs transition-colors">
+                            <i class="fas fa-map-pin text-[11px]"></i> Sadece İstanbul'u Aç
+                        </button>
+                    </form>
+
                     <!-- Tüm Türkiye'yi Aç -->
                     <form action="{{ route('admin.regions.toggleAll') }}" method="POST" onsubmit="return confirm('Tüm Türkiye genelindeki 81 il ve 974 ilçeyi teslimata AÇMAK istediğinize emin misiniz?')">
                         @csrf

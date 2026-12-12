@@ -32,7 +32,7 @@ class TazeBuketlerStudioSeeder extends Seeder
         // 2. Temel Mağaza Ayarları
         $settings = [
             'site_name' => 'Taze Buketler',
-            'site_title' => 'TazeBuketler.com — Aynı Gün Taze Çiçek & Hediye Siparişi',
+            'site_title' => 'TazeBuketler.com — Taze Çiçekler & En Uygun Buketler',
             'site_slogan' => 'Aynı Gün Hızlı Teslimat & Fotoğraflı Buket Güvencesi',
             'company_name' => 'Yunus Uzar — TazeBuketler.com',
             'address' => 'Sultaniye Mah. Doğan Araslı Blv. No: 152 A, Esenyurt / İstanbul',

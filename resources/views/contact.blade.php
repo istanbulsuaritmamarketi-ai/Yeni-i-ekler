@@ -48,7 +48,8 @@
                                 </div>
                                 <div>
                                     <strong class="block text-slate-800 font-extrabold text-xs">WhatsApp Çiçek Danışmanı:</strong>
-                                    <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $siteSettings['whatsapp'] ?? '908503020651') }}" target="_blank" class="text-emerald-600 hover:text-emerald-700 font-bold text-xs">{{ $contactPhone }}</a>
+                                    @php $contactWhatsappDigits = preg_replace('/[^0-9]/', '', $siteSettings['whatsapp'] ?? '908503020651') ?: '908503020651'; @endphp
+                                    <a href="https://wa.me/{{ $contactWhatsappDigits }}?text={{ rawurlencode('Merhaba, TazeBuketler.com üzerinden çiçek siparişi ve destek almak istiyorum.') }}" target="_blank" rel="noopener" class="text-emerald-600 hover:text-emerald-700 font-bold text-xs">{{ $contactPhone }}</a>
                                     <div class="text-[10px] text-slate-400 mt-0.5">Anında fotoğraf ve sipariş desteği</div>
                                 </div>
                             </li>

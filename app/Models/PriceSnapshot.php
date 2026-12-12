@@ -12,6 +12,8 @@ class PriceSnapshot extends Model
         'title',
         'special_occasion',
         'action_type',
+        'direction',
+        'show_discount',
         'action_value',
         'category_id',
         'snapshot_data',
@@ -25,6 +27,7 @@ class PriceSnapshot extends Model
     {
         return [
             'action_value' => 'decimal:2',
+            'show_discount' => 'boolean',
             'snapshot_data' => 'array',
             'applied_at' => 'datetime',
             'rolled_back_at' => 'datetime',
@@ -49,6 +52,27 @@ class PriceSnapshot extends Model
     public function isRolledBack(): bool
     {
         return $this->status === 'rolled_back';
+    }
+
+    public function isDecrease(): bool
+    {
+        return ($this->direction ?? 'increase') === 'decrease';
+    }
+
+    public function formattedChangeLabel(): string
+    {
+        $sign = $this->isDecrease() ? '-' : '+';
+
+        if ($this->action_type === 'percentage') {
+            $val = (float) $this->action_value;
+            $formatted = fmod($val, 1.0) === 0.0
+                ? number_format($val, 0, ',', '.')
+                : number_format($val, 2, ',', '.');
+
+            return $sign . '%' . $formatted;
+        }
+
+        return $sign . number_format((float) $this->action_value, 2, ',', '.') . ' ₺';
     }
 
     public function scopeActive(Builder $query): Builder

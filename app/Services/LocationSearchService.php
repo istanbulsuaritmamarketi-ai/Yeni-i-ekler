@@ -48,21 +48,39 @@ class LocationSearchService
         return mb_strtolower(strtr(trim($value), $map));
     }
 
+    private const REGION_CACHE_VERSION_KEY = 'location_regions_version';
+
+    public static function cacheVersion(): int
+    {
+        return (int) Cache::get(self::REGION_CACHE_VERSION_KEY, 1);
+    }
+
+    public static function clearRegionCache(): void
+    {
+        Cache::forget('active_regions_location_v2');
+        Cache::forget('all_regions_location_v2');
+        Cache::forever(self::REGION_CACHE_VERSION_KEY, self::cacheVersion() + 1);
+    }
+
     /**
-     * Popüler hızlı teslimat noktaları (arama kutusu boşken gösterilir).
+     * Popüler hızlı teslimat noktaları (arama kutusu boşken gösterilir — yalnızca açık bölgeler).
      */
     public function popularLocations(): array
     {
         $defaults = [
+            ['label' => 'Esenyurt / İstanbul', 'subtitle' => 'Esenyurt / İstanbul', 'district' => 'Esenyurt', 'city' => 'İstanbul', 'type' => 'İlçe'],
+            ['label' => 'Beylikdüzü / İstanbul', 'subtitle' => 'Beylikdüzü / İstanbul', 'district' => 'Beylikdüzü', 'city' => 'İstanbul', 'type' => 'İlçe'],
+            ['label' => 'Avcılar / İstanbul', 'subtitle' => 'Avcılar / İstanbul', 'district' => 'Avcılar', 'city' => 'İstanbul', 'type' => 'İlçe'],
+            ['label' => 'Başakşehir / İstanbul', 'subtitle' => 'Başakşehir / İstanbul', 'district' => 'Başakşehir', 'city' => 'İstanbul', 'type' => 'İlçe'],
             ['label' => 'Caferağa / Moda, Kadıköy', 'subtitle' => 'Kadıköy / İstanbul', 'district' => 'Kadıköy', 'city' => 'İstanbul', 'type' => 'Semt'],
-            ['label' => 'Nişantaşı, Şişli', 'subtitle' => 'Şişli / İstanbul', 'district' => 'Şişli', 'city' => 'İstanbul', 'type' => 'Semt'],
             ['label' => 'Etiler / Levent, Beşiktaş', 'subtitle' => 'Beşiktaş / İstanbul', 'district' => 'Beşiktaş', 'city' => 'İstanbul', 'type' => 'Semt'],
+            ['label' => 'Nişantaşı, Şişli', 'subtitle' => 'Şişli / İstanbul', 'district' => 'Şişli', 'city' => 'İstanbul', 'type' => 'Semt'],
             ['label' => 'Acıbadem / Altunizade, Üsküdar', 'subtitle' => 'Üsküdar / İstanbul', 'district' => 'Üsküdar', 'city' => 'İstanbul', 'type' => 'Semt'],
-            ['label' => 'Batı Ataşehir Finans Merkezi', 'subtitle' => 'Ataşehir / İstanbul', 'district' => 'Ataşehir', 'city' => 'İstanbul', 'type' => 'Plaza / İş Merkezi'],
             ['label' => 'Ataköy / Florya, Bakırköy', 'subtitle' => 'Bakırköy / İstanbul', 'district' => 'Bakırköy', 'city' => 'İstanbul', 'type' => 'Semt'],
+            ['label' => 'Batı Ataşehir Finans Merkezi', 'subtitle' => 'Ataşehir / İstanbul', 'district' => 'Ataşehir', 'city' => 'İstanbul', 'type' => 'Plaza / İş Merkezi'],
         ];
 
-        return collect($defaults)
+        $items = collect($defaults)
             ->map(function ($item) {
                 $region = $this->findRegionByNameAndCity($item['district'], $item['city']);
                 if (! $region) {
@@ -76,18 +94,51 @@ class LocationSearchService
                     'label' => $item['label'],
                     'subtitle' => $item['subtitle'],
                     'type' => $item['type'],
-                    'display_label' => $item['label'] . ', ' . $region->city,
+                    'display_label' => $item['label'],
+                    'full_address' => $item['label'],
+                    'deliverable' => true,
+                    'unavailable_reason' => null,
                 ];
             })
             ->filter()
-            ->values()
-            ->all();
+            ->take(6)
+            ->values();
+
+        if ($items->count() < 6) {
+            $usedIds = $items->pluck('region_id')->all();
+            foreach ($this->getActiveRegionsCached() as $region) {
+                if (in_array($region->id, $usedIds, true)) {
+                    continue;
+                }
+                $items->push([
+                    'region_id' => $region->id,
+                    'city' => $region->city,
+                    'district' => $region->name,
+                    'label' => $region->name . ' / ' . $region->city,
+                    'subtitle' => self::normalize($region->city) === 'istanbul'
+                        ? 'İstanbul Tüm Mahalleler — Aynı Gün Kurye'
+                        : $region->city . ' Teslimat Bölgesi',
+                    'type' => 'İlçe',
+                    'display_label' => $region->name . ', ' . $region->city,
+                    'full_address' => $region->name . ' / ' . $region->city,
+                    'deliverable' => true,
+                    'unavailable_reason' => null,
+                ]);
+                $usedIds[] = $region->id;
+                if ($items->count() >= 6) {
+                    break;
+                }
+            }
+        }
+
+        return $items->values()->all();
     }
 
     /**
      * Hibrit arama:
-     * 1) Yerel Mahalle/Hastane/AVM/Okul + 974 Aktif İlçe
-     * 2) Cadde/sokak/adres aramalarında veya az eşleşmede Google Places API (varsa) veya hızlı Photon + Nominatim TR
+     * 1) Yerel Mahalle/Hastane/AVM/Okul + Açık & Kapalı İlçeler
+     * 2) Cadde/sokak/adres aramalarında Google Places API (varsa) veya hızlı Photon + Nominatim TR
+     *    Kapalı bölge adresleri de haritada gösterilir ancak deliverable=false ile siparişe kapatılır.
      */
     public function search(string $rawQuery, bool $addressMode = false): array
     {
@@ -97,34 +148,38 @@ class LocationSearchService
         }
 
         $normQ = self::normalize($query);
-        $regions = $this->getActiveRegionsCached();
+        $activeRegions = $this->getActiveRegionsCached();
+        $allRegions = $this->getAllRegionsCached();
         $results = collect();
 
         // 1. Yerel POI & Mahalle indeksi eşleşmeleri
         foreach (config('turkish_pois.entries', []) as $poi) {
             $haystack = self::normalize($poi['label'] . ' ' . $poi['subtitle'] . ' ' . $poi['district'] . ' ' . $poi['city'] . ' ' . $poi['type']);
             if (str_contains($haystack, $normQ)) {
-                $region = $this->matchRegion($regions, $poi['district'], $poi['city']);
+                $region = $this->matchRegion($allRegions, $poi['district'], $poi['city']);
                 if ($region) {
+                    $deliverable = (bool) $region->is_active;
                     $results->push([
                         'region_id' => $region->id,
                         'city' => $region->city,
                         'district' => $region->name,
                         'label' => $poi['label'],
-                        'subtitle' => $poi['subtitle'],
+                        'subtitle' => $deliverable ? $poi['subtitle'] : ($poi['subtitle'] . ' • Teslimata Kapalı'),
                         'type' => $poi['type'],
                         'display_label' => $poi['label'] . ' — ' . $region->name . '/' . $region->city,
                         'full_address' => $poi['label'] . ', ' . $region->name . ' / ' . $region->city,
                         'source' => 'local',
-                        'score' => str_starts_with(self::normalize($poi['label']), $normQ) ? 10 : 5,
+                        'deliverable' => $deliverable,
+                        'unavailable_reason' => $deliverable ? null : ($region->name . ' / ' . $region->city . ' bölgesi şu anda teslimata kapalıdır.'),
+                        'score' => ($deliverable ? 100 : 0) + (str_starts_with(self::normalize($poi['label']), $normQ) ? 10 : 5),
                     ]);
                 }
             }
         }
 
-        // 2. Doğrudan İl / İlçe eşleşmeleri (974 ilçe - yinelenmeyen)
+        // 2. Doğrudan İl / İlçe eşleşmeleri (açık ilçeler önde, kapalı ilçeler teslimat dışı etiketiyle)
         $seenRegions = [];
-        foreach ($regions as $reg) {
+        foreach ($allRegions as $reg) {
             $regKey = self::normalize($reg->name . '|' . $reg->city);
             if (isset($seenRegions[$regKey])) {
                 continue;
@@ -133,17 +188,25 @@ class LocationSearchService
             if (str_contains($regNorm, $normQ)) {
                 $seenRegions[$regKey] = true;
                 $isIst = self::normalize($reg->city) === 'istanbul';
+                $deliverable = (bool) $reg->is_active;
+                $exactDistrict = self::normalize($reg->name) === $normQ;
+                $prefixDistrict = str_starts_with(self::normalize($reg->name), $normQ);
+                $baseScore = $exactDistrict ? 12 : ($prefixDistrict ? 9 : 4);
                 $results->push([
                     'region_id' => $reg->id,
                     'city' => $reg->city,
                     'district' => $reg->name,
                     'label' => $reg->name . ' / ' . $reg->city,
-                    'subtitle' => ($isIst ? 'İstanbul Tüm Mahalleler — Aynı Gün Kurye' : $reg->city . ' Teslimat Bölgesi'),
-                    'type' => 'İlçe',
+                    'subtitle' => $deliverable
+                        ? ($isIst ? 'İstanbul Tüm Mahalleler — Aynı Gün Kurye' : $reg->city . ' Teslimat Bölgesi')
+                        : ($reg->city . ' — Teslimata Kapalı Bölge'),
+                    'type' => $deliverable ? 'İlçe' : 'Teslimata Kapalı',
                     'display_label' => $reg->name . ', ' . $reg->city,
                     'full_address' => $reg->name . ' / ' . $reg->city,
                     'source' => 'local',
-                    'score' => str_starts_with(self::normalize($reg->name), $normQ) ? 9 : 4,
+                    'deliverable' => $deliverable,
+                    'unavailable_reason' => $deliverable ? null : ($reg->name . ' / ' . $reg->city . ' bölgesi şu anda teslimata ve siparişe kapalıdır.'),
+                    'score' => ($deliverable ? 100 : 0) + ($isIst ? 5 : 0) + $baseScore,
                 ]);
             }
         }
@@ -154,17 +217,21 @@ class LocationSearchService
             ->take(10)
             ->values();
 
-        // 3. Cadde/sokak/adres araması veya az yerel sonuçta Google Places / hızlı Photon + Nominatim zenginleştirmesi
+        // 3. Cadde/sokak/adres araması veya az açık yerel sonuçta Google Places / Photon + Nominatim zenginleştirmesi
         $looksLikeStreetAddress = $addressMode
             || str_contains($normQ, ' ')
             || (bool) preg_match('/\d/', $normQ)
             || (bool) preg_match('/\b(mah|mahalle|cad|cadde|sok|sokak|sk|blv|bulvar|no|apt|site|plaza|hastane|avm|okul)\b/', $normQ);
 
-        if (mb_strlen($query) >= 3 && ($looksLikeStreetAddress || $results->count() < 5)) {
-            $external = $this->searchExternalWithCache($query, $regions);
+        $openLocalCount = $results->where('deliverable', true)->count();
+        if (mb_strlen($query) >= 3 && ($looksLikeStreetAddress || $openLocalCount === 0 || $results->count() < 5)) {
+            $external = $this->searchExternalWithCache($query, $allRegions);
             if ($addressMode && ! empty($external)) {
-                $merged = collect($external)->concat($results);
+                $merged = $results->where('deliverable', true)
+                    ->concat($external)
+                    ->concat($results->where('deliverable', false));
                 $results = $merged
+                    ->sortByDesc('score')
                     ->unique(fn ($item) => self::normalize($item['full_address'] ?? $item['display_label']))
                     ->take(12)
                     ->values();
@@ -175,6 +242,7 @@ class LocationSearchService
                         $results->push($ext);
                     }
                 }
+                $results = $results->sortByDesc('score')->values();
             }
         }
 
@@ -190,11 +258,11 @@ class LocationSearchService
      */
     public function reverseGeocode(float $lat, float $lng): ?array
     {
-        $regions = $this->getActiveRegionsCached();
+        $regions = $this->getAllRegionsCached();
         $googleKey = $this->resolveGoogleApiKey();
         $rLat = round($lat, 4);
         $rLng = round($lng, 4);
-        $cacheKey = 'loc_rev_' . md5(($googleKey !== '' ? 'gp_' : 'osm_') . $rLat . '_' . $rLng);
+        $cacheKey = 'loc_rev_v' . self::cacheVersion() . '_' . md5(($googleKey !== '' ? 'gp_' : 'osm_') . $rLat . '_' . $rLng);
 
         return Cache::remember($cacheKey, 86400, function () use ($lat, $lng, $googleKey, $regions) {
             if ($googleKey !== '') {
@@ -211,7 +279,7 @@ class LocationSearchService
     private function searchExternalWithCache(string $query, Collection $regions): array
     {
         $googleKey = $this->resolveGoogleApiKey();
-        $cacheKey = 'loc_ext_v2_' . md5(($googleKey !== '' ? 'gp_' : 'osm_') . self::normalize($query));
+        $cacheKey = 'loc_ext_v' . self::cacheVersion() . '_' . md5(($googleKey !== '' ? 'gp_' : 'osm_') . self::normalize($query));
 
         return Cache::remember($cacheKey, 86400, function () use ($query, $googleKey, $regions) {
             if ($googleKey !== '') {
@@ -236,6 +304,8 @@ class LocationSearchService
             $response = Http::timeout(2)->get('https://maps.googleapis.com/maps/api/place/autocomplete/json', [
                 'input' => $query,
                 'components' => 'country:tr',
+                'location' => '41.0082,28.9784',
+                'radius' => 60000,
                 'language' => 'tr',
                 'key' => $apiKey,
             ]);
@@ -251,21 +321,26 @@ class LocationSearchService
                 $main = (string) ($pred['structured_formatting']['main_text'] ?? $desc);
                 $secondary = (string) ($pred['structured_formatting']['secondary_text'] ?? 'Türkiye');
                 $region = $this->inferRegionFromText($regions, $desc);
-                if (! $region) {
-                    continue;
-                }
-                $cleanFull = preg_replace('/,\s*(Türkiye|Turkey)$/iu', '', $desc) ?: $desc;
+                $cleanFull = trim(preg_replace('/,\s*(Türkiye|Turkey)$/iu', '', $desc) ?: $desc);
+                $deliverable = $region ? (bool) ($region->is_active ?? false) : false;
+
                 $mapped[] = [
-                    'region_id' => $region->id,
-                    'city' => $region->city,
-                    'district' => $region->name,
+                    'region_id' => $region?->id,
+                    'city' => $region->city ?? '',
+                    'district' => $region->name ?? '',
                     'label' => $main,
-                    'subtitle' => $secondary,
-                    'type' => 'Google Haritalar',
-                    'display_label' => $main . ' — ' . $region->name . '/' . $region->city,
-                    'full_address' => trim($cleanFull),
+                    'subtitle' => $deliverable ? $secondary : ($secondary . ' • Teslimata Kapalı'),
+                    'type' => $deliverable ? 'Google Haritalar' : 'Teslimata Kapalı',
+                    'display_label' => $region ? ($main . ' — ' . $region->name . '/' . $region->city) : $cleanFull,
+                    'full_address' => $cleanFull,
                     'source' => 'google_places',
-                    'score' => 8,
+                    'deliverable' => $deliverable,
+                    'unavailable_reason' => $deliverable
+                        ? null
+                        : ($region
+                            ? ($region->name . ' / ' . $region->city . ' bölgesi şu anda teslimata ve siparişe kapalıdır.')
+                            : 'Bu adres açık teslimat bölgelerimiz dışındadır.'),
+                    'score' => $deliverable ? 88 : 2,
                 ];
             }
 
@@ -286,7 +361,9 @@ class LocationSearchService
                 ->withHeaders(['User-Agent' => 'TazeBuketler/1.0 (tazebuketler@gmail.com)'])
                 ->get('https://photon.komoot.io/api', [
                     'q' => $query,
-                    'limit' => 6,
+                    'limit' => 8,
+                    'lat' => 41.01,
+                    'lon' => 28.97,
                     'bbox' => '25.6,35.8,44.8,42.2',
                 ]);
 
@@ -322,6 +399,7 @@ class LocationSearchService
                     continue;
                 }
 
+                $deliverable = (bool) ($region->is_active ?? false);
                 $streetPart = trim(implode(' ', array_filter([$props['street'] ?? null, $props['housenumber'] ?? null])));
                 $mainLabel = trim((string) ($props['name'] ?? '')) ?: ($streetPart ?: $region->name);
                 $fullParts = array_values(array_unique(array_filter([
@@ -330,20 +408,23 @@ class LocationSearchService
                     $props['district'] ?? null,
                     $region->name . ' / ' . $region->city,
                 ])));
+                $sub = trim(implode(', ', array_filter([$streetPart && $streetPart !== $mainLabel ? $streetPart : null, $region->name . ' / ' . $region->city])));
 
                 $mapped[] = [
                     'region_id' => $region->id,
                     'city' => $region->city,
                     'district' => $region->name,
                     'label' => $mainLabel,
-                    'subtitle' => trim(implode(', ', array_filter([$streetPart && $streetPart !== $mainLabel ? $streetPart : null, $region->name . ' / ' . $region->city]))),
-                    'type' => $streetPart ? 'Cadde / Adres' : 'Harita Noktası',
+                    'subtitle' => $deliverable ? $sub : ($sub . ' • Teslimata Kapalı'),
+                    'type' => $deliverable ? ($streetPart ? 'Cadde / Adres' : 'Harita Noktası') : 'Teslimata Kapalı',
                     'display_label' => $mainLabel . ', ' . $region->name . '/' . $region->city,
                     'full_address' => implode(', ', $fullParts),
                     'lat' => isset($coords[1]) ? (float) $coords[1] : null,
                     'lng' => isset($coords[0]) ? (float) $coords[0] : null,
                     'source' => 'photon',
-                    'score' => 7,
+                    'deliverable' => $deliverable,
+                    'unavailable_reason' => $deliverable ? null : ($region->name . ' / ' . $region->city . ' bölgesi şu anda teslimata ve siparişe kapalıdır.'),
+                    'score' => $deliverable ? 85 : 1,
                 ];
             }
 
@@ -394,9 +475,10 @@ class LocationSearchService
 
             $cleanFull = trim(preg_replace('/,\s*(Türkiye|Turkey)$/iu', '', $formatted) ?: $formatted);
             $shortLabel = $neighborhood !== '' ? $neighborhood : $region->name;
+            $deliverable = (bool) ($region->is_active ?? false);
 
             return [
-                'region_id' => $region->id,
+                'region_id' => $deliverable ? $region->id : null,
                 'city' => $region->city,
                 'district' => $region->name,
                 'label' => $shortLabel,
@@ -407,6 +489,8 @@ class LocationSearchService
                 'lat' => $lat,
                 'lng' => $lng,
                 'source' => 'google_places',
+                'deliverable' => $deliverable,
+                'unavailable_reason' => $deliverable ? null : ($region->name . ' / ' . $region->city . ' bölgesi şu anda teslimata kapalıdır.'),
             ];
         } catch (\Throwable) {
             return null;
@@ -416,13 +500,13 @@ class LocationSearchService
     private function reverseWithNominatim(float $lat, float $lng, Collection $regions): ?array
     {
         if (app()->runningUnitTests()) {
-            $first = $regions->first();
+            $first = $regions->firstWhere('is_active', true) ?: $regions->first();
             if (! $first) {
                 return null;
             }
 
             return [
-                'region_id' => $first->id,
+                'region_id' => $first->is_active ? $first->id : null,
                 'city' => $first->city,
                 'district' => $first->name,
                 'label' => 'Test Konum',
@@ -433,6 +517,8 @@ class LocationSearchService
                 'lat' => $lat,
                 'lng' => $lng,
                 'source' => 'osm',
+                'deliverable' => (bool) $first->is_active,
+                'unavailable_reason' => $first->is_active ? null : ($first->name . ' / ' . $first->city . ' bölgesi şu anda teslimata kapalıdır.'),
             ];
         }
 
@@ -470,9 +556,10 @@ class LocationSearchService
                 $region->name . ' / ' . $region->city,
             ])));
             $shortLabel = $neighborhood ?: ($road ?: $region->name);
+            $deliverable = (bool) ($region->is_active ?? false);
 
             return [
-                'region_id' => $region->id,
+                'region_id' => $deliverable ? $region->id : null,
                 'city' => $region->city,
                 'district' => $region->name,
                 'label' => $shortLabel,
@@ -483,6 +570,8 @@ class LocationSearchService
                 'lat' => $lat,
                 'lng' => $lng,
                 'source' => 'osm',
+                'deliverable' => $deliverable,
+                'unavailable_reason' => $deliverable ? null : ($region->name . ' / ' . $region->city . ' bölgesi şu anda teslimata kapalıdır.'),
             ];
         } catch (\Throwable) {
             return null;
@@ -497,7 +586,7 @@ class LocationSearchService
 
         try {
             $response = Http::timeout(1.5)
-                ->withHeaders(['User-Agent' => 'TazeBuketler/1.0 (destek@tazebuketler.com)'])
+                ->withHeaders(['User-Agent' => 'TazeBuketler/1.0 (tazebuketler@gmail.com)'])
                 ->get('https://nominatim.openstreetmap.org/search', [
                     'q' => $query,
                     'format' => 'jsonv2',
@@ -523,6 +612,7 @@ class LocationSearchService
                     continue;
                 }
 
+                $deliverable = (bool) ($region->is_active ?? false);
                 $localName = $addr['neighbourhood'] ?? $addr['suburb'] ?? $addr['quarter'] ?? $addr['road'] ?? ($row['name'] ?: $region->name);
                 $typeLabel = match ($row['type'] ?? '') {
                     'hospital', 'clinic' => 'Hastane',
@@ -530,16 +620,20 @@ class LocationSearchService
                     'university', 'school', 'college' => 'Okul',
                     default => 'Mahalle / Nokta',
                 };
+                $sub = $region->name . ' / ' . $region->city;
 
                 $mapped[] = [
                     'region_id' => $region->id,
                     'city' => $region->city,
                     'district' => $region->name,
                     'label' => $localName,
-                    'subtitle' => $region->name . ' / ' . $region->city,
-                    'type' => $typeLabel,
+                    'subtitle' => $deliverable ? $sub : ($sub . ' • Teslimata Kapalı'),
+                    'type' => $deliverable ? $typeLabel : 'Teslimata Kapalı',
                     'display_label' => $localName . ', ' . $region->name . '/' . $region->city,
-                    'score' => 3,
+                    'full_address' => $localName . ', ' . $sub,
+                    'deliverable' => $deliverable,
+                    'unavailable_reason' => $deliverable ? null : ($sub . ' bölgesi şu anda teslimata ve siparişe kapalıdır.'),
+                    'score' => $deliverable ? 80 : 1,
                 ];
             }
 
@@ -551,16 +645,24 @@ class LocationSearchService
 
     private function getActiveRegionsCached(): Collection
     {
-        $rows = Cache::remember('active_regions_location_v2', 3600, function () {
-            return Region::where('is_active', true)
-                ->orderByRaw('CASE WHEN UPPER(SUBSTR(name, 1, 1)) = SUBSTR(name, 1, 1) THEN 0 ELSE 1 END')
+        return $this->getAllRegionsCached()
+            ->filter(fn ($r) => (bool) $r->is_active)
+            ->values();
+    }
+
+    private function getAllRegionsCached(): Collection
+    {
+        $rows = Cache::remember('all_regions_location_v2', 3600, function () {
+            return Region::orderByRaw('CASE WHEN is_active = 1 THEN 0 ELSE 1 END')
+                ->orderByRaw("CASE WHEN city = 'İstanbul' THEN 0 ELSE 1 END")
                 ->orderBy('city')
                 ->orderBy('name')
-                ->get(['id', 'city', 'name'])
+                ->get(['id', 'city', 'name', 'is_active'])
                 ->map(fn ($r) => [
                     'id' => (int) $r->id,
                     'city' => (string) $r->city,
                     'name' => (string) $r->name,
+                    'is_active' => (bool) $r->is_active,
                 ])
                 ->all();
         });
@@ -595,9 +697,28 @@ class LocationSearchService
     private function inferRegionFromText(Collection $regions, string $text): ?object
     {
         $normText = self::normalize($text);
+        if ($normText === '') {
+            return null;
+        }
 
-        return $regions->first(function ($r) use ($normText) {
-            return mb_strlen($r->name) >= 3 && str_contains($normText, self::normalize($r->name));
+        $boundaryMatch = static function (string $haystack, string $needle): bool {
+            if ($needle === '' || mb_strlen($needle) < 3) {
+                return false;
+            }
+
+            return (bool) preg_match('/(?:^|[^a-z0-9])' . preg_quote($needle, '/') . '(?:$|[^a-z0-9])/u', $haystack);
+        };
+
+        // 1. Önce il adı da metinde geçiyorsa il + ilçe tam eşleşmesini ara (ör. Kadıköy, İstanbul)
+        $cityMatched = $regions->first(function ($r) use ($normText, $boundaryMatch) {
+            return $boundaryMatch($normText, self::normalize($r->city))
+                && $boundaryMatch($normText, self::normalize($r->name));
         });
+        if ($cityMatched) {
+            return $cityMatched;
+        }
+
+        // 2. Sadece ilçe adı kelime sınırıyla eşleşen ilk bölge (aktifler & İstanbul üst sırada)
+        return $regions->first(fn ($r) => $boundaryMatch($normText, self::normalize($r->name)));
     }
 }
