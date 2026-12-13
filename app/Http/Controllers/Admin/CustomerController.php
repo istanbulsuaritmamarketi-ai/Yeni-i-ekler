@@ -10,17 +10,28 @@ class CustomerController extends Controller
 {
     public function index()
     {
-        $customers = Customer::withCount(['orders', 'serviceRequests'])->latest()->paginate(20);
+        $customers = Customer::withCount('orders')
+            ->withSum('orders', 'total_amount')
+            ->with('region')
+            ->latest()
+            ->paginate(20);
 
         return view('admin.customers.index', compact('customers'));
     }
 
     public function show(Customer $customer)
     {
-        $orders = $customer->orders()->latest()->get();
-        $services = $customer->serviceRequests()->latest()->get();
+        $customer->load('region');
+        $orders = $customer->orders()
+            ->with(['items.product', 'region'])
+            ->latest()
+            ->get();
 
-        return view('admin.customers.show', compact('customer', 'orders', 'services'));
+        $totalSpent = (float) $orders
+            ->filter(fn ($order) => ! in_array($order->status, ['İptal Edildi', 'İptal edildi', 'Ödeme Başarısız', 'cancelled'], true))
+            ->sum('total_amount');
+
+        return view('admin.customers.show', compact('customer', 'orders', 'totalSpent'));
     }
 
     /**
@@ -28,7 +39,11 @@ class CustomerController extends Controller
      */
     public function exportExcel(Request $request)
     {
-        $customers = Customer::withCount(['orders', 'serviceRequests'])->with('region')->latest()->get();
+        $customers = Customer::withCount('orders')
+            ->withSum('orders', 'total_amount')
+            ->with('region')
+            ->latest()
+            ->get();
         $fileName = 'Musteri_Rehberi_'.date('Y-m-d_His').'.csv';
 
         $headers = [
@@ -48,7 +63,7 @@ class CustomerController extends Controller
                 'İlçe / Bölge',
                 'Adres',
                 'Toplam Sipariş Sayısı',
-                'Toplam Servis Sayısı',
+                'Toplam Sipariş Tutarı (TL)',
                 'Kayıt Tarihi',
             ], ';');
 
@@ -61,7 +76,7 @@ class CustomerController extends Controller
                     $c->region->name ?? '-',
                     $c->address ?: '-',
                     $c->orders_count,
-                    $c->service_requests_count,
+                    number_format((float) ($c->orders_sum_total_amount ?? 0), 2, ',', ''),
                     $c->created_at->format('d.m.Y H:i:s'),
                 ], ';');
             }

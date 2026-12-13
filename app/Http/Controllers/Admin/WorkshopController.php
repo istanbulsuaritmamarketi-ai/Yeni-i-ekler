@@ -145,9 +145,11 @@ class WorkshopController extends Controller
                 'status' => $newStatus,
             ]);
 
-            try {
-                app(\App\Services\NetgsmWhatsappService::class)->notifyPreparationPhoto($order);
-            } catch (\Throwable) {
+            if (! in_array($newStatus, self::STATUS_GROUPS['preparing'], true)) {
+                try {
+                    app(\App\Services\NetgsmWhatsappService::class)->notifyPreparationPhoto($order);
+                } catch (\Throwable) {
+                }
             }
 
             if ($request->wantsJson() || $request->ajax()) {
@@ -180,7 +182,46 @@ class WorkshopController extends Controller
 
         $previousStatus = $order->status;
         $status = $request->input('status');
-        $order->update(['status' => $status]);
+
+        if ($status === 'Fotoğraf Onayında' && $request->boolean('require_photo') && empty($order->preparation_photo)) {
+            $errorMsg = 'Hazır / Onay verebilmek için önce ürünün fotoğrafını çekmelisiniz.';
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json(['success' => false, 'message' => $errorMsg], 422);
+            }
+
+            return redirect()->back()->with('error', $errorMsg);
+        }
+
+        $updates = ['status' => $status];
+        $isCod = in_array($order->payment_method, ['cash', 'cod', 'cash_on_delivery', 'kapida_odeme'], true);
+
+        if (in_array($status, self::STATUS_GROUPS['payment_pending'], true)) {
+            $updates['payment_status'] = 'pending';
+            $updates['paid_at'] = null;
+        } elseif (in_array($status, ['Ödeme Başarısız', 'payment_failed'], true)) {
+            $updates['payment_status'] = 'failed';
+            $updates['paid_at'] = null;
+        } elseif (
+            ! $isCod
+            && (in_array($previousStatus, self::STATUS_GROUPS['payment_pending'], true) || $previousStatus === 'Ödeme Başarısız' || $status === 'Ödeme Alındı (Onaylandı)')
+            && in_array($status, ['Ödeme Alındı (Onaylandı)', 'Atölyede Hazırlanıyor', 'Fotoğraf Onayında', 'Kuryede / Dağıtımda', 'Teslim Edildi', 'Tamamlandı'], true)
+        ) {
+            $updates['payment_status'] = 'paid';
+            $updates['paid_at'] = $order->paid_at ?: now();
+        }
+
+        $order->update($updates);
+
+        if (
+            $status === 'Fotoğraf Onayında'
+            && in_array($previousStatus, self::STATUS_GROUPS['preparing'], true)
+            && ! empty($order->preparation_photo)
+        ) {
+            try {
+                app(\App\Services\NetgsmWhatsappService::class)->notifyPreparationPhoto($order);
+            } catch (\Throwable) {
+            }
+        }
 
         try {
             app(\App\Services\NetgsmWhatsappService::class)->notifyStatusChanged($order, $previousStatus);

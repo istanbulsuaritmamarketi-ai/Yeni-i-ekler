@@ -246,11 +246,18 @@
                         $curTotal = $currentStat ? $currentStat->total_count : $regions->count();
                     @endphp
                     <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div class="flex items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
                             <span class="text-base font-black text-slate-900">{{ $selectedCity }}</span>
                             <span class="text-xs px-2.5 py-0.5 rounded-full font-bold {{ $curActive > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800' }}">
                                 {{ $curActive }} / {{ $curTotal }} İlçe Açık
                             </span>
+                            @if($selectedCity === 'İstanbul')
+                                <a href="{{ route('admin.regions.index', ['city' => 'İstanbul', 'q' => 'Başakşehir']) }}"
+                                   class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-extrabold transition-colors">
+                                    <i class="fas fa-map-pin text-[10px]"></i>
+                                    Başakşehir Bölgeleri (Bahçeşehir vb.)
+                                </a>
+                            @endif
                         </div>
 
                         <div class="flex items-center gap-2">
@@ -312,9 +319,25 @@
                                         </span>
                                     </td>
                                     <td class="px-6 py-3.5 whitespace-nowrap">
+                                        @php
+                                            $subRegionHints = [
+                                                'Başakşehir (Merkez / Etaplar)' => 'Başak Mah., Başakşehir Mah., 1.-5. Etaplar, Metrokent, Onurkent, Oyakkent, Çam ve Sakura',
+                                                'Başakşehir - Altınşehir / Güvercintepe / Şahintepe' => 'Altınşehir Mah., Güvercintepe Mah., Şahintepe Mah., Yarımburgaz',
+                                                'Başakşehir - Bahçeşehir (1. & 2. Kısım / Gölet)' => 'Bahçeşehir 1. & 2. Kısım Mah., Gölet, Eston Şehir, Vaditepe, Pazartürk',
+                                                'Başakşehir - Boğazköy' => 'Boğazköy İstiklal Mah., Boğazköy Caddesi, Kuzey Bahçeşehir villaları',
+                                                'Başakşehir - İkitelli OSB / Mall of İstanbul' => 'İkitelli OSB, Ziya Gökalp Mah., Mall of İstanbul AVM, Masko, Deposite',
+                                                'Başakşehir - Kayaşehir / Kayabaşı & Şamlar' => 'Kayabaşı Mah., Kayaşehir Merkez, Fenertepe, İbn Haldun Ünv., Şamlar',
+                                            ];
+                                            $regionHint = $subRegionHints[$region->name] ?? null;
+                                        @endphp
                                         <span class="font-black text-slate-900 text-sm">
                                             {{ $region->name }}
                                         </span>
+                                        @if($regionHint)
+                                            <div class="text-[11px] font-medium text-slate-500 mt-0.5 whitespace-normal max-w-md">
+                                                {{ $regionHint }}
+                                            </div>
+                                        @endif
                                     </td>
                                     <td class="px-6 py-3.5 whitespace-nowrap text-center">
                                         <span id="badge-{{ $region->id }}" 

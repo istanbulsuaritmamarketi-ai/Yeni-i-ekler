@@ -72,6 +72,13 @@ class DistrictController extends Controller
                     return !in_array($key, $inactiveNames);
                 }, ARRAY_FILTER_USE_KEY);
             }
+
+            $basaksehirRows = \App\Models\Region::where('city', 'İstanbul')
+                ->where('name', 'like', 'Başakşehir%')
+                ->get(['is_active']);
+            if ($basaksehirRows->isNotEmpty() && ! $basaksehirRows->contains(fn ($r) => (bool) $r->is_active)) {
+                unset($all['basaksehir']);
+            }
         } catch (\Throwable $e) {
             // DB fallback
         }

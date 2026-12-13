@@ -32,6 +32,7 @@
             </div>
 
             @php
+                $paymentSummary = $order->resolvePaymentSummary();
                 $cleanPhone = preg_replace('/[^0-9]/', '', $order->customer_phone);
                 if (str_starts_with($cleanPhone, '0')) {
                     $cleanPhone = '90' . substr($cleanPhone, 1);
@@ -205,23 +206,76 @@
                                 </div>
                             </div>
 
-                            <!-- Alıcı Özeti -->
-                            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100 text-xs space-y-2">
-                                <div class="flex justify-between items-center">
-                                    <span class="text-slate-500 font-bold">Alıcı:</span>
-                                    <span class="text-slate-900 font-black text-sm">{{ $order->recipient_name ?: $order->customer_name }}</span>
+                            <!-- Alıcı ve Gönderici Özeti -->
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                                <!-- Alıcı Bilgileri -->
+                                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
+                                    <div class="text-[10px] font-black uppercase tracking-wider text-rose-600 pb-1.5 border-b border-slate-200 flex items-center gap-1.5">
+                                        <i class="fas fa-user-check"></i> Alıcı (Çiçeği Teslim Alacak Kişi)
+                                    </div>
+                                    <div class="flex justify-between items-center gap-2">
+                                        <span class="text-slate-500 font-bold">Alıcı:</span>
+                                        <span class="text-slate-900 font-black text-sm text-right">{{ $order->recipient_name ?: $order->customer_name }}</span>
+                                    </div>
+                                    <div class="flex justify-between items-center gap-2">
+                                        <span class="text-slate-500 font-bold">Telefon:</span>
+                                        <a href="tel:{{ $order->recipient_phone ?: $order->customer_phone }}" class="text-blue-600 hover:underline font-bold font-mono">
+                                            {{ $order->recipient_phone ?: $order->customer_phone }}
+                                        </a>
+                                    </div>
+                                    <div class="flex justify-between items-center gap-2">
+                                        <span class="text-slate-500 font-bold">İlçe / Bölge:</span>
+                                        <span class="text-slate-900 font-black">{{ $order->recipient_district ?: ($order->region->name ?? 'İstanbul') }}</span>
+                                    </div>
+                                    <div class="pt-2 border-t border-slate-200">
+                                        <span class="text-slate-500 font-bold block mb-0.5">Teslimat Adresi:</span>
+                                        <span class="text-slate-800 leading-relaxed">{{ $order->address }}</span>
+                                    </div>
                                 </div>
-                                <div class="flex justify-between items-center">
-                                    <span class="text-slate-500 font-bold">Telefon:</span>
-                                    <span class="text-blue-600 font-bold font-mono">{{ $order->recipient_phone ?: $order->customer_phone }}</span>
-                                </div>
-                                <div class="flex justify-between items-center">
-                                    <span class="text-slate-500 font-bold">İlçe / Bölge:</span>
-                                    <span class="text-slate-900 font-black">{{ $order->recipient_district ?: ($order->region->name ?? 'İstanbul') }}</span>
-                                </div>
-                                <div class="pt-2 border-t border-slate-200">
-                                    <span class="text-slate-500 font-bold block mb-0.5">Adres:</span>
-                                    <span class="text-slate-800">{{ $order->address }}</span>
+
+                                <!-- Gönderici Bilgileri (Siparişi Veren) -->
+                                <div class="p-4 rounded-2xl bg-indigo-50/50 border border-indigo-100 space-y-2">
+                                    <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-indigo-100">
+                                        <span class="text-[10px] font-black uppercase tracking-wider text-indigo-700 flex items-center gap-1.5">
+                                            <i class="fas fa-paper-plane"></i> Gönderici (Sipariş Sahibi)
+                                        </span>
+                                        @if($order->is_anonymous)
+                                            <span class="bg-purple-100 text-purple-800 text-[9px] font-black px-2 py-0.5 rounded-full border border-purple-200">
+                                                Kartta İsimsiz
+                                            </span>
+                                        @endif
+                                    </div>
+                                    <div class="flex justify-between items-center gap-2">
+                                        <span class="text-slate-500 font-bold">Gönderici Adı:</span>
+                                        <span class="text-slate-900 font-black text-sm text-right">{{ $order->customer_name ?: ($order->sender_name ?: 'Belirtilmedi') }}</span>
+                                    </div>
+                                    <div class="flex justify-between items-center gap-2">
+                                        <span class="text-slate-500 font-bold">Gönderici Tel:</span>
+                                        <div class="flex items-center gap-2">
+                                            <a href="tel:{{ $order->customer_phone }}" class="text-indigo-700 hover:underline font-bold font-mono">
+                                                {{ $order->customer_phone ?: 'Belirtilmedi' }}
+                                            </a>
+                                            @if($cleanPhone)
+                                                <a href="https://wa.me/{{ $cleanPhone }}" target="_blank" rel="noopener"
+                                                   title="Göndericiye WhatsApp Mesajı Gönder"
+                                                   class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 hover:bg-emerald-600 hover:text-white flex items-center justify-center transition">
+                                                    <i class="fab fa-whatsapp text-xs"></i>
+                                                </a>
+                                            @endif
+                                        </div>
+                                    </div>
+                                    @if(!empty($order->customer?->email))
+                                        <div class="flex justify-between items-center gap-2">
+                                            <span class="text-slate-500 font-bold">E-posta:</span>
+                                            <span class="text-slate-700 font-semibold truncate max-w-[180px]" title="{{ $order->customer->email }}">{{ $order->customer->email }}</span>
+                                        </div>
+                                    @endif
+                                    <div class="pt-2 border-t border-indigo-100 flex justify-between items-center gap-2">
+                                        <span class="text-slate-500 font-bold">Kart İmzası:</span>
+                                        <span class="font-bold {{ $order->is_anonymous ? 'text-purple-700' : 'text-slate-800' }}">
+                                            {{ $order->is_anonymous ? 'Gizli Bir Hayran (Kartta İsimsiz)' : ($order->sender_name ?: $order->customer_name) }}
+                                        </span>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -237,7 +291,7 @@
                                 </div>
                                 @if($order->is_anonymous)
                                     <span class="bg-purple-100 text-purple-800 text-[10px] font-black px-2.5 py-1 rounded-full border border-purple-200">
-                                        <i class="fas fa-user-secret"></i> Gizli Gönderici
+                                        <i class="fas fa-user-secret"></i> Kartta Gizli Gönderici (Müşteri: {{ $order->customer_name }})
                                     </span>
                                 @endif
                             </div>
@@ -248,13 +302,16 @@
                                         "{{ $order->card_note }}"
                                     </p>
                                     <div class="mt-4 pt-3 border-t border-blue-100 flex items-center justify-between text-xs">
-                                        <span class="text-slate-400 font-medium">İmza / Gönderici:</span>
+                                        <span class="text-slate-400 font-medium">Kart İmza / Gerçek Gönderici:</span>
                                         <span class="font-black text-blue-600 font-serif">
-                                            {{ $order->is_anonymous ? 'Gizli Bir Hayran' : ($order->sender_name ?: $order->customer_name) }}
+                                            {{ $order->is_anonymous ? ('Gizli Bir Hayran — (Sipariş: ' . $order->customer_name . ')') : ($order->sender_name ?: $order->customer_name) }}
                                         </span>
                                     </div>
                                 @else
-                                    <p class="text-xs text-slate-400 italic">Müşteri bu siparişe kart notu eklemedi.</p>
+                                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                        <p class="text-slate-400 italic">Müşteri bu siparişe kart notu eklemedi.</p>
+                                        <span class="text-slate-600 font-bold">Gönderici: {{ $order->customer_name }} ({{ $order->customer_phone }})</span>
+                                    </div>
                                 @endif
                             </div>
                         </div>
@@ -273,15 +330,15 @@
                             <div>
                                 <h3 class="font-black text-base text-slate-900">Sipariş Fişini &amp; Kart Notunu Yazdır</h3>
                                 <p class="text-xs text-slate-500 mt-1">
-                                    Çiçekçilik standart çift bölmeli A4 çıktısı hazırlanır. Sol taraf zarf içine konur, sağ taraf kuryeye verilir.
+                                    A4 sayfada 3'lü / 6 bölmeli büyük puntolu çiçekçi çıktısı hazırlanır. Sol taraf zarf içine konur, sağ taraf kuryeye verilir.
                                 </p>
                             </div>
 
                             <!-- Yazdır Butonu -->
-                            <a href="{{ route('admin.orders.print', $order) }}" target="_blank" @click="slipPrinted = true"
+                            <a href="{{ route('admin.orders.printA4', $order) }}" target="_blank" @click="slipPrinted = true"
                                class="w-full py-4 bg-slate-900 hover:bg-black text-white rounded-2xl font-black text-sm flex items-center justify-center gap-2.5 shadow-lg shadow-slate-900/20 transition-all transform hover:-translate-y-0.5">
                                 <i class="fas fa-print text-base text-blue-400"></i>
-                                <span>A4 Fişi &amp; Kartı Yazdır (Çıktı Al)</span>
+                                <span>A4 3'lü / 6 Bölmeli Fiş &amp; Kart Yazdır</span>
                             </a>
 
                             <!-- Yazdırıldı Onay Rozeti -->
@@ -299,13 +356,17 @@
                                 </div>
                                 <div class="flex justify-between items-center">
                                     <span class="text-slate-500">Ödeme Durumu:</span>
-                                    @if($order->payment_method === 'cash' || $order->payment_method === 'cod')
-                                        <span class="text-amber-700 bg-amber-50 px-2 py-0.5 rounded font-black border border-amber-200">
-                                            Kapıda Tahsilat
+                                    @if($paymentSummary['state'] === 'paid')
+                                        <span class="text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded font-black border border-emerald-200">
+                                            {{ $paymentSummary['status_label'] }}
+                                        </span>
+                                    @elseif($paymentSummary['state'] === 'failed')
+                                        <span class="text-red-700 bg-red-50 px-2.5 py-0.5 rounded font-black border border-red-200">
+                                            {{ $paymentSummary['status_label'] }}
                                         </span>
                                     @else
-                                        <span class="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded font-black border border-emerald-200">
-                                            Ödendi (Kredi Kartı)
+                                        <span class="text-amber-800 bg-amber-50 px-2.5 py-0.5 rounded font-black border border-amber-200">
+                                            {{ $paymentSummary['status_label'] }}
                                         </span>
                                     @endif
                                 </div>
@@ -666,6 +727,15 @@
                                         <span class="text-slate-500 font-bold">Teslimat İlçesi:</span>
                                         <span class="font-black text-slate-900">{{ $order->recipient_district ?: ($order->region->name ?? 'İstanbul') }}</span>
                                     </div>
+                                    <div class="flex justify-between items-center pt-1 border-t border-slate-200">
+                                        <span class="text-slate-500 font-bold">Gönderici (Sipariş Veren):</span>
+                                        <span class="font-black text-indigo-800">
+                                            {{ $order->customer_name }}
+                                            @if($order->customer_phone)
+                                                <a href="tel:{{ $order->customer_phone }}" class="font-mono text-indigo-600 hover:underline ml-1">({{ $order->customer_phone }})</a>
+                                            @endif
+                                        </span>
+                                    </div>
                                     <div class="pt-2 border-t border-slate-200">
                                         <span class="text-slate-500 font-bold block mb-1">Tam Açık Adres:</span>
                                         <div class="bg-white p-3 rounded-xl border border-slate-200 text-slate-800 leading-relaxed font-medium">
@@ -674,8 +744,16 @@
                                     </div>
                                 </div>
 
-                                <!-- Kapıda Tahsilat Uyarısı -->
-                                @if($order->payment_method === 'cash' || $order->payment_method === 'cod')
+                                <!-- Ödeme / Tahsilat Uyarısı (Ana liste ile %100 senkron) -->
+                                @if($paymentSummary['state'] === 'paid')
+                                    <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-950 flex items-center justify-between">
+                                        <div class="flex items-center gap-2">
+                                            <i class="fas fa-check-circle text-emerald-600"></i>
+                                            <span class="font-bold text-xs text-emerald-800">ÖDEME ALINDI ({{ $paymentSummary['method_label'] }}) — Tahsilat Yapılmayacak</span>
+                                        </div>
+                                        <span class="font-black text-emerald-900 text-xs">₺{{ number_format($order->total_amount, 2, ',', '.') }}</span>
+                                    </div>
+                                @elseif($paymentSummary['state'] === 'cod')
                                     <div class="p-4 rounded-2xl bg-amber-50 border-2 border-amber-300 text-amber-950 flex items-center justify-between">
                                         <div class="flex items-center gap-2">
                                             <i class="fas fa-hand-holding-dollar text-xl text-amber-600"></i>
@@ -688,13 +766,31 @@
                                             ₺{{ number_format($order->total_amount, 2, ',', '.') }}
                                         </span>
                                     </div>
-                                @else
-                                    <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-950 flex items-center justify-between">
+                                @elseif($paymentSummary['state'] === 'failed')
+                                    <div class="p-4 rounded-2xl bg-red-50 border-2 border-red-300 text-red-950 flex items-center justify-between">
                                         <div class="flex items-center gap-2">
-                                            <i class="fas fa-check-circle text-emerald-600"></i>
-                                            <span class="font-bold text-xs text-emerald-800">ÖDEME ALINDI (Online POS) — Tahsilat Yapılmayacak</span>
+                                            <i class="fas fa-times-circle text-xl text-red-600"></i>
+                                            <div>
+                                                <div class="font-black text-xs text-red-900">ÖDEME BAŞARISIZ ({{ $paymentSummary['method_label'] }})</div>
+                                                <div class="text-[11px] text-red-700">Müşteri kart ödemesini tamamlamadı; teyit almadan kuryeye çıkarmayın.</div>
+                                            </div>
                                         </div>
-                                        <span class="font-black text-emerald-900 text-xs">₺{{ number_format($order->total_amount, 2, ',', '.') }}</span>
+                                        <span class="text-base font-black text-red-950 font-mono">
+                                            ₺{{ number_format($order->total_amount, 2, ',', '.') }}
+                                        </span>
+                                    </div>
+                                @else
+                                    <div class="p-4 rounded-2xl bg-amber-50 border-2 border-amber-300 text-amber-950 flex items-center justify-between">
+                                        <div class="flex items-center gap-2">
+                                            <i class="fas fa-clock text-xl text-amber-600"></i>
+                                            <div>
+                                                <div class="font-black text-xs text-amber-900">ÖDEME BEKLİYOR ({{ $paymentSummary['method_label'] }})</div>
+                                                <div class="text-[11px] text-amber-700">Müşteri sepette/PayTR ekranında bıraktı veya henüz tahsilat onayı gelmedi.</div>
+                                            </div>
+                                        </div>
+                                        <span class="text-base font-black text-amber-950 font-mono">
+                                            ₺{{ number_format($order->total_amount, 2, ',', '.') }}
+                                        </span>
                                     </div>
                                 @endif
                             </div>
@@ -716,6 +812,12 @@
                                 <div>
                                     <label class="block text-xs font-bold text-slate-700 mb-1">Durumu Değiştir:</label>
                                     <select name="status" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-800 focus:bg-white focus:outline-none focus:border-indigo-500">
+                                        <option value="Ödeme Bekliyor (PayTR)" {{ $order->status === 'Ödeme Bekliyor (PayTR)' ? 'selected' : '' }}>
+                                            Ödeme Bekliyor (PayTR)
+                                        </option>
+                                        <option value="Ödeme Alındı (Onaylandı)" {{ $order->status === 'Ödeme Alındı (Onaylandı)' ? 'selected' : '' }}>
+                                            Ödeme Alındı (Onaylandı)
+                                        </option>
                                         <option value="Kuryede / Dağıtımda" {{ in_array($order->status, ['Kuryede / Dağıtımda', 'Yolda', 'on_delivery', 'Kuryede']) ? 'selected' : '' }}>
                                             Kuryede / Dağıtımda (Yola Çıktı)
                                         </option>
@@ -728,6 +830,15 @@
                                         <option value="İptal Edildi" {{ in_array($order->status, ['İptal Edildi', 'İptal edildi', 'cancelled']) ? 'selected' : '' }}>
                                             İptal Edildi
                                         </option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1">Ödeme Durumu:</label>
+                                    <select name="payment_status" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-800 focus:bg-white focus:outline-none focus:border-indigo-500">
+                                        <option value="pending" {{ $paymentSummary['state'] === 'pending' || $paymentSummary['state'] === 'cod' ? 'selected' : '' }}>Ödeme Bekliyor</option>
+                                        <option value="paid" {{ $paymentSummary['state'] === 'paid' ? 'selected' : '' }}>Ödendi</option>
+                                        <option value="failed" {{ $paymentSummary['state'] === 'failed' ? 'selected' : '' }}>Ödeme Başarısız</option>
                                     </select>
                                 </div>
 

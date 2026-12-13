@@ -245,17 +245,26 @@ Alpine.start();
             btn.textContent = 'Ekleniyor...';
         }
         try {
-            const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-            const res = await fetch('/sepet/ekle/' + encodeURIComponent(productId), {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest',
-                    'X-CSRF-TOKEN': token,
-                },
-                body: JSON.stringify({ quantity: 1 }),
-            });
+            const postQuickAdd = async (csrfToken) => {
+                return fetch('/sepet/ekle/' + encodeURIComponent(productId), {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': csrfToken,
+                    },
+                    body: JSON.stringify({ quantity: 1 }),
+                });
+            };
+            let token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            let res = await postQuickAdd(token);
+            if (res.status === 419 && typeof window.tbRefreshCsrfToken === 'function') {
+                const fresh = await window.tbRefreshCsrfToken();
+                if (fresh) {
+                    res = await postQuickAdd(fresh);
+                }
+            }
             const data = await res.json().catch(() => ({}));
             if (res.ok && data.status === 'success') {
                 window.tbUpdateCartBadges(data.cartCount);

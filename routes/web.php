@@ -128,6 +128,11 @@ Route::post('iletisim', [FrontendController::class, 'storeContact'])->name('cont
 
 // Cart routes
 Route::get('/sepet', [CartController::class, 'index'])->name('cart.index');
+Route::get('/sepet/ekle/{id}', function ($id) {
+    $product = \App\Models\Product::find($id);
+
+    return $product ? redirect()->route('product.show', $product->slug) : redirect()->route('products.index');
+});
 Route::post('/sepet/ekle/{id}', [CartController::class, 'add'])->name('cart.add');
 Route::post('/sepet/guncelle/{id}', [CartController::class, 'update'])->name('cart.update');
 Route::post('/sepet/sil/{id}', [CartController::class, 'remove'])->name('cart.remove');
@@ -135,7 +140,13 @@ Route::post('/sepet/temizle', [CartController::class, 'clear'])->name('cart.clea
 Route::post('/sepet/kupon-uygula', [CartController::class, 'applyCoupon'])->name('cart.coupon.apply');
 Route::post('/sepet/kupon-kaldir', [CartController::class, 'removeCoupon'])->name('cart.coupon.remove');
 Route::get('/sepet-giris', [CartController::class, 'checkoutGate'])->name('checkout.gate');
+Route::get('/sepet-giris/misafir', fn () => redirect()->route('checkout.gate'));
 Route::post('/sepet-giris/misafir', [CartController::class, 'continueAsGuest'])->name('checkout.guest');
+Route::get('/api/csrf-token', function () {
+    return response()->json(['token' => csrf_token()], 200, [
+        'Cache-Control' => 'private, no-store, no-cache, must-revalidate, max-age=0',
+    ]);
+})->name('api.csrfToken');
 Route::get('/odeme', [CartController::class, 'checkout'])->name('checkout');
 Route::post('/odeme', [CartController::class, 'processCheckout'])->name('checkout.process');
 Route::get('/siparis-basarili/{order:order_number}', [CartController::class, 'success'])->name('cart.success');
@@ -340,6 +351,7 @@ Route::middleware('auth')->group(function () {
         Route::get('settings', [SettingController::class, 'index'])->name('settings.index');
         Route::post('settings', [SettingController::class, 'store'])->name('settings.store');
         Route::post('settings/netgsm-whatsapp-test', [SettingController::class, 'testNetgsmWhatsapp'])->name('settings.netgsmTest');
+        Route::post('settings/gemini-media-test', [SettingController::class, 'testGeminiMediaApi'])->name('settings.geminiTest');
 
         // Sadece Superadmin erişimi olması gerekenler
         Route::middleware('can:manage-users')->group(function () {

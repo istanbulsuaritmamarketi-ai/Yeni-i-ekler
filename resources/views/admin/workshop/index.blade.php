@@ -370,14 +370,21 @@
                                         </button>
                                         <div x-show="openStatus" @click.outside="openStatus = false" 
                                              class="absolute bottom-full left-0 mb-1 w-48 bg-white rounded-2xl shadow-xl border border-slate-200 p-1.5 z-20 space-y-1">
-                                            <button type="button" @click="quickUpdateStatus({{ $order->id }}, 'Atölyede Hazırlanıyor'); openStatus = false;"
+                                            <button type="button" @click="quickUpdateStatus({{ $order->id }}, 'Atölyede Hazırlanıyor', '{{ addslashes($productImg) }}', '#{{ $order->order_number }} — {{ addslashes($product->name ?? 'Özel Çiçek Tasarımı') }}'); openStatus = false;"
                                                     class="w-full text-left px-3 py-1.5 text-xs rounded-xl hover:bg-blue-50 hover:text-blue-700 font-bold transition flex items-center gap-2">
                                                 <i class="fas fa-hammer text-blue-500"></i> Hazırlanıyor
                                             </button>
-                                            <button type="button" @click="quickUpdateStatus({{ $order->id }}, 'Fotoğraf Onayında'); openStatus = false;"
-                                                    class="w-full text-left px-3 py-1.5 text-xs rounded-xl hover:bg-purple-50 hover:text-purple-700 font-bold transition flex items-center gap-2">
-                                                <i class="fas fa-camera text-purple-500"></i> Foto Onayında
-                                            </button>
+                                            @if($hasPhoto)
+                                                <button type="button" @click="quickUpdateStatus({{ $order->id }}, 'Fotoğraf Onayında', null, '', true); openStatus = false;"
+                                                        class="w-full text-left px-3 py-1.5 text-xs rounded-xl hover:bg-purple-50 hover:text-purple-700 font-bold transition flex items-center gap-2">
+                                                    <i class="fas fa-camera text-purple-500"></i> Foto Onayında
+                                                </button>
+                                            @else
+                                                <button type="button" disabled title="Önce fotoğraf çekin"
+                                                        class="w-full text-left px-3 py-1.5 text-xs rounded-xl text-slate-400 bg-slate-50 font-bold flex items-center gap-2 cursor-not-allowed">
+                                                    <i class="fas fa-lock text-slate-400"></i> Foto Onayında (Önce Foto)
+                                                </button>
+                                            @endif
                                             <button type="button" @click="quickUpdateStatus({{ $order->id }}, 'Kuryede / Dağıtımda'); openStatus = false;"
                                                     class="w-full text-left px-3 py-1.5 text-xs rounded-xl hover:bg-indigo-50 hover:text-indigo-700 font-bold transition flex items-center gap-2">
                                                 <i class="fas fa-motorcycle text-indigo-500"></i> Kuryeye Ver
@@ -740,7 +747,7 @@
                 },
 
                 // Tek Dokunuşla Durum Güncelle
-                async quickUpdateStatus(orderId, newStatus) {
+                async quickUpdateStatus(orderId, newStatus, previewImg = null, previewTitle = '', requirePhoto = false) {
                     try {
                         const response = await fetch(`/admin/atolye/${orderId}/durum`, {
                             method: 'POST',
@@ -750,12 +757,19 @@
                                 'X-CSRF-TOKEN': '{{ csrf_token() }}',
                                 'X-Requested-With': 'XMLHttpRequest'
                             },
-                            body: JSON.stringify({ status: newStatus })
+                            body: JSON.stringify({ status: newStatus, require_photo: requirePhoto })
                         });
 
                         const result = await response.json();
                         if (result.success) {
-                            window.location.reload();
+                            if (newStatus === 'Atölyede Hazırlanıyor' && previewImg && typeof previewImageModal === 'function') {
+                                window.__reloadAfterImagePreview = true;
+                                previewImageModal(previewImg, (previewTitle ? previewTitle + ' — ' : '') + 'Hazırlanmaya Başlandı');
+                            } else {
+                                window.location.reload();
+                            }
+                        } else if (result.message) {
+                            alert(result.message);
                         }
                     } catch (e) {
                         console.error(e);
@@ -828,6 +842,10 @@
 
         function closeImagePreviewModal() {
             document.getElementById('image-preview-modal').classList.add('hidden');
+            if (window.__reloadAfterImagePreview) {
+                window.__reloadAfterImagePreview = false;
+                window.location.reload();
+            }
         }
     </script>
 </x-app-layout>

@@ -261,8 +261,11 @@
                                     <div class="font-bold text-slate-800 text-xs">
                                         {{ $order->recipient_name ?? $order->customer_name }}
                                     </div>
+                                    <div class="text-[11px] text-indigo-700 font-semibold">
+                                        Gönderici: {{ $order->customer_name }}
+                                    </div>
                                     <div class="text-[11px] text-slate-400">
-                                        {{ $order->recipient_phone ?? $order->customer_phone }}
+                                        Alıcı Tel: {{ $order->recipient_phone ?? $order->customer_phone }}
                                     </div>
                                 </td>
 
@@ -289,8 +292,12 @@
                                     </div>
                                 </td>
 
+                                @php $dashPay = $order->resolvePaymentSummary(); @endphp
                                 <td class="py-3.5 px-4 text-right font-black text-slate-900 whitespace-nowrap">
-                                    {{ number_format($order->total_amount, 2, ',', '.') }} ₺
+                                    <div>{{ number_format($order->total_amount, 2, ',', '.') }} ₺</div>
+                                    <span class="inline-block text-[10px] font-bold mt-0.5 {{ $dashPay['state'] === 'paid' ? 'text-emerald-700' : ($dashPay['state'] === 'failed' ? 'text-red-700' : 'text-amber-700') }}">
+                                        {{ $dashPay['status_label'] }}
+                                    </span>
                                 </td>
 
                                 <td class="py-3.5 px-4 text-center whitespace-nowrap">

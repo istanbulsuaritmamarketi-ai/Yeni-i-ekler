@@ -39,6 +39,10 @@ return [
         'key' => env('GOOGLE_PLACES_API_KEY'),
     ],
 
+    'gemini' => [
+        'key' => env('GEMINI_API_KEY'),
+    ],
+
     'netgsm_whatsapp' => [
         'enabled' => (bool) env('NETGSM_WHATSAPP_ENABLED', false),
         'base_url' => env('NETGSM_WHATSAPP_BASE_URL', 'https://whatsappapi.netgsm.com.tr/v1/netgsm/whatsapp'),

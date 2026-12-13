@@ -718,7 +718,93 @@ class LocationSearchService
             return $cityMatched;
         }
 
+        if ($basaksehirSub = $this->inferBasaksehirSubRegion($regions, $normText, $boundaryMatch)) {
+            return $basaksehirSub;
+        }
+
         // 2. Sadece ilçe adı kelime sınırıyla eşleşen ilk bölge (aktifler & İstanbul üst sırada)
         return $regions->first(fn ($r) => $boundaryMatch($normText, self::normalize($r->name)));
+    }
+
+    /**
+     * Başakşehir alt bölgelerini mahalle/semt/önemli nokta bazında kesinleştirir.
+     */
+    private function inferBasaksehirSubRegion(Collection $regions, string $normText, callable $boundaryMatch): ?object
+    {
+        $hasKeyword = static function (array $needles) use ($normText, $boundaryMatch): ?string {
+            foreach ($needles as $needle) {
+                if ($boundaryMatch($normText, $needle)) {
+                    return $needle;
+                }
+            }
+
+            return null;
+        };
+
+        $findSub = static function (string $targetName) use ($regions): ?object {
+            $normTarget = self::normalize($targetName);
+
+            return $regions->first(
+                fn ($r) => self::normalize((string) $r->name) === $normTarget
+                    && str_contains(self::normalize((string) $r->city), 'istanbul')
+            );
+        };
+
+        // 1. Boğazköy (Bahçeşehir metniyle birlikte geçse dahi öncelikli)
+        if ($hasKeyword(['bogazkoy istiklal', 'bogazkoy'])) {
+            return $findSub('Başakşehir - Boğazköy');
+        }
+
+        // 2. Bahçeşehir 1. & 2. Kısım / Gölet (Beşiktaş Bahçeşehir Üniversitesi istisnası korunur)
+        $isBahcesehirUnivOutside = ! str_contains($normText, 'basaksehir')
+            && (str_contains($normText, 'besiktas') || str_contains($normText, 'universite'));
+        if (! $isBahcesehirUnivOutside && $hasKeyword([
+            'bahcesehir 1 kisim',
+            'bahcesehir 2 kisim',
+            'bahcesehir golet',
+            'pazarturk',
+            'eston sehir',
+            'vaditepe',
+            'bahcesehir',
+        ])) {
+            return $findSub('Başakşehir - Bahçeşehir (1. & 2. Kısım / Gölet)');
+        }
+
+        // 3. Kayaşehir / Kayabaşı & Şamlar
+        if ($hasKeyword(['kayasehir', 'kayabasi', 'fenertepe', 'samlar', 'kuzey yakasi', 'ibn haldun'])) {
+            return $findSub('Başakşehir - Kayaşehir / Kayabaşı & Şamlar');
+        }
+
+        // 4. İkitelli OSB / Mall of İstanbul (Küçükçekmece İkitelli Atatürk Mah. karışmamalı)
+        $isKucukcekmeceIkitelli = str_contains($normText, 'kucukcekmece') && ! str_contains($normText, 'basaksehir');
+        if ($hasKeyword(['mall of istanbul', 'ikitelli osb', 'ikitelli organize', 'ziya gokalp', 'masko', 'deposite'])
+            || (! $isKucukcekmeceIkitelli && $hasKeyword(['ikitelli']))) {
+            return $findSub('Başakşehir - İkitelli OSB / Mall of İstanbul');
+        }
+
+        // 5. Altınşehir / Güvercintepe / Şahintepe
+        if ($hasKeyword(['altinsehir', 'guvercintepe', 'sahintepe', 'yarimburgaz'])) {
+            return $findSub('Başakşehir - Altınşehir / Güvercintepe / Şahintepe');
+        }
+
+        // 6. Başakşehir Merkez / Etaplar & Çam ve Sakura Şehir Hastanesi (genel fallback)
+        if ($hasKeyword([
+            'cam ve sakura',
+            'basak mah',
+            'metrokent',
+            'onurkent',
+            'oyakkent',
+            'olimpa',
+            'basaksehir 1 etap',
+            'basaksehir 2 etap',
+            'basaksehir 4 etap',
+            'basaksehir 5 etap',
+            'basaksehir mah',
+            'basaksehir',
+        ])) {
+            return $findSub('Başakşehir (Merkez / Etaplar)');
+        }
+
+        return null;
     }
 }

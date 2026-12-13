@@ -191,8 +191,9 @@
                                             <div class="text-base font-black text-gray-900">
                                                 {{ number_format($order->total_amount, 0, ',', '.') }} TL
                                             </div>
-                                            <div class="text-[11px] text-emerald-600 font-bold">
-                                                {{ $order->payment_method === 'credit_card' ? 'Online Ödendi' : 'Kapıda Ödeme' }}
+                                            @php $acctPay = $order->resolvePaymentSummary(); @endphp
+                                            <div class="text-[11px] font-bold {{ $acctPay['state'] === 'paid' ? 'text-emerald-600' : ($acctPay['state'] === 'failed' ? 'text-rose-600' : 'text-amber-600') }}">
+                                                {{ $acctPay['status_label'] }}
                                             </div>
                                         </div>
                                     </div>

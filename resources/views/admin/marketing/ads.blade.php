@@ -753,6 +753,128 @@
                 </div>
             </div>
 
+            <!-- 7. YOUTUBE / REELS / TİKTOK SESLİ VİDEO REKLAMLARI VE SENARYOLAR -->
+            @php
+                $creativeVideoList = $creativeVideos ?? [];
+            @endphp
+            <div class="bg-white rounded-3xl border border-indigo-200/80 shadow-xs p-6 space-y-6"
+                 x-data="{
+                    vidFilter: 'all',
+                    copiedVid: null,
+                    copyVidText(key, text) {
+                        navigator.clipboard?.writeText(text);
+                        this.copiedVid = key;
+                        setTimeout(() => { if (this.copiedVid === key) this.copiedVid = null; }, 1800);
+                    }
+                 }">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-gray-100 pb-4">
+                    <div>
+                        <h3 class="text-base font-black text-gray-900 flex items-center gap-2">
+                            <i class="fas fa-film text-indigo-600"></i> YouTube, Instagram Reels &amp; TikTok Reklam Videoları &amp; Senaryolar
+                        </h3>
+                        <p class="text-xs text-gray-500 mt-0.5">
+                            Marka logomuz, Lale maskotumuz, 16-bit Pixel Art konseptimiz ve gerçek stüdyo buketlerimizle Türkçe seslendirmeli olarak hazırlanan hazır MP4 reklam filmleri.
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold shrink-0">
+                        @if(! empty($geminiApiConnected))
+                            <a href="{{ route('admin.settings.index') }}#ai-api-section"
+                               class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition">
+                                Gemini Video API Bağlı ✓
+                            </a>
+                        @else
+                            <a href="{{ route('admin.settings.index') }}#ai-api-section"
+                               class="px-3 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100 transition">
+                                Gemini Video API Anahtarı Bağla →
+                            </a>
+                        @endif
+                        <button type="button" @click="vidFilter = 'all'"
+                                :class="vidFilter === 'all' ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'"
+                                class="px-3 py-1.5 rounded-xl border transition cursor-pointer">
+                            Tüm Videolar ({{ count($creativeVideoList) }})
+                        </button>
+                        <button type="button" @click="vidFilter = 'vertical'"
+                                :class="vidFilter === 'vertical' ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'"
+                                class="px-3 py-1.5 rounded-xl border transition cursor-pointer">
+                            9:16 Reels / Shorts
+                        </button>
+                        <button type="button" @click="vidFilter = 'horizontal'"
+                                :class="vidFilter === 'horizontal' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'"
+                                class="px-3 py-1.5 rounded-xl border transition cursor-pointer">
+                            16:9 YouTube Ads
+                        </button>
+                    </div>
+                </div>
+
+                @if(count($creativeVideoList) > 0)
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        @foreach($creativeVideoList as $vIdx => $vid)
+                            <div x-show="vidFilter === 'all' || (vidFilter === 'vertical' && {{ $vid['is_vertical'] ? 'true' : 'false' }}) || (vidFilter === 'horizontal' && {{ $vid['is_vertical'] ? 'false' : 'true' }})"
+                                 class="rounded-2xl border border-gray-200 bg-slate-50/70 p-4 flex flex-col gap-4">
+                                <div class="flex flex-wrap items-start justify-between gap-2">
+                                    <div>
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-black {{ $vid['is_vertical'] ? 'bg-rose-100 text-rose-800' : 'bg-indigo-100 text-indigo-800' }}">
+                                            {{ $vid['badge'] }}
+                                        </span>
+                                        <h4 class="font-black text-sm text-gray-900 mt-1">{{ $vid['title'] }}</h4>
+                                        <div class="text-[11px] font-semibold text-gray-500">{{ $vid['format'] }} • {{ $vid['size_mb'] }} MB</div>
+                                    </div>
+                                    <a href="{{ $vid['url'] }}" download="{{ $vid['filename'] }}"
+                                       class="px-3.5 py-2 rounded-xl bg-gray-900 hover:bg-black text-white text-xs font-black transition shrink-0">
+                                        <i class="fas fa-download mr-1"></i> MP4 İndir
+                                    </a>
+                                </div>
+
+                                <div class="rounded-2xl overflow-hidden bg-black flex items-center justify-center {{ $vid['is_vertical'] ? 'h-[420px]' : 'aspect-video' }}">
+                                    <video controls preload="metadata" class="w-full h-full object-contain">
+                                        <source src="{{ $vid['url'] }}" type="video/mp4">
+                                    </video>
+                                </div>
+
+                                <div class="space-y-2 text-xs">
+                                    @if(!empty($vid['hook']))
+                                        <div class="rounded-xl bg-amber-50 border border-amber-200/80 px-3 py-2">
+                                            <span class="font-black text-amber-900">İlk 3 Saniye Kanca (Hook):</span>
+                                            <span class="text-amber-800">{{ $vid['hook'] }}</span>
+                                        </div>
+                                    @endif
+
+                                    @if(!empty($vid['voiceover']))
+                                        <div class="rounded-xl bg-white border border-gray-200 px-3 py-2.5 space-y-1">
+                                            <div class="flex items-center justify-between">
+                                                <span class="font-black text-gray-700 text-[11px] uppercase">Seslendirme Senaryosu</span>
+                                                <button type="button" @click="copyVidText('vo-{{ $vIdx }}', @js($vid['voiceover']))"
+                                                        class="text-[11px] font-black text-indigo-600 hover:text-indigo-800 cursor-pointer">
+                                                    <span x-text="copiedVid === 'vo-{{ $vIdx }}' ? 'Kopyalandı ✓' : 'Metni Kopyala'"></span>
+                                                </button>
+                                            </div>
+                                            <p class="text-[11px] text-gray-600 leading-relaxed">{{ $vid['voiceover'] }}</p>
+                                        </div>
+                                    @endif
+
+                                    @if(!empty($vid['caption']))
+                                        <div class="rounded-xl bg-white border border-gray-200 px-3 py-2.5 space-y-1">
+                                            <div class="flex items-center justify-between">
+                                                <span class="font-black text-gray-700 text-[11px] uppercase">Paylaşım Açıklaması &amp; Hashtag</span>
+                                                <button type="button" @click="copyVidText('cap-{{ $vIdx }}', @js($vid['caption']))"
+                                                        class="text-[11px] font-black text-emerald-700 hover:text-emerald-900 cursor-pointer">
+                                                    <span x-text="copiedVid === 'cap-{{ $vIdx }}' ? 'Kopyalandı ✓' : 'Açıklamayı Kopyala'"></span>
+                                                </button>
+                                            </div>
+                                            <p class="text-[11px] text-gray-600 whitespace-pre-line leading-relaxed">{{ $vid['caption'] }}</p>
+                                        </div>
+                                    @endif
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @else
+                    <div class="rounded-2xl bg-slate-50 border border-slate-200 p-6 text-center text-xs font-bold text-slate-500">
+                        Henüz oluşturulmuş reklam videosu bulunamadı.
+                    </div>
+                @endif
+            </div>
+
         </div>
     </div>
 </x-app-layout>

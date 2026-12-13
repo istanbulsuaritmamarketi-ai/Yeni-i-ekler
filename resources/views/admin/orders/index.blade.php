@@ -50,7 +50,7 @@
                 </div>
             @endif
 
-            <!-- TOPLU İŞLEM & 4'LÜ PERFORAJLI FİŞ YAZDIRMA BARI -->
+            <!-- TOPLU İŞLEM & 3'LÜ / 6 BÖLMELİ PERFORAJLI FİŞ YAZDIRMA BARI -->
             <div x-show="selectedOrders.length > 0" x-cloak
                  x-transition:enter="transition ease-out duration-200"
                  x-transition:enter-start="opacity-0 -translate-y-2"
@@ -63,9 +63,9 @@
                     <div>
                         <h4 class="text-sm font-black text-white flex items-center gap-2">
                             <span>Sipariş Seçildi</span>
-                            <span class="text-[10px] bg-rose-500/30 text-rose-200 px-2 py-0.5 rounded-full font-bold">4'lü A4 Perforajlı Fiş Modu</span>
+                            <span class="text-[10px] bg-rose-500/30 text-rose-200 px-2 py-0.5 rounded-full font-bold">3'lü / 6 Bölmeli A4 Fiş Modu</span>
                         </h4>
-                        <p class="text-xs text-emerald-100/75 mt-0.5">Seçtiğiniz siparişler 4'lü delikli/perforajlı A4 kurye ve kart notu sayfasına basılır.</p>
+                        <p class="text-xs text-emerald-100/75 mt-0.5">Seçtiğiniz siparişler büyük puntolu 3'lü (6 bölmeli) A4 kurye ve kart notu sayfasına basılır.</p>
                     </div>
                 </div>
                 <div class="flex items-center gap-2">
@@ -77,7 +77,7 @@
                         <button type="submit" 
                                 class="bg-rose-600 hover:bg-rose-700 text-white font-black text-xs px-5 py-3 rounded-2xl shadow-lg transition flex items-center gap-2 active:scale-95 cursor-pointer">
                             <i class="fas fa-print text-sm"></i>
-                            <span>Seçilenleri 4'lü Fişe Yazdır (<span x-text="selectedOrders.length"></span>)</span>
+                            <span>Seçilenleri 3'lü Fişe Yazdır (<span x-text="selectedOrders.length"></span>)</span>
                         </button>
                     </form>
                     <button type="button" @click="selectedOrders = []" 
@@ -181,7 +181,7 @@
                                            class="w-4 h-4 rounded text-rose-600 focus:ring-rose-500 border-slate-300 cursor-pointer">
                                 </th>
                                 <th class="px-4 py-3.5 whitespace-nowrap">Sipariş No</th>
-                                <th class="px-4 py-3.5 whitespace-nowrap">Alıcı &amp; İlçe</th>
+                                <th class="px-4 py-3.5 whitespace-nowrap">Alıcı &amp; Gönderici</th>
                                 <th class="px-4 py-3.5 whitespace-nowrap">Teslimat Zamanı</th>
                                 <th class="px-4 py-3.5">Çiçek Tasarımı</th>
                                 <th class="px-4 py-3.5 whitespace-nowrap">Fotoğraf</th>
@@ -212,10 +212,16 @@
                                         </span>
                                     </td>
 
-                                    <!-- Alıcı & İlçe -->
+                                    <!-- Alıcı, Gönderici & İlçe -->
                                     <td class="px-4 py-3.5 whitespace-nowrap">
                                         <div class="font-bold text-slate-900">
                                             {{ $order->recipient_name ?: $order->customer_name }}
+                                        </div>
+                                        <div class="text-[11px] text-indigo-700 font-semibold mt-0.5">
+                                            Gönderici: {{ $order->customer_name }}
+                                            @if($order->customer_phone)
+                                                <span class="text-slate-400 font-mono">({{ $order->customer_phone }})</span>
+                                            @endif
                                         </div>
                                         <div class="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
                                             <i class="fas fa-map-marker-alt text-rose-500 text-[10px]"></i>
@@ -223,7 +229,7 @@
                                         </div>
                                         @if($order->is_anonymous)
                                             <span class="inline-block mt-1 text-[9px] bg-purple-50 text-purple-700 font-bold px-1.5 py-0.5 rounded">
-                                                <i class="fas fa-user-secret mr-1"></i> Gizli Gönderici
+                                                <i class="fas fa-user-secret mr-1"></i> Kartta Gizli Gönderici
                                             </span>
                                         @endif
                                     </td>
@@ -305,17 +311,22 @@
                                     </td>
 
                                     <!-- Tutar & Ödeme -->
+                                    @php $paySummary = $order->resolvePaymentSummary(); @endphp
                                     <td class="px-4 py-3.5 whitespace-nowrap">
                                         <div class="font-black text-slate-900">
                                             ₺{{ number_format($order->total_amount, 2, ',', '.') }}
                                         </div>
-                                        @if($order->payment_status === 'paid')
-                                            <span class="text-[10px] text-emerald-600 font-bold flex items-center gap-0.5 mt-0.5">
-                                                <i class="fas fa-check text-[8px]"></i> Ödendi
+                                        @if($paySummary['state'] === 'paid')
+                                            <span class="text-[10px] text-emerald-700 font-black flex items-center gap-1 mt-0.5">
+                                                <i class="fas fa-check text-[8px]"></i> {{ $paySummary['status_label'] }}
+                                            </span>
+                                        @elseif($paySummary['state'] === 'failed')
+                                            <span class="text-[10px] text-red-700 font-black flex items-center gap-1 mt-0.5">
+                                                <i class="fas fa-times-circle text-[9px]"></i> {{ $paySummary['status_label'] }}
                                             </span>
                                         @else
-                                            <span class="text-[10px] text-amber-600 font-bold flex items-center gap-0.5 mt-0.5">
-                                                <i class="fas fa-clock text-[8px]"></i> Bekliyor
+                                            <span class="text-[10px] text-amber-700 font-black flex items-center gap-1 mt-0.5">
+                                                <i class="fas fa-clock text-[8px]"></i> {{ $paySummary['status_label'] }}
                                             </span>
                                         @endif
                                     </td>

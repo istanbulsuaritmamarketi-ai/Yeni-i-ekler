@@ -33,6 +33,10 @@ class AuthenticatedSessionController extends Controller
         // Herhangi bir bayat url.intended kalıntısını temizle
         $request->session()->forget('url.intended');
 
+        if ($request->input('redirect_to') === 'checkout' && ! empty(session('cart', []))) {
+            return redirect()->route('checkout');
+        }
+
         if ($user && ($user->is_admin || in_array($user->role, ['admin', 'superadmin']))) {
             return redirect()->route('dashboard');
         }

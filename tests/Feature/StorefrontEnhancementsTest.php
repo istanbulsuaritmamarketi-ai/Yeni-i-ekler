@@ -2164,7 +2164,7 @@ class StorefrontEnhancementsTest extends TestCase
         $this->assertStringContainsString('<!-- TB_SCRIPT_TWO_ACTIVE -->', $multiScriptHome);
         $this->assertStringNotContainsString('<!-- TB_SCRIPT_THREE_PAUSED -->', $multiScriptHome);
 
-        // 6. Google Demand Gen (Talep Yaratma) yalnızca görsel & reklam metni paketi (video yok)
+        // 6. Google Demand Gen (Talep Yaratma) görselleri, reklam metinleri ve yeni MP4 reklam videoları
         $adsPageHtml = $this->actingAs($admin)
             ->get(route('admin.marketing.ads'))
             ->assertStatus(200)
@@ -2175,7 +2175,8 @@ class StorefrontEnhancementsTest extends TestCase
         $this->assertStringContainsString('dikey-916-hikaye-shorts-kart.jpg', $adsPageHtml);
         $this->assertStringContainsString('temiz-191-yatay-kirmizi-gul.jpg', $adsPageHtml);
         $this->assertStringContainsString('Aynı Gün Ücretsiz Çiçek Teslimatı', $adsPageHtml);
-        $this->assertStringNotContainsString('.mp4', $adsPageHtml);
+        $this->assertStringContainsString('video-1-unuttun-mu-shorts-916.mp4', $adsPageHtml);
+        $this->assertStringContainsString('video-3-youtube-hikaye-169.mp4', $adsPageHtml);
     }
 
     public function test_free_delivery_badges_add_to_cart_buttons_and_fast_maps_address_finder(): void
@@ -2879,5 +2880,642 @@ class StorefrontEnhancementsTest extends TestCase
         $this->assertEquals(800.0, (float) $orchidWhite->price);
         $this->assertNull($orchidWhite->campaign_price);
         $this->assertEquals(1500.0, (float) $orchidPurple->price);
+    }
+
+    public function test_admin_ads_center_displays_demand_gen_images_and_promotional_videos(): void
+    {
+        $admin = User::firstOrCreate(
+            ['email' => 'admin@yenicicek.com'],
+            [
+                'name' => 'Florist Admin',
+                'password' => bcrypt('cicek123456'),
+                'is_admin' => true,
+                'role' => 'admin',
+            ]
+        );
+
+        $res = $this->actingAs($admin)
+            ->get(route('admin.marketing.ads'))
+            ->assertStatus(200)
+            ->assertSee('YouTube, Instagram Reels')
+            ->assertSee('Lale Maskot')
+            ->assertSee('16-Bit Pixel Art')
+            ->assertSee('ads-mascot-11-foto-onay.jpg')
+            ->assertSee('ads-pixel-191-istanbul-kurye.jpg');
+
+        $images = collect($res->viewData('demandGenImages'));
+        $this->assertGreaterThanOrEqual(14, $images->count());
+
+        $videos = collect($res->viewData('creativeVideos'));
+        $this->assertGreaterThanOrEqual(4, $videos->count());
+
+        foreach ($videos as $vid) {
+            $this->assertNotEmpty($vid['title']);
+            $this->assertNotEmpty($vid['voiceover']);
+            $this->assertFileExists(public_path('ads-creatives/videos/' . $vid['filename']));
+        }
+    }
+
+    public function test_admin_settings_validates_and_tests_gemini_media_video_api_connection(): void
+    {
+        $admin = User::firstOrCreate(
+            ['email' => 'admin@yenicicek.com'],
+            [
+                'name' => 'Florist Admin',
+                'password' => bcrypt('cicek123456'),
+                'is_admin' => true,
+                'role' => 'admin',
+            ]
+        );
+
+        // 0. /admin/settings sayfası Gemini Video & 2D Pixel API test bölümünü sorunsuz yükler
+        $this->actingAs($admin)
+            ->get(route('admin.settings.index'))
+            ->assertStatus(200)
+            ->assertSee('x-data="geminiMediaTester()"', false)
+            ->assertSee('Gemini Video & Pixel API Test Et', false);
+
+        // 1. Anahtar yoksa anlamlı Türkçe uyarı ve 422 döner
+        Setting::where('key', 'gemini_api_key')->delete();
+        $this->actingAs($admin)
+            ->postJson(route('admin.settings.geminiTest'), ['gemini_api_key' => ''])
+            ->assertStatus(422)
+            ->assertJson(['ok' => false]);
+
+        // 2 & 3. Sıralı sahte API yanıtları: önce geçersiz anahtar (400), sonra Paid-Tier geçerli anahtar (200)
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::sequence()
+                ->push([
+                    'error' => ['message' => 'API key not valid. Please pass a valid API key.'],
+                ], 400)
+                ->push([
+                    'models' => [
+                        ['name' => 'models/gemini-4-hydrogen'],
+                        ['name' => 'models/gemini-nano-banana-3'],
+                        ['name' => 'models/gemini-omni-1.2-flash'],
+                        ['name' => 'models/lyria-3.5'],
+                        ['name' => 'models/gemini-3.8-flash-tts'],
+                    ],
+                ], 200),
+        ]);
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.settings.geminiTest'), ['gemini_api_key' => 'AIzaInvalidKey123'])
+            ->assertStatus(422)
+            ->assertJson(['ok' => false]);
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.settings.geminiTest'), ['gemini_api_key' => 'AIzaValidTestKey98765'])
+            ->assertStatus(200)
+            ->assertJson([
+                'ok' => true,
+                'models_count' => 5,
+                'capabilities' => [
+                    'video_omni' => true,
+                    'image_nano_banana' => true,
+                    'music_lyria' => true,
+                    'tts' => true,
+                    'text_gemini4' => true,
+                ],
+            ]);
+    }
+
+    public function test_order_sender_and_payment_status_match_across_list_detail_and_3up_print(): void
+    {
+        $admin = User::firstOrCreate(
+            ['email' => 'admin@yenicicek.com'],
+            [
+                'name' => 'Florist Admin',
+                'password' => bcrypt('cicek123456'),
+                'is_admin' => true,
+                'role' => 'admin',
+            ]
+        );
+
+        $region = Region::firstOrCreate(
+            ['name' => 'Kadıköy', 'slug' => 'kadikoy'],
+            ['city' => 'İstanbul', 'delivery_fee' => 0, 'min_order_amount' => 100, 'is_active' => true]
+        );
+
+        $product = Product::where('is_active', true)->firstOrFail();
+
+        // 1. Sepette/PayTR'de bırakılmış (ödenmemiş) sipariş + kart notu olmayan anonim olmayan sipariş
+        $pendingPaytr = Order::create([
+            'order_number' => 'ORDPAYWAIT1',
+            'customer_name' => 'Zeynep Gönderici',
+            'customer_phone' => '05321110099',
+            'recipient_name' => 'Murat Alıcı',
+            'recipient_phone' => '05442220088',
+            'recipient_district' => 'Kadıköy',
+            'address' => 'Bahariye Cad. No: 40',
+            'region_id' => $region->id,
+            'payment_method' => 'paytr',
+            'payment_status' => 'pending',
+            'status' => 'Ödeme Bekliyor (PayTR)',
+            'total_amount' => 632.00,
+            'card_note' => null,
+            'sender_name' => 'Zeynep Gönderici',
+            'is_anonymous' => true,
+        ]);
+        OrderItem::create([
+            'order_id' => $pendingPaytr->id,
+            'product_id' => $product->id,
+            'quantity' => 2,
+            'unit_price' => 316.00,
+        ]);
+
+        // Liste ve Detay her ikisi de "Ödeme Bekliyor" göstermeli (yanlış "Ödendi (Kredi Kartı)" asla görünmemeli)
+        $this->actingAs($admin)
+            ->get(route('admin.orders.index'))
+            ->assertStatus(200)
+            ->assertSee('ORDPAYWAIT1')
+            ->assertSee('Zeynep Gönderici')
+            ->assertSee('05321110099')
+            ->assertSee('Ödeme Bekliyor (PayTR / Kart)');
+
+        $this->actingAs($admin)
+            ->get(route('admin.orders.show', $pendingPaytr))
+            ->assertStatus(200)
+            ->assertSee('Gönderici (Sipariş Sahibi)')
+            ->assertSee('Zeynep Gönderici')
+            ->assertSee('05321110099')
+            ->assertSee('Ödeme Bekliyor (PayTR / Kart)')
+            ->assertDontSee('Ödendi (Kredi Kartı)');
+
+        // 2. 3'lü / 6 bölmeli büyük puntolu A4 fişi kontrolü
+        $this->actingAs($admin)
+            ->get(route('admin.orders.printA4', $pendingPaytr))
+            ->assertStatus(200)
+            ->assertSee("3'lü / 6 Bölmeli", false)
+            ->assertSee('99mm')
+            ->assertSee('3. Göz (Alt)')
+            ->assertDontSee('4. Göz (Alt)')
+            ->assertSee('Zeynep Gönderici')
+            ->assertSee('ÖDEME BEKLİYOR (PAYTR)');
+
+        // 3. Ödeme admin veya PayTR tarafından onaylanınca her iki ekranda da senkron "Ödendi" olur
+        $pendingPaytr->update([
+            'status' => 'Ödeme Alındı (Onaylandı)',
+            'payment_status' => 'paid',
+            'paid_at' => now(),
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.orders.index'))
+            ->assertStatus(200)
+            ->assertSee('Ödendi (PayTR / Kart)');
+
+        $this->actingAs($admin)
+            ->get(route('admin.orders.show', $pendingPaytr))
+            ->assertStatus(200)
+            ->assertSee('Ödendi (PayTR / Kart)')
+            ->assertSee('ÖDEME ALINDI (Kredi Kartı (PayTR))');
+
+        $this->actingAs($admin)
+            ->get(route('admin.orders.printA4', $pendingPaytr))
+            ->assertStatus(200)
+            ->assertSee('ÖDENDİ (PAYTR)');
+    }
+
+    public function test_ordering_and_checkout_flows_never_unexpectedly_redirect_to_home(): void
+    {
+        FeatureFlag::updateOrCreate(['key' => 'online_sales'], ['name' => 'Online Satış', 'is_enabled' => true]);
+
+        $admin = User::firstOrCreate(
+            ['email' => 'admin@yenicicek.com'],
+            [
+                'name' => 'Florist Admin',
+                'password' => bcrypt('cicek123456'),
+                'is_admin' => true,
+                'role' => 'admin',
+            ]
+        );
+
+        $product = Product::where('is_active', true)->where('in_stock', true)->firstOrFail();
+
+        // 1. Boş sepetle /sepet-giris, /odeme veya POST /odeme açıldığında ana sayfaya değil /sepet'e dönmeli
+        $this->get(route('checkout.gate'))->assertRedirect(route('cart.index'));
+        $this->get(route('checkout'))->assertRedirect(route('cart.index'));
+        $this->post(route('checkout.process'), [
+            'customer_name' => 'Test',
+            'customer_phone' => '05551112233',
+            'address' => 'Test Mah.',
+            'region_id' => Region::where('is_active', true)->value('id'),
+        ])->assertRedirect(route('cart.index'));
+
+        // 2. Ürün sayfasında geçersiz bölge POST edildiğinde Referer yoksa dahi ana sayfaya değil ürün sayfasına dönmeli
+        $this->post(route('cart.add', $product->id), [
+            'region_id' => 999999,
+            'redirect_to' => 'checkout',
+        ])->assertRedirect(route('product.show', $product->slug));
+
+        // 3. CSRF token yenileme API'si cachelenmemeli
+        $this->get(route('api.csrfToken'))
+            ->assertStatus(200)
+            ->assertJsonStructure(['token']);
+
+        // 4. Oturum açıkken ürün eklemede /odeme akışı kesilmeden devam etmeli
+        $this->actingAs($admin)
+            ->withSession(['checkout_guest' => true])
+            ->post(route('cart.add', $product->id), ['quantity' => 1, 'redirect_to' => 'checkout'])
+            ->assertSessionMissing('error')
+            ->assertRedirect(route('checkout'));
+
+        // 5. Gerçek 419 TokenMismatch fırlatıldığında admin dahi olsa /dashboard veya / yerine ürün sayfasına dönmeli (ve AJAX ise JSON 419 dönmeli)
+        $this->app->bind(
+            \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class,
+            fn () => new class($this->app, $this->app['encrypter']) extends \Illuminate\Foundation\Http\Middleware\PreventRequestForgery {
+                protected function runningUnitTests()
+                {
+                    return false;
+                }
+            }
+        );
+
+        $this->actingAs($admin)
+            ->post(route('cart.add', $product->id), ['quantity' => 1, 'redirect_to' => 'checkout'])
+            ->assertRedirect(route('product.show', $product->slug));
+
+        $this->actingAs($admin)
+            ->postJson(route('cart.add', $product->id), ['quantity' => 1])
+            ->assertStatus(419)
+            ->assertJsonStructure(['status', 'message', 'csrf_token']);
+
+        // 6. PayTR ödemesine gidilip geri dönülür veya hata alınırsa sepet korunmalı ve /odeme?retry=... ana sayfaya atmamalı
+        $region = Region::where('is_active', true)->firstOrFail();
+        $retryOrder = Order::create([
+            'order_number' => 'ORDRETRY99',
+            'customer_name' => 'Tekrar Dene Müşteri',
+            'customer_phone' => '05553334455',
+            'address' => 'Test Cad. No: 12',
+            'region_id' => $region->id,
+            'payment_method' => 'paytr',
+            'payment_status' => 'failed',
+            'status' => 'Ödeme Başarısız',
+            'total_amount' => 450,
+        ]);
+        OrderItem::create([
+            'order_id' => $retryOrder->id,
+            'product_id' => $product->id,
+            'quantity' => 1,
+            'unit_price' => 450,
+        ]);
+
+        session()->forget('cart');
+        $this->get(route('checkout', ['retry' => 'ORDRETRY99']))
+            ->assertStatus(200)
+            ->assertSee('Sipariş Özeti');
+    }
+
+    public function test_admin_customer_detail_removes_service_history_and_displays_product_and_bouquet_photos(): void
+    {
+        $admin = User::firstOrCreate(
+            ['email' => 'admin@yenicicek.com'],
+            [
+                'name' => 'Florist Admin',
+                'password' => bcrypt('cicek123456'),
+                'is_admin' => true,
+                'role' => 'admin',
+            ]
+        );
+
+        $region = Region::where('is_active', true)->firstOrFail();
+        $product = Product::where('is_active', true)->firstOrFail();
+
+        $customer = Customer::create([
+            'name' => 'Elif Buket Müşterisi',
+            'phone' => '05329998877',
+            'email' => 'elif@example.com',
+            'region_id' => $region->id,
+            'address' => 'Nişantaşı Valikonağı Cad. No: 18',
+        ]);
+
+        $order = Order::create([
+            'order_number' => 'ORDCUSTPHOTO1',
+            'customer_id' => $customer->id,
+            'customer_name' => $customer->name,
+            'customer_phone' => $customer->phone,
+            'recipient_name' => 'Selin Arslan',
+            'recipient_phone' => '05338887766',
+            'recipient_district' => $region->name,
+            'address' => 'Nişantaşı Valikonağı Cad. No: 18',
+            'region_id' => $region->id,
+            'payment_method' => 'paytr',
+            'payment_status' => 'paid',
+            'status' => 'Fotoğraf Onayında',
+            'preparation_photo' => 'https://tazebuketler.com/medya/sample-bouquet.jpg',
+            'total_amount' => $product->effective_price,
+        ]);
+
+        OrderItem::create([
+            'order_id' => $order->id,
+            'product_id' => $product->id,
+            'quantity' => 1,
+            'unit_price' => $product->effective_price,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.customers.index'))
+            ->assertStatus(200)
+            ->assertDontSee('Servisler')
+            ->assertSee('Elif Buket Müşterisi');
+
+        $this->actingAs($admin)
+            ->get(route('admin.customers.show', $customer))
+            ->assertStatus(200)
+            ->assertDontSee('Servis ve Randevu Geçmişi')
+            ->assertDontSee('Bu müşteriye ait servis talebi bulunmuyor')
+            ->assertSee('Hazırlanan Buketin Resmi')
+            ->assertSee($product->name)
+            ->assertSee($product->image_url, false)
+            ->assertSee('sample-bouquet.jpg');
+    }
+
+    public function test_basaksehir_is_split_into_toggleable_sub_regions_with_accurate_search_and_migration_safety(): void
+    {
+        $admin = User::firstOrCreate(
+            ['email' => 'admin@yenicicek.com'],
+            [
+                'name' => 'Florist Admin',
+                'password' => bcrypt('cicek123456'),
+                'is_admin' => true,
+                'role' => 'admin',
+            ]
+        );
+
+        $expectedZones = [
+            'Başakşehir (Merkez / Etaplar)',
+            'Başakşehir - Altınşehir / Güvercintepe / Şahintepe',
+            'Başakşehir - Bahçeşehir (1. & 2. Kısım / Gölet)',
+            'Başakşehir - Boğazköy',
+            'Başakşehir - İkitelli OSB / Mall of İstanbul',
+            'Başakşehir - Kayaşehir / Kayabaşı & Şamlar',
+        ];
+
+        foreach ($expectedZones as $zoneName) {
+            $this->assertDatabaseHas('regions', [
+                'city' => 'İstanbul',
+                'name' => $zoneName,
+            ]);
+        }
+
+        // Admin panelinde hızlı filtre ve alt bölge mahalle açıklamaları görünmeli
+        $this->actingAs($admin)
+            ->get(route('admin.regions.index', ['city' => 'İstanbul', 'q' => 'Başakşehir']))
+            ->assertStatus(200)
+            ->assertSee('Başakşehir - Bahçeşehir (1. & 2. Kısım / Gölet)')
+            ->assertSee('Bahçeşehir 1. & 2. Kısım Mah., Gölet');
+
+        // Sadece Bahçeşehir'i açıp Başakşehir'in diğer 5 bölgesini kapatalım
+        Region::where('city', 'İstanbul')->where('name', 'like', 'Başakşehir%')->update(['is_active' => false]);
+        $bahcesehir = Region::where('city', 'İstanbul')
+            ->where('name', 'Başakşehir - Bahçeşehir (1. & 2. Kısım / Gölet)')
+            ->firstOrFail();
+        $bahcesehir->update(['is_active' => true]);
+
+        $kayasehir = Region::where('city', 'İstanbul')
+            ->where('name', 'Başakşehir - Kayaşehir / Kayabaşı & Şamlar')
+            ->firstOrFail();
+        $ikitelli = Region::where('city', 'İstanbul')
+            ->where('name', 'Başakşehir - İkitelli OSB / Mall of İstanbul')
+            ->firstOrFail();
+        $bogazkoy = Region::where('city', 'İstanbul')
+            ->where('name', 'Başakşehir - Boğazköy')
+            ->firstOrFail();
+        $besiktas = Region::where('city', 'İstanbul')->where('name', 'Beşiktaş')->firstOrFail();
+
+        \App\Services\LocationSearchService::clearRegionCache();
+
+        // 1. Yerel POI & Bölge Araması: Bahçeşehir açık, Kayaşehir ve Mall of İstanbul kapalı
+        $bahRes = $this->getJson(route('api.locationSearch', ['q' => 'Bahçeşehir']))
+            ->assertStatus(200)
+            ->json('results');
+        $bahMatch = collect($bahRes)->first(fn ($r) => (int) ($r['region_id'] ?? 0) === $bahcesehir->id);
+        $this->assertNotNull($bahMatch);
+        $this->assertTrue((bool) ($bahMatch['deliverable'] ?? false));
+
+        $kayaRes = $this->getJson(route('api.locationSearch', ['q' => 'Kayaşehir']))
+            ->assertStatus(200)
+            ->json('results');
+        $kayaMatch = collect($kayaRes)->first(fn ($r) => (int) ($r['region_id'] ?? 0) === $kayasehir->id);
+        $this->assertNotNull($kayaMatch);
+        $this->assertFalse((bool) ($kayaMatch['deliverable'] ?? true));
+
+        $moiRes = $this->getJson(route('api.locationSearch', ['q' => 'Mall of İstanbul']))
+            ->assertStatus(200)
+            ->json('results');
+        $moiMatch = collect($moiRes)->first(fn ($r) => (int) ($r['region_id'] ?? 0) === $ikitelli->id);
+        $this->assertNotNull($moiMatch);
+        $this->assertFalse((bool) ($moiMatch['deliverable'] ?? true));
+
+        // 2. Harici Google Places / Adres çözümlemesinde alt bölge ayrımı & Merkez/Beşiktaş çakışma koruması
+        Setting::set('google_places_api_key', 'AIzaTestBasaksehirSplitKey');
+        Http::fake([
+            'maps.googleapis.com/*' => Http::response([
+                'predictions' => [
+                    [
+                        'description' => 'Akasya Sk., Bahçeşehir 2. Kısım Mah., Başakşehir/İstanbul, Türkiye',
+                        'structured_formatting' => [
+                            'main_text' => 'Akasya Sk.',
+                            'secondary_text' => 'Bahçeşehir 2. Kısım Mah., Başakşehir/İstanbul',
+                        ],
+                    ],
+                    [
+                        'description' => 'Boğazköy İstiklal Mah., Bahçeşehir, Başakşehir/İstanbul, Türkiye',
+                        'structured_formatting' => [
+                            'main_text' => 'Boğazköy İstiklal Mah.',
+                            'secondary_text' => 'Bahçeşehir, Başakşehir/İstanbul',
+                        ],
+                    ],
+                    [
+                        'description' => '15. Bölge, Kayabaşı Mah., Kayaşehir Merkez, Başakşehir/İstanbul, Türkiye',
+                        'structured_formatting' => [
+                            'main_text' => 'Kayaşehir Merkez 15. Bölge',
+                            'secondary_text' => 'Kayabaşı Mah., Başakşehir/İstanbul',
+                        ],
+                    ],
+                    [
+                        'description' => 'Yıldız, Çırağan Cad., Bahçeşehir Üniversitesi Beşiktaş Kampüsü, Beşiktaş/İstanbul',
+                        'structured_formatting' => [
+                            'main_text' => 'Bahçeşehir Üniversitesi Beşiktaş Kampüsü',
+                            'secondary_text' => 'Yıldız, Beşiktaş/İstanbul',
+                        ],
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $placesRes = $this->getJson(route('api.locationSearch', ['q' => 'Bahçeşehir 2. Kısım', 'mode' => 'address']))
+            ->assertStatus(200)
+            ->json('results');
+
+        $pBah = collect($placesRes)->first(fn ($r) => str_contains($r['full_address'] ?? '', 'Akasya Sk.'));
+        $pBog = collect($placesRes)->first(fn ($r) => str_contains($r['full_address'] ?? '', 'Boğazköy İstiklal'));
+        $pKaya = collect($placesRes)->first(fn ($r) => str_contains($r['full_address'] ?? '', 'Kayaşehir Merkez'));
+        $pUni = collect($placesRes)->first(fn ($r) => str_contains($r['full_address'] ?? '', 'Üniversitesi'));
+
+        $this->assertSame($bahcesehir->id, (int) ($pBah['region_id'] ?? 0));
+        $this->assertTrue((bool) ($pBah['deliverable'] ?? false));
+
+        $this->assertSame($bogazkoy->id, (int) ($pBog['region_id'] ?? 0));
+        $this->assertFalse((bool) ($pBog['deliverable'] ?? true));
+
+        $this->assertSame($kayasehir->id, (int) ($pKaya['region_id'] ?? 0));
+        $this->assertFalse((bool) ($pKaya['deliverable'] ?? true));
+
+        $this->assertSame($besiktas->id, (int) ($pUni['region_id'] ?? 0));
+
+        // 3. Migrasyon veri güvenliği: eski tekil 'Başakşehir' kaydındaki sipariş silinmeden taşınmalı
+        Region::where('city', 'İstanbul')->where('name', 'like', 'Başakşehir%')->delete();
+        $legacyParent = Region::create(['city' => 'İstanbul', 'name' => 'Başakşehir', 'is_active' => false]);
+        $legacyOrder = Order::create([
+            'order_number' => 'ORDBSKLEGACY1',
+            'customer_name' => 'Test Müşteri',
+            'customer_phone' => '05321112244',
+            'address' => 'Başakşehir 4. Etap',
+            'region_id' => $legacyParent->id,
+            'total_amount' => 500,
+        ]);
+
+        $migration = require database_path('migrations/2026_12_13_190000_split_basaksehir_into_sub_regions.php');
+        $migration->up();
+
+        $this->assertDatabaseHas('orders', [
+            'id' => $legacyOrder->id,
+            'region_id' => $legacyParent->id,
+        ]);
+        $this->assertSame('Başakşehir (Merkez / Etaplar)', $legacyParent->fresh()->name);
+        $this->assertFalse((bool) $legacyParent->fresh()->is_active);
+        $this->assertSame(6, Region::where('city', 'İstanbul')->where('name', 'like', 'Başakşehir%')->count());
+        $this->assertSame(0, Region::where('city', 'İstanbul')->where('name', 'like', 'Başakşehir%')->where('is_active', true)->count());
+    }
+
+    public function test_workshop_craftsman_and_index_open_product_photo_when_starting_preparation(): void
+    {
+        $admin = User::firstOrCreate(
+            ['email' => 'admin@yenicicek.com'],
+            [
+                'name' => 'Florist Admin',
+                'password' => bcrypt('cicek123456'),
+                'is_admin' => true,
+                'role' => 'admin',
+            ]
+        );
+
+        $region = Region::where('is_active', true)->firstOrFail();
+        $product = Product::where('is_active', true)->firstOrFail();
+
+        $order = Order::create([
+            'order_number' => 'ORDKDSPHOTO1',
+            'customer_name' => 'Yunus Uzar',
+            'customer_phone' => '05321112255',
+            'recipient_name' => 'Yiğit Uzar',
+            'recipient_phone' => '05334445566',
+            'recipient_district' => $region->name,
+            'address' => 'Örnek Mah. Gül Sk. No:3',
+            'region_id' => $region->id,
+            'payment_method' => 'paytr',
+            'payment_status' => 'paid',
+            'status' => 'Ödeme Alındı (Onaylandı)',
+            'delivery_date' => now()->toDateString(),
+            'delivery_time_slot' => '18:00 - 22:00',
+            'card_note' => 'Mutlu yıllar!',
+            'total_amount' => $product->effective_price,
+        ]);
+
+        OrderItem::create([
+            'order_id' => $order->id,
+            'product_id' => $product->id,
+            'quantity' => 1,
+            'unit_price' => $product->effective_price,
+        ]);
+
+        $craftsmanRes = $this->actingAs($admin)
+            ->get(route('admin.workshop.craftsman', ['tab' => 'active']));
+
+        $craftsmanRes->assertStatus(200)
+            ->assertSee('ORDKDSPHOTO1')
+            ->assertSee('startPreparing(' . $order->id . ',', false)
+            ->assertSee('openProductPreview(' . $order->id . ',', false)
+            ->assertSee('Hazırlanmaya Başlandı')
+            ->assertSee('window.__kdsOrderPayloads', false)
+            ->assertSee($product->image_url, false);
+
+        $workshopRes = $this->actingAs($admin)
+            ->get(route('admin.workshop.index', ['tab' => 'all']));
+
+        $workshopRes->assertStatus(200)
+            ->assertSee('ORDKDSPHOTO1')
+            ->assertSee("quickUpdateStatus({$order->id}, 'Atölyede Hazırlanıyor',", false);
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.workshop.updateStatus', $order), [
+                'status' => 'Atölyede Hazırlanıyor',
+            ])
+            ->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'status' => 'Atölyede Hazırlanıyor',
+            ]);
+
+        $this->assertSame('Atölyede Hazırlanıyor', $order->fresh()->status);
+
+        // Fotoğraf çekilmeden Hazır / Onay kilidini ve sunucu korumasını doğrulayalım
+        $this->actingAs($admin)
+            ->get(route('admin.workshop.craftsman', ['tab' => 'preparing']))
+            ->assertStatus(200)
+            ->assertSee('ORDKDSPHOTO1')
+            ->assertSee('Hazır / Onay verebilmek için önce fotoğraf çekin.');
+
+        $this->actingAs($admin)
+            ->get(route('admin.workshop.index', ['tab' => 'all']))
+            ->assertStatus(200)
+            ->assertSee('Foto Onayında (Önce Foto)');
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.workshop.updateStatus', $order), [
+                'status' => 'Fotoğraf Onayında',
+                'require_photo' => true,
+            ])
+            ->assertStatus(422)
+            ->assertJson(['success' => false]);
+
+        $this->assertSame('Atölyede Hazırlanıyor', $order->fresh()->status);
+
+        // Fotoğraf yüklendikten sonra Hazır / Onay kilidi açılmalı ve ardından Fotoğraf Onayında'ya geçebilmeli
+        Storage::fake('public');
+        $pngBytes = file_get_contents(public_path('favicon-32x32.png'));
+        $photo = UploadedFile::fake()->createWithContent('buket-kds.png', $pngBytes);
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.workshop.uploadPhoto', $order), [
+                'preparation_photo' => $photo,
+                'status' => 'Atölyede Hazırlanıyor',
+            ])
+            ->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'status' => 'Atölyede Hazırlanıyor',
+            ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.workshop.craftsman', ['tab' => 'preparing']))
+            ->assertStatus(200)
+            ->assertSee('Yeniden Çek')
+            ->assertSee('Hazır / Onay Açıldı')
+            ->assertSee("quickUpdateStatus({$order->id}, '{$order->order_number}', 'Fotoğraf Onayında', false, true)", false);
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.workshop.updateStatus', $order), [
+                'status' => 'Fotoğraf Onayında',
+                'require_photo' => true,
+            ])
+            ->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'status' => 'Fotoğraf Onayında',
+            ]);
+
+        $this->assertSame('Fotoğraf Onayında', $order->fresh()->status);
     }
 }

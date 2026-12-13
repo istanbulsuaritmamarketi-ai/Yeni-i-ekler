@@ -80,6 +80,8 @@ class PayTRController extends Controller
 
             $order->update([
                 'status' => 'Ödeme Alındı (Onaylandı)',
+                'payment_status' => 'paid',
+                'paid_at' => now(),
                 'notes' => trim($order->notes ? $order->notes.' | '.$paymentNote : $paymentNote),
             ]);
 
@@ -104,6 +106,8 @@ class PayTRController extends Controller
             $failedReason = $request->input('failed_reason_msg', 'Kart reddedildi veya limit yetersiz');
             $order->update([
                 'status' => 'Ödeme Başarısız',
+                'payment_status' => 'failed',
+                'paid_at' => null,
                 'notes' => trim($order->notes ? $order->notes.' | ✕ PayTR Hata: '.$failedReason : '✕ PayTR Hata: '.$failedReason),
             ]);
 

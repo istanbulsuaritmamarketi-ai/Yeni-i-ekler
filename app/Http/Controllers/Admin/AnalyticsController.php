@@ -286,7 +286,9 @@ class AnalyticsController extends Controller
 
         $recentClicks = $clickSessions->take(30);
         $demandGenImages = $this->loadDemandGenImages();
+        $creativeVideos = $this->loadCreativeVideos();
         $searchAdsKit = $this->buildSearchAdsStarterKit();
+        $geminiApiConnected = trim((string) (Setting::get('gemini_api_key') ?: config('services.gemini.key', ''))) !== '';
 
         return view('admin.marketing.ads', compact(
             'days',
@@ -299,7 +301,9 @@ class AnalyticsController extends Controller
             'spendLogs',
             'trackingSettings',
             'demandGenImages',
-            'searchAdsKit'
+            'creativeVideos',
+            'searchAdsKit',
+            'geminiApiConnected'
         ));
     }
 
@@ -569,6 +573,36 @@ class AnalyticsController extends Controller
                 'ratio' => '4:5 Dikey (960x1200)',
                 'badge' => 'Temiz Discover',
             ],
+            'ads-mascot-11-foto-onay.jpg' => [
+                'title' => 'Lale Maskot — Çiçeğini Görmeden Yola Çıkmaz',
+                'ratio' => '1:1 Kare (1200x1200)',
+                'badge' => 'Marka Maskotu',
+            ],
+            'ads-pixel-191-istanbul-kurye.jpg' => [
+                'title' => '16-Bit Pixel Art — En Uygun Buketler Oyunda',
+                'ratio' => '1.91:1 Yatay (1200x628)',
+                'badge' => 'Pixel Art Ads',
+            ],
+            'ads-aralik-kokina-11-kare.jpg' => [
+                'title' => '24\'lü Yılbaşı Kokina & Ayıcıklı Buket (Logolu)',
+                'ratio' => '1:1 Kare (1200x1200)',
+                'badge' => 'Sezon Kampanyası',
+            ],
+            'ads-orkide-45-en-uygun.jpg' => [
+                'title' => 'Çift Dallı Kraliyet Orkide & En Uygun Buketler',
+                'ratio' => '4:5 Dikey (960x1200)',
+                'badge' => 'Meta / Discover',
+            ],
+            'ads-scooter-916-hikaye.jpg' => [
+                'title' => 'Maskot Scooter — 60-90 Dk Ekspres Hikaye',
+                'ratio' => '9:16 Dikey (1080x1920)',
+                'badge' => 'Reels / Shorts',
+            ],
+            'ads-papatya-191-en-uygun.jpg' => [
+                'title' => 'Taze Çiçekler & En Uygun Buketler (Papatya)',
+                'ratio' => '1.91:1 Yatay (1200x628)',
+                'badge' => 'Display & Discover',
+            ],
         ];
 
         $dirPath = public_path('ads-creatives/demand-gen/images');
@@ -600,6 +634,88 @@ class AnalyticsController extends Controller
                 'subtitle' => $meta['ratio'] ?? strtoupper($ext) . ' Görsel',
                 'placement' => $meta['badge'] ?? 'Demand Gen',
                 'is_clean' => str_starts_with($file, 'temiz-'),
+            ];
+        }
+
+        return $items;
+    }
+
+    /**
+     * Load generated Turkish-voiced promotional MP4 ad videos with full scripts & captions.
+     */
+    private function loadCreativeVideos(): array
+    {
+        $videoMeta = [
+            'video-1-unuttun-mu-shorts-916.mp4' => [
+                'title' => '1. "Özel Günü Unuttun mu?" — Lale Maskotu Komedi',
+                'format' => '9:16 Dikey (1080x1920) • Reels / Shorts / TikTok',
+                'badge' => 'Duolingo Enerjisi',
+                'is_vertical' => true,
+                'hook' => 'Saat 14:30... Takvim alarmı çaldı! Özel günü SON ANDA mı hatırladın?',
+                'voiceover' => 'Eyvah! Doğum gününü ya da yıldönümünü mü unuttun? Panik yapma! Taze Buketlerde buketin hazırlanır, yola çıkmadan fotoğrafı cebine gelir! Aynı gün ücretsiz kuryeyle hemen kapıda. Günü kurtarmak için hemen Taze Buketler nokta com!',
+                'caption' => "Özel günü son anda hatırlayanlar kulübüne hoş geldin 😅 Neyse ki TazeBuketler.com var! Çiçeğin yola çıkmadan fotoğrafı cebine gelsin, aynı gün ücretsiz kuryeyle günü kurtar 🌷✨\n👉 tazebuketler.com\n#tazebuket #tazebuketler #aynıgünçiçek #istanbulçiçekçi #çiçeksiparişi #fotografonaylıçiçek",
+            ],
+            'video-2-pixel-gorev-shorts-916.mp4' => [
+                'title' => '2. "16-Bit Pixel Art: Çiçek Görevi" — Oyun Konsepti',
+                'format' => '9:16 Dikey (1080x1920) • Shorts / Reels / TikTok',
+                'badge' => '8-Bit Pixel Art',
+                'is_vertical' => true,
+                'hook' => 'LEVEL 1 BAŞLADI: Sevdiklerini Bugün Mutlu Etme Görevi!',
+                'voiceover' => 'Yeni görev başladı! İstanbul\'da en taze, en uygun buketleri aynı gün kapıya ulaştır! Yılbaşı kokinaları, kırmızı güller ve çift dallı orkideler yola çıkmadan fotoğraf onayıyla hazır. Görev tamamlandı! Taze Buketler nokta com.',
+                'caption' => "Yeni görev açıldı 🎮💐 İstanbul'da en uygun taze buketi bugün kapıya yetiştir! Yola çıkmadan fotoğraf onayı +%100 Güven bonusu verir ✨\n👉 tazebuketler.com\n#tazebuket #enuygunbuketler #kokina #orkide #pixelart #istanbulçiçek",
+            ],
+            'video-3-youtube-hikaye-169.mp4' => [
+                'title' => '3. YouTube In-Stream Ana Reklam (Fotoğraflı Onay + Kurye)',
+                'format' => '16:9 Yatay (1920x1080) • YouTube Ads / Demand Gen Video',
+                'badge' => 'YouTube In-Stream',
+                'is_vertical' => false,
+                'hook' => 'Dur, reklamı geçme! İnternetten çiçek sipariş edip sürpriz yaşama devri bitti.',
+                'voiceover' => 'Dur, reklamı geçme! İnternetten çiçek sipariş edip sürpriz yaşama devri bitti. Taze Buketler\'de buketin ustamız tarafından hazırlanır, kuryeye çıkmadan canlı fotoğrafı sana gelir. En uygun buketler aynı gün ücretsiz kuryeyle sevdiklerinin kapısında! Taze Buketler nokta com\'u şimdi keşfet.',
+                'caption' => 'Taze Çiçekler & En Uygun Buketler TazeBuketler.com\'da! Yola çıkmadan canlı fotoğraf onayı ve aynı gün ücretsiz kuryeyle sürprizsiz teslimat.',
+            ],
+            'video-4-kokina-pixel-youtube-169.mp4' => [
+                'title' => '4. "Bir Buketin Hikayesi: Mezat & Aralık Kokina Vitrini"',
+                'format' => '16:9 Yatay (1920x1080) • YouTube Bumper / Display Video',
+                'badge' => 'Aralık Vitrin',
+                'is_vertical' => false,
+                'hook' => 'Bir buketin hikayesi: Her sabah taze mezat çiçeklerinden direkt kapına!',
+                'voiceover' => 'Her sabah taptaze mezat çiçekleriyle hazırlanan kokinalar, güller ve orkideler! En uygun buketler aynı gün ücretsiz kuryeyle Taze Buketler nokta com\'da.',
+                'caption' => 'Sabah mezatından seçilen taptaze kokina, kırmızı gül ve orkideler aynı gün ücretsiz kurye ile kapınızda! 👉 tazebuketler.com',
+            ],
+        ];
+
+        $dirPath = public_path('ads-creatives/videos');
+        if (! is_dir($dirPath)) {
+            return [];
+        }
+
+        $files = scandir($dirPath) ?: [];
+        sort($files);
+        $items = [];
+
+        foreach ($files as $file) {
+            if ($file === '.' || $file === '..') {
+                continue;
+            }
+            $full = $dirPath . DIRECTORY_SEPARATOR . $file;
+            $ext = strtolower((string) pathinfo($file, PATHINFO_EXTENSION));
+            if (! is_file($full) || $ext !== 'mp4') {
+                continue;
+            }
+
+            $bytes = (int) (filesize($full) ?: 0);
+            $meta = $videoMeta[$file] ?? [];
+            $items[] = [
+                'filename' => $file,
+                'url' => asset('ads-creatives/videos/' . $file),
+                'size_mb' => number_format($bytes / (1024 * 1024), 1),
+                'title' => $meta['title'] ?? $file,
+                'format' => $meta['format'] ?? 'MP4 Video',
+                'badge' => $meta['badge'] ?? 'Video Reklam',
+                'is_vertical' => (bool) ($meta['is_vertical'] ?? false),
+                'hook' => $meta['hook'] ?? '',
+                'voiceover' => $meta['voiceover'] ?? '',
+                'caption' => $meta['caption'] ?? '',
             ];
         }
 

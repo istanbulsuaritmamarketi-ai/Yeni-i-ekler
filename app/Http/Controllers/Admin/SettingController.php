@@ -10,6 +10,7 @@ use App\Services\ImageOptimizerService;
 use App\Services\NetgsmWhatsappService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 
 class SettingController extends Controller
 {
@@ -115,5 +116,84 @@ class SettingController extends Controller
             'debug' => $debugJson,
             'details' => $result,
         ], 422);
+    }
+
+    /**
+     * Google Gemini Video (Omni 1.2 Flash), 2D Sprite (Nano Banana) ve Ses/Müzik API bağlantısını doğrular.
+     */
+    public function testGeminiMediaApi(Request $request)
+    {
+        $request->validate([
+            'gemini_api_key' => 'nullable|string|max:255',
+        ]);
+
+        $apiKey = trim((string) (
+            $request->input('gemini_api_key')
+            ?: Setting::get('gemini_api_key')
+            ?: config('services.gemini.key', '')
+        ));
+
+        if ($apiKey === '') {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Henüz Google Gemini API Anahtarı girilmemiş. Google AI Studio\'dan aldığınız anahtarı kutuya yapıştırıp tekrar test edin.',
+            ], 422);
+        }
+
+        try {
+            $response = Http::withHeaders([
+                'x-goog-api-key' => $apiKey,
+                'Accept' => 'application/json',
+            ])->timeout(15)->get('https://generativelanguage.googleapis.com/v1beta/models', [
+                'pageSize' => 200,
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Google Gemini API sunucusuna bağlanılamadı: ' . $e->getMessage(),
+            ], 422);
+        }
+
+        if (! $response->successful()) {
+            $errMsg = trim((string) data_get($response->json(), 'error.message', ''));
+            if ($errMsg === '') {
+                $errMsg = 'HTTP ' . $response->status();
+            }
+            $errMsg = str_replace($apiKey, '[REDACTED]', $errMsg);
+
+            return response()->json([
+                'ok' => false,
+                'message' => 'Gemini API anahtarı doğrulanamadı: ' . $errMsg,
+            ], 422);
+        }
+
+        $modelIds = collect(data_get($response->json(), 'models', []))
+            ->pluck('name')
+            ->filter()
+            ->map(fn ($name) => str_replace('models/', '', (string) $name))
+            ->values();
+
+        $hasOmniVideo = $modelIds->contains(fn ($m) => str_contains($m, 'gemini-omni') || str_contains($m, 'veo'));
+        $hasNanoBanana = $modelIds->contains(fn ($m) => str_contains($m, 'nano-banana') || str_contains($m, 'pro-image') || str_contains($m, 'flash-image'));
+        $hasLyria = $modelIds->contains(fn ($m) => str_contains($m, 'lyria'));
+        $hasTts = $modelIds->contains(fn ($m) => str_contains($m, 'tts'));
+        $hasGemini4 = $modelIds->contains(fn ($m) => str_contains($m, 'gemini-4'));
+
+        $note = $hasOmniVideo
+            ? '2D Pixel & Omni Video üretimi için tüm medya modelleri hazır!'
+            : 'API anahtarı geçerli! Not: Video (Omni 1.2 Flash) & Nano Banana 3 için Google AI Studio hesabınızda faturalandırmanın (Paid Tier) açık olması gerekir.';
+
+        return response()->json([
+            'ok' => true,
+            'message' => 'Google Gemini API bağlantısı doğrulandı (' . $modelIds->count() . ' model görüldü). ' . $note,
+            'models_count' => $modelIds->count(),
+            'capabilities' => [
+                'video_omni' => $hasOmniVideo,
+                'image_nano_banana' => $hasNanoBanana,
+                'music_lyria' => $hasLyria,
+                'tts' => $hasTts,
+                'text_gemini4' => $hasGemini4,
+            ],
+        ]);
     }
 }

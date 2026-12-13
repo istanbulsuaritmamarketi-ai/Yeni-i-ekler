@@ -67,6 +67,7 @@
                         @if(Route::has('login'))
                             <form action="{{ route('login') }}" method="POST" class="space-y-3 mb-5">
                                 @csrf
+                                <input type="hidden" name="redirect_to" value="checkout">
                                 <div>
                                     <label class="block text-xs font-bold text-slate-700 mb-1">E-posta Adresi</label>
                                     <input type="email" name="email" required value="{{ old('email') }}"

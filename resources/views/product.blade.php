@@ -181,33 +181,26 @@
                  this.addingToCart = true;
                  this.deliveryError = '';
                  try {
-                     const token = document.querySelector('meta[name=csrf-token]')?.getAttribute('content') || '';
-                     const payload = {
-                         quantity: 1,
-                         variant_key: this.selectedVariantKey || '',
+                     const postAddToCart = async (csrfToken) => {
+                         return fetch('{{ route('cart.add', $product->id) }}', {
+                             method: 'POST',
+                             headers: {
+                                 'Content-Type': 'application/json',
+                                 'Accept': 'application/json',
+                                 'X-Requested-With': 'XMLHttpRequest',
+                                 'X-CSRF-TOKEN': csrfToken,
+                             },
+                             body: JSON.stringify(payload),
+                         });
                      };
-                     if (this.selectedRegionId) {
-                         payload.region_id = this.selectedRegionId;
-                         payload.recipient_district = this.selectedRegionLabel;
-                         payload.display_label = this.selectedRegionLabel;
-                         if (this.selectedFullAddress) payload.full_address = this.selectedFullAddress;
-                     }
-                     if (this.deliveryDate && this.isDateAllowed(this.deliveryDate)) {
-                         payload.delivery_date = this.deliveryDate;
-                         if (this.deliverySlot && this.isSlotAvailable(this.deliverySlot)) {
-                             payload.delivery_time_slot = this.deliverySlot;
+                     let token = document.querySelector('meta[name=csrf-token]')?.getAttribute('content') || '';
+                     let res = await postAddToCart(token);
+                     if (res.status === 419 && typeof window.tbRefreshCsrfToken === 'function') {
+                         const fresh = await window.tbRefreshCsrfToken();
+                         if (fresh) {
+                             res = await postAddToCart(fresh);
                          }
                      }
-                     const res = await fetch('{{ route('cart.add', $product->id) }}', {
-                         method: 'POST',
-                         headers: {
-                             'Content-Type': 'application/json',
-                             'Accept': 'application/json',
-                             'X-Requested-With': 'XMLHttpRequest',
-                             'X-CSRF-TOKEN': token,
-                         },
-                         body: JSON.stringify(payload),
-                     });
                      const data = await res.json().catch(() => ({}));
                      if (res.ok && data.status === 'success') {
                          this.addedToCartSuccess = true;

@@ -49,7 +49,7 @@ class CustomBouquetController extends Controller
     public function addToCart(Request $request)
     {
         if (! FeatureFlag::enabled('online_sales', true)) {
-            return redirect()->back()
+            return redirect()->route('custom-bouquet.index')
                 ->withInput()
                 ->with('error', 'Online sipariş alımı şu an geçici olarak kapalıdır. Çok yakında hizmetinizdeyiz.');
         }
@@ -90,7 +90,7 @@ class CustomBouquetController extends Controller
         }
 
         if ($totalStems < $minStems) {
-            return redirect()->back()
+            return redirect()->route('custom-bouquet.index')
                 ->withInput()
                 ->with('error', "Buketinizin dolgun ve estetik durması için lütfen en az {$minStems} dal çiçek seçiniz.");
         }

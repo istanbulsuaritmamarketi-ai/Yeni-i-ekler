@@ -32,6 +32,9 @@ class GuestPageCache
 
                 return response($html, 200, [
                     'Content-Type' => 'text/html; charset=UTF-8',
+                    'Cache-Control' => 'private, no-store, no-cache, must-revalidate, max-age=0',
+                    'Pragma' => 'no-cache',
+                    'Vary' => 'Cookie',
                     'X-Page-Cache' => 'HIT',
                 ]);
             }
@@ -58,6 +61,9 @@ class GuestPageCache
             }
 
             $response->setContent($token !== '' ? str_replace(self::CSRF_PLACEHOLDER, $token, $html) : $html);
+            $response->headers->set('Cache-Control', 'private, no-store, no-cache, must-revalidate, max-age=0');
+            $response->headers->set('Pragma', 'no-cache');
+            $response->headers->set('Vary', 'Cookie');
             $response->headers->set('X-Page-Cache', 'MISS');
         }
 

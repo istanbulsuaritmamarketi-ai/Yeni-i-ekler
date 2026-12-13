@@ -73,7 +73,44 @@
                 toastMessage: '',
                 toastError: '',
                 targetUploadOrderId: null,
+                preparingOrderId: null,
+                productPreviewOpen: false,
+                previewOrder: null,
+                previewActiveIdx: 0,
+                previewStatusUpdated: false,
+                reloadOnPreviewClose: false,
                 counts: @json($counts),
+
+                get currentPreviewItem() {
+                    if (!this.previewOrder || !Array.isArray(this.previewOrder.items) || !this.previewOrder.items.length) {
+                        return null;
+                    }
+                    return this.previewOrder.items[this.previewActiveIdx] || this.previewOrder.items[0];
+                },
+
+                openProductPreview(orderId, itemIdx = 0, statusUpdated = false) {
+                    const payload = (window.__kdsOrderPayloads || {})[orderId];
+                    if (!payload || !Array.isArray(payload.items) || payload.items.length === 0) {
+                        return false;
+                    }
+                    this.previewOrder = payload;
+                    this.previewActiveIdx = Number(itemIdx) || 0;
+                    this.previewStatusUpdated = !!statusUpdated;
+                    if (statusUpdated) {
+                        this.reloadOnPreviewClose = true;
+                    }
+                    this.productPreviewOpen = true;
+                    return true;
+                },
+
+                closeProductPreview(shouldSyncReload = true) {
+                    this.productPreviewOpen = false;
+                    const needsReload = shouldSyncReload && this.reloadOnPreviewClose;
+                    this.reloadOnPreviewClose = false;
+                    if (needsReload) {
+                        window.location.reload();
+                    }
+                },
 
                 initApp() {
                     this.updateClock();
@@ -241,7 +278,7 @@
                     const orderId = this.targetUploadOrderId;
                     const formData = new FormData();
                     formData.append('preparation_photo', file);
-                    formData.append('status', 'Fotoğraf Onayında');
+                    formData.append('status', 'Atölyede Hazırlanıyor');
                     formData.append('_token', '{{ csrf_token() }}');
 
                     const targetCard = document.getElementById('craftsman-order-' + orderId);
@@ -270,13 +307,16 @@
                     });
                 },
 
-                quickUpdateStatus(orderId, orderNumber, newStatus, requireConfirm = false) {
+                quickUpdateStatus(orderId, orderNumber, newStatus, requireConfirm = false, requirePhoto = false) {
                     if (requireConfirm && !confirm('#' + orderNumber + ' siparişini "' + newStatus + '" durumuna almak istiyor musunuz?')) {
                         return;
                     }
 
                     const formData = new FormData();
                     formData.append('status', newStatus);
+                    if (requirePhoto) {
+                        formData.append('require_photo', '1');
+                    }
                     formData.append('_token', '{{ csrf_token() }}');
 
                     const targetCard = document.getElementById('craftsman-order-' + orderId);
@@ -300,6 +340,45 @@
                         }
                     })
                     .catch(() => {
+                        if (targetCard) targetCard.classList.remove('opacity-50');
+                        this.toastError = 'Durum güncellenirken hata oluştu.';
+                    });
+                },
+
+                startPreparing(orderId, orderNumber) {
+                    if (this.preparingOrderId === orderId) return;
+                    this.preparingOrderId = orderId;
+
+                    const formData = new FormData();
+                    formData.append('status', 'Atölyede Hazırlanıyor');
+                    formData.append('_token', '{{ csrf_token() }}');
+
+                    const targetCard = document.getElementById('craftsman-order-' + orderId);
+                    if (targetCard) targetCard.classList.add('opacity-50');
+
+                    fetch('/admin/atolye/' + orderId + '/durum', {
+                        method: 'POST',
+                        body: formData,
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    })
+                    .then(r => r.json())
+                    .then(res => {
+                        this.preparingOrderId = null;
+                        if (targetCard) targetCard.classList.remove('opacity-50');
+                        if (res.success) {
+                            this.toastMessage = '#' + orderNumber + ' hazırlanıyor durumuna alındı.';
+                            if (!this.openProductPreview(orderId, 0, true)) {
+                                window.location.reload();
+                            }
+                        } else {
+                            this.toastError = res.message || 'Durum güncellenemedi.';
+                        }
+                    })
+                    .catch(() => {
+                        this.preparingOrderId = null;
                         if (targetCard) targetCard.classList.remove('opacity-50');
                         this.toastError = 'Durum güncellenirken hata oluştu.';
                     });
@@ -468,6 +547,7 @@
     <!-- ============================================================== -->
     <main class="flex-1 p-4 sm:p-6 max-w-[1760px] mx-auto w-full">
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-5 items-start">
+            @php $craftsmanOrderPayloads = []; @endphp
             @forelse($orders as $order)
                 @php
                     $firstItem = $order->items->first();
@@ -514,6 +594,30 @@
                     $options = $customItem ? ($customItem->options ?? []) : [];
                     $districtName = $order->recipient_district ?: ($order->region->name ?? 'İstanbul');
                     $searchHaystack = strtolower($order->order_number . ' ' . $order->recipient_name . ' ' . $order->customer_name . ' ' . $districtName . ' ' . ($firstItem->product->name ?? ''));
+
+                    $craftsmanOrderPayloads[$order->id] = [
+                        'order_id' => $order->id,
+                        'order_number' => $order->order_number,
+                        'recipient_name' => $order->recipient_name ?: $order->customer_name,
+                        'district' => $districtName,
+                        'delivery_slot' => ($isToday ? 'Bugün' : ($order->delivery_date ? \Carbon\Carbon::parse($order->delivery_date)->format('d.m.Y') : 'Tarihsiz')) . ' • ' . ($order->delivery_time_slot ?: 'Standart Aralık'),
+                        'card_note' => (string) ($order->card_note ?? ''),
+                        'notes' => (string) ($order->notes ?? ''),
+                        'items' => $order->items->map(function ($it) {
+                            return [
+                                'name' => $it->product->name ?? 'Özel Çiçek Tasarımı',
+                                'image' => $it->product?->image_url ?? asset('images/products/6.png'),
+                                'quantity' => (int) ($it->quantity ?? 1),
+                                'variant' => (string) ($it->options['variant_label'] ?? ''),
+                            ];
+                        })->values()->all(),
+                        'custom_bouquet' => ($hasCustomBouquet && ! empty($options['stems'])) ? [
+                            'total_stems' => $options['total_stems'] ?? count($options['stems']),
+                            'package_color' => $options['package_color'] ?? 'Standart',
+                            'ribbon_color' => $options['ribbon_color'] ?? 'Standart',
+                            'stems' => array_values($options['stems']),
+                        ] : null,
+                    ];
                 @endphp
 
                 <div id="craftsman-order-{{ $order->id }}"
@@ -558,18 +662,30 @@
                                 <span class="font-bold text-white truncate">{{ $order->recipient_name ?: $order->customer_name }}</span>
                             </div>
                             <div class="flex items-center justify-between gap-2">
+                                <span class="text-white/55">Gönderici:</span>
+                                <span class="font-semibold text-sky-200 truncate">
+                                    {{ $order->customer_name }}{{ $order->customer_phone ? ' • ' . $order->customer_phone : '' }}
+                                    @if($order->is_anonymous) (Kartta Gizli) @endif
+                                </span>
+                            </div>
+                            <div class="flex items-center justify-between gap-2">
                                 <span class="text-white/55">Ödeme:</span>
-                                @if(in_array($order->payment_method, ['cash', 'cod'], true))
+                                @php $kdsPay = $order->resolvePaymentSummary(); @endphp
+                                @if($kdsPay['state'] === 'cod')
                                     <span class="font-black text-amber-300 bg-amber-500/20 px-2 py-0.5 rounded border border-amber-400/30">
                                         KAPIDA TAHSİL: {{ number_format((float) $order->total_amount, 0, ',', '.') }} ₺
                                     </span>
-                                @elseif($order->payment_method === 'havale')
-                                    <span class="font-bold {{ $isPaymentPendingStage ? 'text-rose-300' : 'text-emerald-300' }}">
-                                        Havale/EFT ({{ number_format((float) $order->total_amount, 0, ',', '.') }} ₺)
+                                @elseif($kdsPay['state'] === 'paid')
+                                    <span class="font-bold text-emerald-300">
+                                        ✓ {{ $kdsPay['status_label'] }} ({{ number_format((float) $order->total_amount, 0, ',', '.') }} ₺)
+                                    </span>
+                                @elseif($kdsPay['state'] === 'failed')
+                                    <span class="font-bold text-red-300">
+                                        ✕ {{ $kdsPay['status_label'] }} ({{ number_format((float) $order->total_amount, 0, ',', '.') }} ₺)
                                     </span>
                                 @else
-                                    <span class="font-bold {{ $isPaymentPendingStage ? 'text-rose-300' : 'text-emerald-300' }}">
-                                        PayTR ({{ number_format((float) $order->total_amount, 0, ',', '.') }} ₺)
+                                    <span class="font-bold text-amber-300">
+                                        ⏳ {{ $kdsPay['status_label'] }} ({{ number_format((float) $order->total_amount, 0, ',', '.') }} ₺)
                                     </span>
                                 @endif
                             </div>
@@ -583,18 +699,23 @@
                             <span class="text-[10px] uppercase tracking-wider font-extrabold text-white/40 block">
                                 Hazırlanacak Çiçek &amp; Kalemler:
                             </span>
-                            @foreach($order->items as $item)
-                                <div class="p-2 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-2.5">
+                            @foreach($order->items as $itemIdx => $item)
+                                <button type="button"
+                                        @click="openProductPreview({{ $order->id }}, {{ $itemIdx }}, false)"
+                                        class="w-full text-left p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-emerald-400/40 flex items-center justify-between gap-2.5 transition cursor-pointer group">
                                     <div class="flex items-center gap-2.5 min-w-0">
-                                        <div class="w-11 h-11 rounded-lg bg-white overflow-hidden shrink-0 flex items-center justify-center">
+                                        <div class="w-11 h-11 rounded-lg bg-white overflow-hidden shrink-0 flex items-center justify-center relative">
                                             @if($item->product && $item->product->image_url)
-                                                <img src="{{ $item->product->image_url }}" alt="" class="w-full h-full object-contain p-0.5">
+                                                <img src="{{ $item->product->image_url }}" alt="{{ $item->product->name }}" class="w-full h-full object-contain p-0.5">
+                                                <span class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white text-[11px]">
+                                                    <i class="fas fa-search-plus"></i>
+                                                </span>
                                             @else
                                                 <i class="fas fa-spa text-emerald-700"></i>
                                             @endif
                                         </div>
                                         <div class="min-w-0">
-                                            <p class="font-bold text-white text-xs leading-snug line-clamp-2">
+                                            <p class="font-bold text-white text-xs leading-snug line-clamp-2 group-hover:text-emerald-300 transition-colors">
                                                 {{ $item->product->name ?? 'Özel Çiçek Tasarımı' }}
                                             </p>
                                             @if(!empty($item->options['variant_label']))
@@ -607,7 +728,7 @@
                                     <span class="shrink-0 text-xs font-black px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-mono">
                                         {{ $item->quantity }}x
                                     </span>
-                                </div>
+                                </button>
                             @endforeach
                         </div>
 
@@ -658,9 +779,16 @@
                         @if($order->preparation_photo)
                             @php $proofUrl = \App\Support\MediaUrl::resolve($order->preparation_photo); @endphp
                             <div class="space-y-2">
-                                <span class="text-[10px] uppercase tracking-wider font-extrabold text-white/40 block">
-                                    Atölyede Çekilen Fotoğraf:
-                                </span>
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-[10px] uppercase tracking-wider font-extrabold text-white/40">
+                                        Atölyede Çekilen Fotoğraf:
+                                    </span>
+                                    @if($isPreparingStage)
+                                        <span class="text-[10px] font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-full">
+                                            ✓ Hazır / Onay Açıldı
+                                        </span>
+                                    @endif
+                                </div>
                                 <div class="relative rounded-xl overflow-hidden border border-white/15 h-36 group bg-black/30">
                                     <img src="{{ $proofUrl }}" alt="Hazırlanan Çiçek" class="w-full h-full object-cover">
                                     <a href="{{ $proofUrl }}" target="_blank"
@@ -668,7 +796,7 @@
                                         Büyük Boyutta Aç ↗
                                     </a>
                                 </div>
-                                @if($waPhotoUrl && ! $isCourierStage && ! $isCompletedStage)
+                                @if($waPhotoUrl && ! $isPreparingStage && ! $isCourierStage && ! $isCompletedStage)
                                         <a href="{{ $waPhotoUrl }}" target="_blank" rel="noopener"
                                            class="w-full h-9 rounded-xl bg-[#25D366] hover:bg-[#20ba5a] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition">
                                             <i class="fab fa-whatsapp text-sm"></i>
@@ -690,26 +818,42 @@
                             </button>
                         @elseif($isPendingStage)
                             <button type="button"
-                                    @click="quickUpdateStatus({{ $order->id }}, '{{ $order->order_number }}', 'Atölyede Hazırlanıyor')"
-                                    class="w-full h-11 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
-                                <i class="fas fa-play text-[10px]"></i>
-                                <span>Hazırlamaya Başla</span>
+                                    @click="startPreparing({{ $order->id }}, '{{ $order->order_number }}')"
+                                    :disabled="preparingOrderId === {{ $order->id }}"
+                                    class="w-full h-11 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-60 text-white font-extrabold text-xs shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
+                                <i class="fas" :class="preparingOrderId === {{ $order->id }} ? 'fa-spinner fa-spin' : 'fa-play text-[10px]'"></i>
+                                <span x-text="preparingOrderId === {{ $order->id }} ? 'Açılıyor...' : 'Hazırlamaya Başla'">Hazırlamaya Başla</span>
                             </button>
                         @elseif($isPreparingStage)
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button"
                                         @click="triggerCameraUpload({{ $order->id }})"
-                                        class="h-11 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs shadow-md transition flex items-center justify-center gap-1.5 cursor-pointer">
+                                        class="h-11 px-3 rounded-xl {{ $order->preparation_photo ? 'bg-white/10 hover:bg-white/20 border border-white/15' : 'bg-indigo-600 hover:bg-indigo-500 shadow-md' }} text-white font-extrabold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
                                     <i class="fas fa-camera"></i>
-                                    <span>Fotoğraf Çek</span>
+                                    <span>{{ $order->preparation_photo ? 'Yeniden Çek' : 'Fotoğraf Çek' }}</span>
                                 </button>
-                                <button type="button"
-                                        @click="quickUpdateStatus({{ $order->id }}, '{{ $order->order_number }}', 'Fotoğraf Onayında')"
-                                        class="h-11 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow-md transition flex items-center justify-center gap-1.5 cursor-pointer">
-                                    <i class="fas fa-check"></i>
-                                    <span>Hazır / Onay</span>
-                                </button>
+                                @if($order->preparation_photo)
+                                    <button type="button"
+                                            @click="quickUpdateStatus({{ $order->id }}, '{{ $order->order_number }}', 'Fotoğraf Onayında', false, true)"
+                                            class="h-11 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow-md transition flex items-center justify-center gap-1.5 cursor-pointer">
+                                        <i class="fas fa-check"></i>
+                                        <span>Hazır / Onay</span>
+                                    </button>
+                                @else
+                                    <button type="button"
+                                            disabled
+                                            title="Hazır / Onay için önce fotoğraf çekin"
+                                            class="h-11 px-3 rounded-xl bg-white/5 text-white/40 border border-white/10 font-bold text-xs flex items-center justify-center gap-1.5 cursor-not-allowed">
+                                        <i class="fas fa-lock text-[10px]"></i>
+                                        <span>Hazır / Onay</span>
+                                    </button>
+                                @endif
                             </div>
+                            @unless($order->preparation_photo)
+                                <p class="text-[10px] text-amber-300/85 font-semibold text-center">
+                                    <i class="fas fa-camera mr-1"></i>Hazır / Onay verebilmek için önce fotoğraf çekin.
+                                </p>
+                            @endunless
                         @elseif($isPhotoStage)
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button"
@@ -823,6 +967,146 @@
                         class="w-full sm:w-auto py-3.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs transition border border-white/15 cursor-pointer flex items-center justify-center gap-1.5">
                     <i class="fas fa-camera text-emerald-300"></i>
                     <span>Kamera</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        window.__kdsOrderPayloads = @json($craftsmanOrderPayloads ?? []);
+    </script>
+
+    <!-- ÜRÜN GÖRSELİ & REÇETE ÖNİZLEME MODALI (HAZIRLAMAYA BAŞLA & BÜYÜT) -->
+    <div x-show="productPreviewOpen"
+         x-cloak
+         @keydown.escape.window="if (productPreviewOpen) closeProductPreview(true)"
+         @click="closeProductPreview(true)"
+         class="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-sm">
+        <div @click.stop
+             class="bg-[#142419] border border-emerald-500/40 rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
+
+            <!-- Modal Üst Başlık -->
+            <div class="px-5 py-3.5 bg-[#0f1f13] border-b border-white/10 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="font-mono font-black text-base text-white"
+                              x-text="'#' + (previewOrder ? previewOrder.order_number : '')"></span>
+                        <span x-show="previewStatusUpdated"
+                              class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                            <i class="fas fa-check text-[9px]"></i>
+                            Hazırlanmaya Başlandı
+                        </span>
+                        <span x-show="!previewStatusUpdated"
+                              class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-white/10 text-white/80 border border-white/15">
+                            Ürün Görseli
+                        </span>
+                    </div>
+                    <div class="text-[11px] text-emerald-300 font-semibold mt-0.5 truncate"
+                         x-text="previewOrder ? (previewOrder.recipient_name + ' • ' + previewOrder.district + ' • ' + previewOrder.delivery_slot) : ''"></div>
+                </div>
+
+                <button type="button"
+                        @click="closeProductPreview(true)"
+                        aria-label="Kapat"
+                        class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-sm transition cursor-pointer shrink-0">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <!-- Modal İçerik: Büyük Ürün Fotoğrafı & Detay -->
+            <div class="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1">
+                <template x-if="currentPreviewItem">
+                    <div class="space-y-3">
+                        <div class="bg-white rounded-2xl p-3 flex items-center justify-center border border-emerald-500/20 shadow-inner min-h-[240px] sm:min-h-[300px]">
+                            <img :src="currentPreviewItem.image"
+                                 :alt="currentPreviewItem.name"
+                                 class="max-h-[48vh] w-auto max-w-full object-contain rounded-xl">
+                        </div>
+
+                        <div class="flex items-center justify-between gap-3 bg-black/30 rounded-xl p-3 border border-white/10">
+                            <div class="min-w-0">
+                                <h3 class="font-black text-white text-sm sm:text-base leading-snug"
+                                    x-text="currentPreviewItem.name"></h3>
+                                <p x-show="currentPreviewItem.variant"
+                                   class="text-xs font-bold text-emerald-300 mt-0.5"
+                                   x-text="currentPreviewItem.variant"></p>
+                            </div>
+                            <span class="shrink-0 text-sm font-black px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-mono"
+                                  x-text="currentPreviewItem.quantity + 'x'"></span>
+                        </div>
+                    </div>
+                </template>
+
+                <!-- Birden fazla ürün varsa hızlı seçim butonları -->
+                <template x-if="previewOrder && previewOrder.items && previewOrder.items.length > 1">
+                    <div class="space-y-1.5">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-white/45 block">
+                            Siparişteki Diğer Ürünler (<span x-text="previewOrder.items.length"></span> Kalem):
+                        </span>
+                        <div class="flex flex-wrap gap-2">
+                            <template x-for="(it, idx) in previewOrder.items" :key="idx">
+                                <button type="button"
+                                        @click="previewActiveIdx = idx"
+                                        class="flex items-center gap-2 p-1.5 pr-3 rounded-xl border text-left transition cursor-pointer"
+                                        :class="previewActiveIdx === idx ? 'bg-emerald-500/20 border-emerald-400 text-white' : 'bg-white/5 border-white/10 text-white/70 hover:bg-white/10'">
+                                    <img :src="it.image" alt="" class="w-9 h-9 rounded-lg object-contain bg-white shrink-0">
+                                    <span class="text-xs font-bold max-w-[160px] truncate" x-text="it.quantity + 'x ' + it.name"></span>
+                                </button>
+                            </template>
+                        </div>
+                    </div>
+                </template>
+
+                <!-- Reçete / Operasyon / Kart Notu Referansı -->
+                <template x-if="previewOrder && previewOrder.custom_bouquet">
+                    <div class="bg-sky-950/60 border border-sky-500/30 rounded-xl p-3 space-y-2 text-xs">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-sky-300"><i class="fas fa-receipt mr-1"></i> Özel Buket Reçetesi</span>
+                            <span class="font-mono font-bold text-sky-200" x-text="previewOrder.custom_bouquet.total_stems + ' Dal'"></span>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">
+                            <template x-for="(st, sIdx) in previewOrder.custom_bouquet.stems" :key="sIdx">
+                                <span class="px-2 py-0.5 rounded bg-white/10 text-[11px] font-semibold text-white">
+                                    <span class="text-sky-300 font-mono" x-text="st.quantity + 'x'"></span>
+                                    <span x-text="' ' + st.name"></span>
+                                </span>
+                            </template>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 text-[11px] pt-1 border-t border-white/10 text-white/80">
+                            <div>Ambalaj: <strong class="text-white" x-text="previewOrder.custom_bouquet.package_color"></strong></div>
+                            <div>Kurdele: <strong class="text-white" x-text="previewOrder.custom_bouquet.ribbon_color"></strong></div>
+                        </div>
+                    </div>
+                </template>
+
+                <template x-if="previewOrder && previewOrder.notes && !previewOrder.custom_bouquet">
+                    <div class="p-3 rounded-xl bg-white/5 border border-white/10 text-xs text-white/80">
+                        <span class="text-[10px] uppercase font-bold text-white/45 block mb-0.5">Sipariş Notu:</span>
+                        <span x-text="previewOrder.notes"></span>
+                    </div>
+                </template>
+
+                <template x-if="previewOrder && previewOrder.card_note">
+                    <div class="p-3 rounded-xl bg-[#2b2518] border border-amber-500/30 text-amber-100 text-xs italic font-serif">
+                        <span class="not-italic font-sans text-[10px] uppercase font-bold text-amber-400 block mb-0.5">Kart Notu:</span>
+                        "<span x-text="previewOrder.card_note"></span>"
+                    </div>
+                </template>
+            </div>
+
+            <!-- Modal Alt Aksiyonlar -->
+            <div class="p-4 bg-[#0f1f13] border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button type="button"
+                        @click="const oid = previewOrder ? previewOrder.order_id : null; closeProductPreview(false); if (oid) triggerCameraUpload(oid);"
+                        class="h-11 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
+                    <i class="fas fa-camera"></i>
+                    <span>Hazırladım, Fotoğraf Çek</span>
+                </button>
+                <button type="button"
+                        @click="closeProductPreview(true)"
+                        class="h-11 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
+                    <i class="fas fa-check"></i>
+                    <span x-text="reloadOnPreviewClose ? 'Tamam, Listeyi Güncelle' : 'Kapat'">Kapat</span>
                 </button>
             </div>
         </div>

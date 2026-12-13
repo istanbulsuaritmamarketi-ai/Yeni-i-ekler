@@ -68,7 +68,7 @@ class OrderController extends Controller
 
     public function show(Order $order)
     {
-        $order->load(['items.product', 'region']);
+        $order->load(['items.product', 'region', 'customer']);
         $settings = Setting::all()->pluck('value', 'key')->toArray();
 
         return view('admin.orders.show', compact('order', 'settings'));
@@ -85,11 +85,11 @@ class OrderController extends Controller
             'recipient_name' => 'nullable|string',
             'recipient_phone' => 'nullable|string',
             'recipient_district' => 'nullable|string',
-            'payment_status' => 'nullable|string',
+            'payment_status' => 'nullable|string|in:pending,paid,failed,refunded',
         ]);
 
         $previousStatus = $order->status;
-        $order->update($request->only([
+        $data = $request->only([
             'status',
             'delivery_date',
             'delivery_time_slot',
@@ -99,7 +99,38 @@ class OrderController extends Controller
             'recipient_phone',
             'recipient_district',
             'payment_status',
-        ]));
+        ]);
+
+        $newStatus = (string) $data['status'];
+        if (! $request->filled('payment_status')) {
+            if (in_array($newStatus, ['Ödeme Bekliyor (PayTR)', 'Ödeme Bekliyor (Havale/EFT)'], true)) {
+                $data['payment_status'] = 'pending';
+                $data['paid_at'] = null;
+            } elseif (in_array($newStatus, ['Ödeme Başarısız', 'payment_failed'], true)) {
+                $data['payment_status'] = 'failed';
+                $data['paid_at'] = null;
+            } elseif (
+                in_array($newStatus, ['Ödeme Alındı (Onaylandı)', 'Atölyede Hazırlanıyor', 'Fotoğraf Onayında', 'Kuryede / Dağıtımda', 'Teslim Edildi', 'Tamamlandı'], true)
+                && ! in_array($order->payment_method, ['cash', 'cod', 'cash_on_delivery', 'kapida_odeme'], true)
+                && ($order->payment_status === 'pending' || $order->payment_status === 'failed' || $order->payment_status === null)
+                && (
+                    in_array($previousStatus, WorkshopController::STATUS_GROUPS['payment_pending'], true)
+                    || $previousStatus === 'Ödeme Başarısız'
+                    || $newStatus === 'Ödeme Alındı (Onaylandı)'
+                )
+            ) {
+                $data['payment_status'] = 'paid';
+                $data['paid_at'] = $order->paid_at ?: now();
+            }
+        } else {
+            if ($data['payment_status'] === 'paid') {
+                $data['paid_at'] = $order->paid_at ?: now();
+            } else {
+                $data['paid_at'] = null;
+            }
+        }
+
+        $order->update($data);
 
         try {
             app(\App\Services\NetgsmWhatsappService::class)->notifyStatusChanged($order, $previousStatus);
@@ -139,7 +170,7 @@ class OrderController extends Controller
 
     public function print(Request $request, Order $order)
     {
-        $order->load(['items.product', 'region']);
+        $order->load(['items.product', 'region', 'customer']);
         $settings = Setting::all()->pluck('value', 'key')->toArray();
 
         return view('admin.orders.print', [
@@ -151,11 +182,11 @@ class OrderController extends Controller
     }
 
     /**
-     * 🌸 Çiçekçilik Özel: 4'lü / 8 Bölmeli Perforajlı A4 İrsaliye, Kurye Fişi & Kart Notu Baskısı
+     * 🌸 Çiçekçilik Özel: 3'lü / 6 Bölmeli Perforajlı A4 İrsaliye, Kurye Fişi & Kart Notu Baskısı
      */
     public function printA4(Order $order)
     {
-        $order->load(['items.product', 'region']);
+        $order->load(['items.product', 'region', 'customer']);
         $orders = collect([$order]);
         $isBulk = false;
         $settings = Setting::all()->pluck('value', 'key')->toArray();
@@ -164,7 +195,7 @@ class OrderController extends Controller
     }
 
     /**
-     * Seçilen Siparişleri 4'lü / 8 Bölmeli Perforajlı A4 Kağıdına Toplu Yazdır
+     * Seçilen Siparişleri 3'lü / 6 Bölmeli Perforajlı A4 Kağıdına Toplu Yazdır
      */
     public function bulkPrint(Request $request)
     {
@@ -173,7 +204,7 @@ class OrderController extends Controller
             $ids = array_filter(explode(',', $ids));
         }
 
-        $orders = Order::with(['items.product', 'region'])->whereIn('id', $ids)->latest()->get();
+        $orders = Order::with(['items.product', 'region', 'customer'])->whereIn('id', $ids)->latest()->get();
         if ($orders->isEmpty()) {
             return redirect()->route('admin.orders.index')->with('error', 'Lütfen yazdırılacak en az bir sipariş seçiniz.');
         }
@@ -193,7 +224,7 @@ class OrderController extends Controller
      */
     public function exportExcel(Request $request)
     {
-        $orders = Order::with(['region', 'items.product'])->latest()->get();
+        $orders = Order::with(['region', 'items.product', 'customer'])->latest()->get();
         $fileName = 'Tazecicekler_Siparisler_'.date('Y-m-d_His').'.csv';
 
         $headers = [
@@ -208,6 +239,7 @@ class OrderController extends Controller
             fputcsv($handle, [
                 'Sipariş No',
                 'Müşteri / Gönderici',
+                'Gönderici Telefonu',
                 'Alıcı Adı',
                 'Alıcı Telefonu',
                 'Teslimat İlçesi',
@@ -226,9 +258,11 @@ class OrderController extends Controller
 
             foreach ($orders as $order) {
                 $itemNames = $order->items->map(fn ($item) => ($item->product->name ?? 'Ürün')." ({$item->quantity} Adet)")->implode(', ');
+                $paySummary = $order->resolvePaymentSummary();
                 fputcsv($handle, [
                     $order->order_number,
                     $order->customer_name,
+                    $order->customer_phone,
                     $order->recipient_name ?? $order->customer_name,
                     $order->recipient_phone ?? $order->customer_phone,
                     $order->recipient_district ?? ($order->region->name ?? '-'),
@@ -237,8 +271,8 @@ class OrderController extends Controller
                     $order->address,
                     $order->card_note ?? '-',
                     number_format($order->total_amount, 2, ',', ''),
-                    $order->payment_method ?? 'Kredi Kartı',
-                    $order->payment_status ?? 'Bekliyor',
+                    $paySummary['method_label'],
+                    $paySummary['status_label'],
                     $order->status,
                     $order->preparation_photo ? 'Yüklendi' : 'Yok',
                     $itemNames,

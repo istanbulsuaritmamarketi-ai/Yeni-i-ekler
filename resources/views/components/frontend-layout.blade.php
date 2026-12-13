@@ -1359,6 +1359,29 @@
                     if (typeof window.fbq === 'function') { window.fbq('track', 'Contact'); }
                 }
             }, { passive: true });
+
+            window.tbRefreshCsrfToken = async function () {
+                try {
+                    var res = await fetch('{{ route('api.csrfToken') }}', { cache: 'no-store', credentials: 'same-origin' });
+                    if (!res.ok) return null;
+                    var data = await res.json();
+                    if (!data || !data.token) return null;
+                    var meta = document.querySelector('meta[name=csrf-token]');
+                    if (meta) meta.setAttribute('content', data.token);
+                    document.querySelectorAll('input[name="_token"]').forEach(function (inp) {
+                        inp.value = data.token;
+                    });
+                    return data.token;
+                } catch (e) {
+                    return null;
+                }
+            };
+
+            window.addEventListener('pageshow', function (evt) {
+                if (evt.persisted) {
+                    window.tbRefreshCsrfToken();
+                }
+            });
         })();
     </script>
     @stack('scripts')

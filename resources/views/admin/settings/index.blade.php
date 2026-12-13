@@ -292,20 +292,80 @@
                     </div>
                 </div>
 
-                <!-- 6. YAPAY ZEKA (AI) VE AKILLI ÜRÜN ÖZELLEŞTİRME AYARLARI -->
-                <div class="bg-gradient-to-br from-purple-50/70 via-indigo-50/50 to-white p-6 sm:p-8 rounded-3xl border border-purple-200/80 shadow-sm space-y-5 mt-6">
+                <!-- 6. YAPAY ZEKA (AI), VİDEO & 2D PIXEL ART API AYARLARI -->
+                @php
+                    $geminiKeyValue = (string) ($settings['gemini_api_key'] ?? '');
+                    $geminiEnvConfigured = trim((string) config('services.gemini.key', '')) !== '';
+                    $geminiAnyConfigured = trim($geminiKeyValue) !== '' || $geminiEnvConfigured;
+                @endphp
+                <script>
+                    window.geminiMediaTester = function () {
+                        return {
+                            showGeminiKey: false,
+                            geminiKeyInput: @js($geminiKeyValue),
+                            testingGemini: false,
+                            geminiTestResult: null,
+                            async testGeminiConnection() {
+                                this.testingGemini = true;
+                                this.geminiTestResult = null;
+                                try {
+                                    const res = await fetch(@js(route('admin.settings.geminiTest')), {
+                                        method: 'POST',
+                                        headers: {
+                                            'Content-Type': 'application/json',
+                                            'Accept': 'application/json',
+                                            'X-CSRF-TOKEN': @js(csrf_token())
+                                        },
+                                        body: JSON.stringify({
+                                            gemini_api_key: this.geminiKeyInput
+                                        })
+                                    });
+                                    const data = await res.json();
+                                    this.geminiTestResult = {
+                                        ok: Boolean(data.ok),
+                                        message: data.message || (data.ok ? 'Bağlantı başarılı' : 'Bağlantı doğrulanamadı'),
+                                        capabilities: data.capabilities || {}
+                                    };
+                                } catch (e) {
+                                    this.geminiTestResult = {
+                                        ok: false,
+                                        message: 'Google Gemini API testi sırasında ağ hatası oluştu.',
+                                        capabilities: {}
+                                    };
+                                } finally {
+                                    this.testingGemini = false;
+                                }
+                            }
+                        };
+                    };
+                </script>
+                <div id="ai-api-section"
+                     x-data="geminiMediaTester()"
+                     class="bg-gradient-to-br from-purple-50/70 via-indigo-50/50 to-white p-6 sm:p-8 rounded-3xl border border-purple-200/80 shadow-sm space-y-5 mt-6">
                     <div class="border-b border-purple-200/60 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
-                            <h3 class="text-base font-black text-purple-950 flex items-center gap-2">
-                                <span class="w-7 h-7 rounded-xl bg-purple-600 text-white flex items-center justify-center text-xs shadow-xs">
-                                    <i class="fas fa-robot"></i>
-                                </span>Yapay Zeka (AI) ve Otomatik Ürün Özelleştirme
-                            </h3>
-                            <p class="text-xs text-purple-800/80 mt-1">Çektiğiniz veya eklediğiniz ürünlerin başlıklarını, açıklamalarını ve SEO metinlerini tek tıkla <strong>{{ $settings['site_name'] ?? config('app.name', 'TazeBuketler.com') }}</strong> kurumsal diline ve satış hedeflerinize göre uyarlar.
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h3 class="text-base font-black text-purple-950 flex items-center gap-2">
+                                    <span class="w-7 h-7 rounded-xl bg-purple-600 text-white flex items-center justify-center text-xs shadow-xs">
+                                        <i class="fas fa-robot"></i>
+                                    </span>Yapay Zeka (AI), 2D Pixel Sprite &amp; Video API Bağlantısı
+                                </h3>
+                                @if($geminiAnyConfigured)
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span> Anahtar Tanımlı
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-200">
+                                        Gemini Video API Anahtarı Bekliyor
+                                    </span>
+                                @endif
+                            </div>
+                            <p class="text-xs text-purple-800/80 mt-1">
+                                <strong>Google Gemini API</strong> anahtarını bağladığınızda hem <strong>Omni 1.2 Flash</strong> gerçek video animasyonu hem <strong>Nano Banana 3</strong> 2D pixel art sprite üretimi hem de <strong>{{ $settings['site_name'] ?? config('app.name', 'TazeBuketler.com') }}</strong> akıllı metin yazarlığı aktif olur.
                             </p>
                         </div>
-                        <a href="https://aistudio.google.com/app/apikey" target="_blank" class="inline-flex items-center gap-1.5 text-xs font-black bg-white hover:bg-purple-100 text-purple-700 px-3.5 py-2 rounded-xl border border-purple-200 shadow-2xs transition-colors whitespace-nowrap">
-                            <i class="fab fa-google text-blue-600"></i> Ücretsiz Gemini API Key Al <i class="fas fa-external-link-alt text-[10px] ml-0.5"></i>
+                        <a href="https://aistudio.google.com/app/apikey" target="_blank" class="inline-flex items-center gap-1.5 text-xs font-black bg-white hover:bg-purple-100 text-purple-700 px-3.5 py-2 rounded-xl border border-purple-200 shadow-2xs transition-colors whitespace-nowrap shrink-0">
+                            <i class="fab fa-google text-blue-600"></i> Google AI Studio API Key Al <i class="fas fa-external-link-alt text-[10px] ml-0.5"></i>
                         </a>
                     </div>
 
@@ -319,8 +379,10 @@
                         </div>
 
                         <div>
-                            <label class="block text-xs font-black text-gray-800 mb-1">AI Modeli</label>
+                            <label class="block text-xs font-black text-gray-800 mb-1">AI Metin Modeli</label>
                             <select name="ai_model" class="shadow-sm border border-gray-300 rounded-xl w-full py-2.5 px-3 text-gray-900 text-xs font-bold focus:ring-purple-500 focus:border-purple-500 bg-white">
+                                <option value="gemini-4-hydrogen" {{ ($settings['ai_model'] ?? 'gemini-3.6-flash') == 'gemini-4-hydrogen' ? 'selected' : '' }}>Gemini 4 Hydrogen (Yeni Nesil)</option>
+                                <option value="gemini-4-neon" {{ ($settings['ai_model'] ?? '') == 'gemini-4-neon' ? 'selected' : '' }}>Gemini 4 Neon</option>
                                 <option value="gemini-3.6-flash" {{ ($settings['ai_model'] ?? 'gemini-3.6-flash') == 'gemini-3.6-flash' ? 'selected' : '' }}>Gemini 3.6 Flash (Hızlı &amp; Önerilen)</option>
                                 <option value="gemini-3.8-flash" {{ ($settings['ai_model'] ?? '') == 'gemini-3.8-flash' ? 'selected' : '' }}>Gemini 3.8 Flash (Yüksek Zeka)</option>
                                 <option value="gemini-3.7-flash" {{ ($settings['ai_model'] ?? '') == 'gemini-3.7-flash' ? 'selected' : '' }}>Gemini 3.7 Flash</option>
@@ -329,16 +391,23 @@
                                 <option value="gpt-4o-mini" {{ ($settings['ai_model'] ?? '') == 'gpt-4o-mini' ? 'selected' : '' }}>OpenAI GPT-4o Mini</option>
                                 <option value="gpt-4o" {{ ($settings['ai_model'] ?? '') == 'gpt-4o' ? 'selected' : '' }}>OpenAI GPT-4o</option>
                             </select>
-                            <p class="text-[10px] text-gray-400 mt-1">Google Gemini 3 serisi ve dinamik model keşfi aktiftir.</p>
+                            <p class="text-[10px] text-gray-400 mt-1">Video için otomatik <code>gemini-omni-1.2-flash</code> kullanılır.</p>
                         </div>
 
                         <div>
                             <label class="block text-xs font-black text-gray-800 mb-1">Google Gemini API Anahtarı</label>
-                            <input class="shadow-sm border border-gray-300 rounded-xl w-full py-2.5 px-3.5 text-gray-900 text-xs font-mono focus:ring-purple-500 focus:border-purple-500" 
-                                   name="gemini_api_key" type="password" 
-                                   value="{{ $settings['gemini_api_key'] ?? '' }}" 
-                                   placeholder="AIzaSy...">
-                            <p class="text-[10px] text-gray-400 mt-1">Google AI Studio'dan ücretsiz alabilirsiniz.</p>
+                            <div class="relative">
+                                <input class="shadow-sm border border-gray-300 rounded-xl w-full py-2.5 pl-3.5 pr-9 text-gray-900 text-xs font-mono focus:ring-purple-500 focus:border-purple-500" 
+                                       name="gemini_api_key"
+                                       :type="showGeminiKey ? 'text' : 'password'"
+                                       x-model="geminiKeyInput"
+                                       placeholder="AIzaSy...">
+                                <button type="button" @click="showGeminiKey = !showGeminiKey" aria-label="Anahtarı Göster"
+                                        class="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 text-xs cursor-pointer">
+                                    <i class="fas" :class="showGeminiKey ? 'fa-eye-slash' : 'fa-eye'"></i>
+                                </button>
+                            </div>
+                            <p class="text-[10px] text-gray-400 mt-1">2D Pixel Video (Omni 1.2 Flash) &amp; Nano Banana 3 anahtarı.</p>
                         </div>
 
                         <div>
@@ -360,6 +429,43 @@
                                    value="{{ $settings['removebg_api_key'] ?? '' }}" 
                                    placeholder="rmbg_...">
                             <p class="text-[10px] text-gray-400 mt-1">Görselleri beyaz stüdyo fonuna çevirir.</p>
+                        </div>
+                    </div>
+
+                    <!-- Canlı Gemini Video & 2D Pixel Art Bağlantı Test Kutusu -->
+                    <div class="bg-white/90 rounded-2xl p-4 border border-purple-200/80 flex flex-col gap-3">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <div class="text-xs font-black text-purple-950">Video &amp; 2D Pixel Art API Bağlantısını Doğrula</div>
+                                <p class="text-[11px] text-slate-600 mt-0.5">
+                                    Anahtarı yapıştırıp doğrudan test edin; ardından <strong>Tüm Ayarları Kaydet</strong> butonuna basın.
+                                </p>
+                            </div>
+                            <button type="button" @click="testGeminiConnection()" :disabled="testingGemini"
+                                    class="px-4 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white text-xs font-black transition cursor-pointer shrink-0 flex items-center gap-2">
+                                <i class="fas fa-plug"></i>
+                                <span x-text="testingGemini ? 'Test Ediliyor...' : 'Gemini Video & Pixel API Test Et'"></span>
+                            </button>
+                        </div>
+
+                        <div x-show="geminiTestResult" x-cloak
+                             :class="geminiTestResult?.ok ? 'bg-emerald-50 text-emerald-900 border-emerald-200' : 'bg-rose-50 text-rose-900 border-rose-200'"
+                             class="p-3 rounded-xl border text-xs font-bold space-y-2">
+                            <div x-text="geminiTestResult?.message"></div>
+                            <div x-show="geminiTestResult?.ok" class="flex flex-wrap gap-2 text-[10px] font-black">
+                                <span class="px-2.5 py-1 rounded-lg border"
+                                      :class="geminiTestResult?.capabilities?.video_omni ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-amber-100 text-amber-800 border-amber-300'"
+                                      x-text="geminiTestResult?.capabilities?.video_omni ? 'Omni 1.2 Flash Video ✓' : 'Omni Video (Paid Tier Gerekir)'"></span>
+                                <span class="px-2.5 py-1 rounded-lg border"
+                                      :class="geminiTestResult?.capabilities?.image_nano_banana ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-amber-100 text-amber-800 border-amber-300'"
+                                      x-text="geminiTestResult?.capabilities?.image_nano_banana ? 'Nano Banana 2D Sprite ✓' : 'Nano Banana (Paid Tier Gerekir)'"></span>
+                                <span class="px-2.5 py-1 rounded-lg border"
+                                      :class="geminiTestResult?.capabilities?.music_lyria ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-slate-100 text-slate-700 border-slate-300'"
+                                      x-text="geminiTestResult?.capabilities?.music_lyria ? 'Lyria 3.5 Müzik ✓' : 'Lyria Müzik Kısıtlı'"></span>
+                                <span class="px-2.5 py-1 rounded-lg border"
+                                      :class="geminiTestResult?.capabilities?.tts ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-slate-100 text-slate-700 border-slate-300'"
+                                      x-text="geminiTestResult?.capabilities?.tts ? 'Gemini 3.8 TTS ✓' : 'Gemini TTS Kısıtlı'"></span>
+                            </div>
                         </div>
                     </div>
 

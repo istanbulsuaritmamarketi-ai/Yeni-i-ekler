@@ -46,7 +46,13 @@ class TurkeyLocationsSeeder extends Seeder
             'Isparta' => ['Aksu', 'Atabey', 'Eğirdir', 'Gelendost', 'Gönen', 'Keçiborlu', 'Merkez', 'Senirkent', 'Sütçüler', 'Şarkikaraağaç', 'Uluborlu', 'Yalvaç', 'Yenişarbademli'],
             'Mersin' => ['Akdeniz', 'Anamur', 'Aydıncık', 'Bozyazı', 'Çamlıyayla', 'Erdemli', 'Gülnar', 'Mezitli', 'Mut', 'Silifke', 'Tarsus', 'Toroslar', 'Yenişehir'],
             'İstanbul' => [
-                'Adalar', 'Arnavutköy', 'Ataşehir', 'Avcılar', 'Bağcılar', 'Bahçelievler', 'Bakırköy', 'Başakşehir',
+                'Adalar', 'Arnavutköy', 'Ataşehir', 'Avcılar', 'Bağcılar', 'Bahçelievler', 'Bakırköy',
+                'Başakşehir (Merkez / Etaplar)',
+                'Başakşehir - Altınşehir / Güvercintepe / Şahintepe',
+                'Başakşehir - Bahçeşehir (1. & 2. Kısım / Gölet)',
+                'Başakşehir - Boğazköy',
+                'Başakşehir - İkitelli OSB / Mall of İstanbul',
+                'Başakşehir - Kayaşehir / Kayabaşı & Şamlar',
                 'Bayrampaşa', 'Beşiktaş', 'Beykoz', 'Beylikdüzü', 'Beyoğlu', 'Büyükçekmece', 'Çatalca', 'Çekmeköy',
                 'Esenler', 'Esenyurt', 'Eyüpsultan', 'Fatih', 'Gaziosmanpaşa', 'Güngören', 'Kadıköy', 'Kağıthane',
                 'Kartal', 'Küçükçekmece', 'Maltepe', 'Pendik', 'Sancaktepe', 'Sarıyer', 'Silivri', 'Sultanbeyli',
@@ -104,6 +110,15 @@ class TurkeyLocationsSeeder extends Seeder
         // Mevcut İstanbul ilçelerinin city değerini güncelle
         Region::whereNull('city')->orWhere('city', '')->update(['city' => 'İstanbul']);
 
+        // Eski tekil Başakşehir kaydı varsa Merkez alt bölgesine dönüştür (orders.region_id cascade güvenliği)
+        $legacyBasaksehir = Region::where('city', 'İstanbul')->where('name', 'Başakşehir')->first();
+        $basaksehirMerkez = Region::where('city', 'İstanbul')->where('name', 'Başakşehir (Merkez / Etaplar)')->first();
+        if ($legacyBasaksehir && ! $basaksehirMerkez) {
+            $legacyBasaksehir->update(['name' => 'Başakşehir (Merkez / Etaplar)']);
+            $basaksehirMerkez = $legacyBasaksehir;
+        }
+        $basaksehirDefaultActive = $basaksehirMerkez ? (bool) $basaksehirMerkez->is_active : true;
+
         $now = now();
         $batch = [];
 
@@ -124,10 +139,12 @@ class TurkeyLocationsSeeder extends Seeder
                         }
                     }
 
+                    $isBasaksehirSub = $cityName === 'İstanbul' && str_starts_with($districtName, 'Başakşehir');
+
                     $batch[] = [
                         'city' => $cityName,
                         'name' => $districtName,
-                        'is_active' => true,
+                        'is_active' => $isBasaksehirSub ? $basaksehirDefaultActive : true,
                         'created_at' => $now,
                         'updated_at' => $now,
                     ];

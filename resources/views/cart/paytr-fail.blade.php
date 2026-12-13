@@ -36,7 +36,7 @@
 
                 <!-- Aksiyon Butonları -->
                 <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-4">
-                    <a href="{{ route('checkout') }}" 
+                    <a href="{{ route('checkout', ['retry' => $order->order_number]) }}" 
                        class="w-full sm:w-auto px-8 py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-black text-xs rounded-2xl shadow-lg transition-all transform active:scale-95 flex items-center justify-center gap-2">
                         <i class="fas fa-redo"></i> Ödemeyi Tekrar Dene
                     </a>

@@ -56,7 +56,12 @@ class CartController extends Controller
                 return response()->json(['success' => false, 'message' => 'Online sipariş alımı şu an kapalıdır. Çok yakında hizmetinizdeyiz.'], 403);
             }
 
-            return back()->with('error', 'Online sipariş alımı şu an geçici olarak kapalıdır. Çok yakında hizmetinizdeyiz.');
+            $targetProduct = Product::find($id);
+
+            return ($targetProduct
+                ? redirect()->route('product.show', $targetProduct->slug)
+                : redirect()->route('cart.index'))
+                ->with('error', 'Online sipariş alımı şu an geçici olarak kapalıdır. Çok yakında hizmetinizdeyiz.');
         }
 
         $product = Product::findOrFail($id);
@@ -66,7 +71,7 @@ class CartController extends Controller
                 return response()->json(['success' => false, 'message' => $msg], 422);
             }
 
-            return back()->with('error', $msg);
+            return $this->redirectToProductOrSource($request, $product)->with('error', $msg);
         }
 
         if ($request->filled('region_id')) {
@@ -79,7 +84,7 @@ class CartController extends Controller
                     return response()->json(['success' => false, 'message' => $regionErr], 422);
                 }
 
-                return back()->withInput()->with('error', $regionErr)->withErrors(['region_id' => $regionErr]);
+                return $this->redirectToProductOrSource($request, $product)->withInput()->with('error', $regionErr)->withErrors(['region_id' => $regionErr]);
             }
         }
 
@@ -92,7 +97,7 @@ class CartController extends Controller
                 return response()->json(['success' => false, 'message' => $scheduleError], 422);
             }
 
-            return back()->withInput()->with('error', $scheduleError)->withErrors(['delivery_time_slot' => $scheduleError]);
+            return $this->redirectToProductOrSource($request, $product)->withInput()->with('error', $scheduleError)->withErrors(['delivery_time_slot' => $scheduleError]);
         }
 
         $cart = session()->get('cart', []);
@@ -320,7 +325,8 @@ class CartController extends Controller
 
         $cart = session()->get('cart', []);
         if (empty($cart)) {
-            return redirect()->route('home');
+            return redirect()->route('cart.index')
+                ->with('error', 'Sepetinizde henüz ürün bulunmuyor veya oturum süreniz yenilendi. Lütfen ürününüzü sepete ekleyip devam edin.');
         }
 
         if (auth()->check() || session('checkout_guest')) {
@@ -337,15 +343,31 @@ class CartController extends Controller
         return redirect()->route('checkout');
     }
 
-    public function checkout()
+    public function checkout(Request $request)
     {
         if (! FeatureFlag::enabled('online_sales', true)) {
             return redirect()->route('cart.index')->with('error', 'Online sipariş alımı şu an geçici olarak kapalıdır. Çok yakında hizmetinizdeyiz.');
         }
 
         $cart = session()->get('cart', []);
+        if (empty($cart) && $request->filled('retry')) {
+            $retryOrder = Order::with('items.product')
+                ->where('order_number', trim((string) $request->input('retry')))
+                ->first();
+
+            if ($retryOrder && ! $retryOrder->resolvePaymentSummary()['is_paid']) {
+                $restoredCart = $this->restoreCartFromOrder($retryOrder);
+                if (! empty($restoredCart)) {
+                    $cart = $restoredCart;
+                    session()->put('cart', $cart);
+                    session(['checkout_guest' => true]);
+                }
+            }
+        }
+
         if (empty($cart)) {
-            return redirect()->route('home');
+            return redirect()->route('cart.index')
+                ->with('error', 'Sepetinizde henüz ürün bulunmuyor veya oturum süreniz yenilendi. Sipariş vermek istediğiniz ürünü sepete ekleyebilirsiniz.');
         }
 
         if (! auth()->check() && ! session('checkout_guest')) {
@@ -460,7 +482,8 @@ class CartController extends Controller
 
         $cart = session()->get('cart', []);
         if (empty($cart)) {
-            return redirect()->route('home');
+            return redirect()->route('cart.index')
+                ->with('error', 'Sepetiniz boş veya oturumunuz yenilendi. Lütfen sepetinizi kontrol edip ödemeye tekrar geçin.');
         }
 
         $cartAllowsSameDay = $this->cartAllowsSameDayDelivery($cart);
@@ -470,7 +493,7 @@ class CartController extends Controller
             $request->input('delivery_time_slot'),
             $cartAllowsSameDay
         )) {
-            return back()->withInput()->withErrors(['delivery_time_slot' => $scheduleError]);
+            return redirect()->route('checkout')->withInput()->withErrors(['delivery_time_slot' => $scheduleError]);
         }
 
         // Calculate total amount and total cost
@@ -634,6 +657,8 @@ class CartController extends Controller
             'sender_name' => $senderName,
             'is_anonymous' => $isAnonymous,
             'payment_method' => $paymentMethod,
+            'payment_status' => 'pending',
+            'paid_at' => null,
             'total_amount' => $totalAmount,
             'total_cost' => $totalCost,
             'status' => $orderStatus,
@@ -677,7 +702,8 @@ class CartController extends Controller
                 $paytrResult = $payTRService->createPaymentUrl($order, $cart, $request->ip());
 
                 if ($paytrResult['status'] === 'success') {
-                    session()->forget(['cart', 'coupon', 'flower_delivery']);
+                    // Sepeti ödeme tamamlanmadan silme: müşteri PayTR ekranından geri döner veya hata alırsa ana sayfaya düşmeden devam edebilsin
+                    session()->put('pending_paytr_order', $order->order_number);
 
                     return redirect()->away($paytrResult['payment_url']);
                 }
@@ -685,7 +711,7 @@ class CartController extends Controller
                 $order->items()->delete();
                 $order->delete();
 
-                return back()->withInput()->with('error', 'PayTR ödeme sayfası başlatılamadı: ' . ($paytrResult['reason'] ?? 'Lütfen bilgilerinizi kontrol edip tekrar deneyin.'));
+                return redirect()->route('checkout')->withInput()->with('error', 'PayTR ödeme sayfası başlatılamadı: ' . ($paytrResult['reason'] ?? 'Lütfen bilgilerinizi kontrol edip tekrar deneyin.'));
             }
         }
 
@@ -694,13 +720,14 @@ class CartController extends Controller
         } catch (\Throwable) {
         }
 
-        session()->forget(['cart', 'coupon', 'flower_delivery']);
+        session()->forget(['cart', 'coupon', 'flower_delivery', 'pending_paytr_order']);
 
         return redirect()->route('cart.success', $order->order_number);
     }
 
     public function success(Order $order)
     {
+        session()->forget(['cart', 'coupon', 'flower_delivery', 'pending_paytr_order']);
         $order->loadMissing('items.product');
 
         return view('cart.success', compact('order'));
@@ -778,5 +805,67 @@ class CartController extends Controller
         return ! Product::whereIn('id', $productIds->all())
             ->where('same_day_delivery', false)
             ->exists();
+    }
+
+    /**
+     * Redirect validation failures back to the product or source storefront URL without falling back to home.
+     */
+    private function redirectToProductOrSource(Request $request, Product $product): \Illuminate\Http\RedirectResponse
+    {
+        $referer = (string) $request->headers->get('referer', '');
+        $refPath = trim((string) parse_url($referer, PHP_URL_PATH), '/');
+        if ($referer !== '' && $refPath !== '' && ! str_starts_with($refPath, 'sepet/ekle')) {
+            return redirect()->to($referer);
+        }
+
+        return redirect()->route('product.show', $product->slug);
+    }
+
+    /**
+     * Restore cart items and delivery context from an unpaid/failed PayTR order when retrying checkout.
+     */
+    private function restoreCartFromOrder(Order $order): array
+    {
+        $cart = [];
+        foreach ($order->items as $item) {
+            $prod = $item->product;
+            if (! $prod) {
+                continue;
+            }
+            $options = is_array($item->options) ? $item->options : null;
+            $isCustom = $item->item_type === 'custom_bouquet' || ! empty($options['custom_bouquet']);
+            $cartKey = $isCustom
+                ? ('custom_'.$item->id)
+                : ($prod->id.(! empty($options['variant_key']) ? '-'.$options['variant_key'] : ''));
+
+            $cart[$cartKey] = [
+                'id' => $prod->id,
+                'name' => ! empty($options['variant_label']) ? ($prod->name.' ('.$options['variant_label'].')') : $prod->name,
+                'price' => (float) $item->unit_price,
+                'original_price' => (float) ($prod->price ?: $item->unit_price),
+                'campaign_price' => $prod->campaign_price ? (float) $prod->campaign_price : null,
+                'quantity' => max(1, (int) $item->quantity),
+                'image' => $prod->image_path,
+                'slug' => $isCustom ? 'kendi-buketini-olustur' : $prod->slug,
+                'is_upsell' => $item->item_type === 'upsell',
+                'is_custom_bouquet' => $isCustom,
+                'options' => $options,
+            ];
+        }
+
+        if (! empty($cart)) {
+            session()->put('flower_delivery', array_filter([
+                'region_id' => $order->region_id,
+                'delivery_date' => $order->delivery_date?->format('Y-m-d'),
+                'delivery_time_slot' => $order->delivery_time_slot,
+                'recipient_district' => $order->recipient_district,
+                'full_address' => $order->address,
+                'card_note' => $order->card_note,
+                'sender_name' => $order->sender_name ?: $order->customer_name,
+                'is_anonymous' => (bool) $order->is_anonymous,
+            ], fn ($v) => ! is_null($v) && $v !== ''));
+        }
+
+        return $cart;
     }
 }

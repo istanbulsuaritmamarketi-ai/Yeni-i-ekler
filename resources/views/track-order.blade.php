@@ -158,9 +158,10 @@
                         </div>
 
                         <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                            @php $trackPay = $order->resolvePaymentSummary(); @endphp
                             <span class="text-[10px] font-extrabold uppercase text-slate-400 block">Sipariş &amp; Kart Detayı</span>
                             <div><strong>Toplam Tutar:</strong> ₺{{ number_format($order->total_amount, 0, ',', '.') }}</div>
-                            <div><strong>Ödeme Şekli:</strong> {{ strtoupper($order->payment_method ?? 'PAYTR') }}</div>
+                            <div><strong>Ödeme Durumu:</strong> <span class="font-bold {{ $trackPay['state'] === 'paid' ? 'text-emerald-700' : ($trackPay['state'] === 'failed' ? 'text-rose-700' : 'text-amber-700') }}">{{ $trackPay['status_label'] }}</span></div>
                             @if($order->card_note)
                                 <div class="italic text-rose-800">
                                     <strong>Kart Notu:</strong> "{{ $order->card_note }}"
