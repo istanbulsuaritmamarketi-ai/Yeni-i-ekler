@@ -3518,4 +3518,151 @@ class StorefrontEnhancementsTest extends TestCase
 
         $this->assertSame('Fotoğraf Onayında', $order->fresh()->status);
     }
+
+    public function test_kds_and_order_detail_share_stages_with_mobile_redirect_and_zero_duplicate_netgsm_messages(): void
+    {
+        $admin = User::firstOrCreate(
+            ['email' => 'admin@yenicicek.com'],
+            [
+                'name' => 'Florist Admin',
+                'password' => bcrypt('cicek123456'),
+                'is_admin' => true,
+                'role' => 'admin',
+            ]
+        );
+
+        Setting::set('netgsm_wp_enabled', '1');
+        Setting::set('netgsm_wp_auth_type', 'basic');
+        Setting::set('netgsm_wp_username', 'test_user');
+        Setting::set('netgsm_wp_password', 'test_pass');
+        Setting::set('netgsm_wp_from', '908503020651');
+        Setting::set('netgsm_wp_admin_phone', '905013798236');
+        Setting::set('netgsm_wp_notify_admin_order', '1');
+        Setting::set('netgsm_wp_notify_customer_order', '1');
+        Setting::set('netgsm_wp_notify_customer_photo', '1');
+        Setting::set('netgsm_wp_notify_customer_status', '1');
+
+        Http::fake([
+            'whatsappapi.netgsm.com.tr/*' => Http::response(['status' => true, 'data' => ['id' => 'msg_dedup_1']], 200),
+        ]);
+
+        $region = Region::where('is_active', true)->firstOrFail();
+        $product = Product::where('is_active', true)->firstOrFail();
+
+        $order = Order::create([
+            'order_number' => 'ORDSYNCNETGSM1',
+            'customer_name' => 'Ahmet Yilmaz',
+            'customer_phone' => '05327776655',
+            'recipient_name' => 'Zeynep Yilmaz',
+            'recipient_phone' => '05338889900',
+            'recipient_district' => $region->name,
+            'address' => 'Cumhuriyet Mah. 101 Sk. No:2',
+            'region_id' => $region->id,
+            'payment_method' => 'paytr',
+            'payment_status' => 'pending',
+            'status' => 'Ödeme Bekliyor (PayTR)',
+            'delivery_date' => now()->toDateString(),
+            'delivery_time_slot' => '15:00 - 18:00',
+            'total_amount' => $product->effective_price,
+        ]);
+
+        OrderItem::create([
+            'order_id' => $order->id,
+            'product_id' => $product->id,
+            'quantity' => 1,
+            'unit_price' => $product->effective_price,
+        ]);
+
+        // 1. Ödeme onayı (payment_pending -> pending): Sipariş alındı mesajı 1 kez gider
+        $this->actingAs($admin)
+            ->postJson(route('admin.workshop.updateStatus', $order), [
+                'status' => 'Ödeme Alındı (Onaylandı)',
+            ])
+            ->assertStatus(200)
+            ->assertJson(['success' => true, 'stage' => 'pending', 'kds_tab' => 'pending', 'wizard_step' => 1]);
+
+        // Aynı olayı geri alıp tekrar onaylasak bile Netgsm sipariş onayı 2. kez gitmemeli (döngü koruması)
+        $this->actingAs($admin)
+            ->put(route('admin.orders.update', $order), ['status' => 'Ödeme Bekliyor (PayTR)'])
+            ->assertRedirect();
+        $this->actingAs($admin)
+            ->put(route('admin.orders.update', $order), ['status' => 'Ödeme Alındı (Onaylandı)'])
+            ->assertRedirect();
+
+        // 2. Hazırlamaya Başla -> preparing (ve fotoğraf yüklenirken preparing'de kalır, erken fotoğraf mesajı gitmez)
+        $this->actingAs($admin)
+            ->postJson(route('admin.workshop.updateStatus', $order), [
+                'status' => 'Atölyede Hazırlanıyor',
+            ])
+            ->assertStatus(200)
+            ->assertJson(['success' => true, 'stage' => 'preparing', 'kds_tab' => 'preparing', 'wizard_step' => 2]);
+
+        Storage::fake('public');
+        $pngBytes = file_get_contents(public_path('favicon-32x32.png'));
+        $photo = UploadedFile::fake()->createWithContent('buket-sync.png', $pngBytes);
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.workshop.uploadPhoto', $order), [
+                'preparation_photo' => $photo,
+                'status' => 'Atölyede Hazırlanıyor',
+            ])
+            ->assertStatus(200)
+            ->assertJson(['success' => true, 'kds_tab' => 'preparing']);
+
+        Http::assertNotSent(fn ($req) => str_contains($req->url(), '/messages/image'));
+
+        // 3. Hazır / Onay -> photo_review: Fotoğraf mesajı 1 kez gider; tekrar tetiklenirse 2. kez gitmez
+        $this->actingAs($admin)
+            ->postJson(route('admin.workshop.updateStatus', $order), [
+                'status' => 'Fotoğraf Onayında',
+                'require_photo' => true,
+            ])
+            ->assertStatus(200)
+            ->assertJson(['success' => true, 'stage' => 'photo_review', 'kds_tab' => 'photo_review', 'wizard_step' => 3]);
+
+        // Web Sipariş Detay ekranı 'Fotoğraf Onayında' aşamasını doğru seçili göstermeli ve Step 4 not kaydında statüyü bozmamalı
+        $this->actingAs($admin)
+            ->get(route('admin.orders.show', $order))
+            ->assertStatus(200)
+            ->assertSee('Usta KDS')
+            ->assertSee('<option value="Fotoğraf Onayında" selected', false)
+            ->assertSee('Kuryeye Ver (Yola Çıktı');
+
+        // Web üzerinden tekrar Fotoğraf Onayında veya not güncellemesi yapılırsa aynı fotoğraf tekrar gönderilmez
+        $this->actingAs($admin)
+            ->put(route('admin.orders.update', $order), [
+                'status' => 'Fotoğraf Onayında',
+                'notes' => 'Kapı ziline basmadan arayın',
+            ])
+            ->assertRedirect();
+
+        // 4. Kuryeye Ver -> on_delivery (ve alias 'Kuryede' gönderilse bile 2. kez kurye mesajı gitmez)
+        $this->actingAs($admin)
+            ->put(route('admin.orders.update', $order), ['status' => 'Kuryede / Dağıtımda'])
+            ->assertRedirect();
+        $this->actingAs($admin)
+            ->postJson(route('admin.workshop.updateStatus', $order), ['status' => 'Kuryede'])
+            ->assertStatus(200);
+
+        // KDS ekranı mobil adım çubuğu ve focus yönlendirme JS'ini render etmeli
+        $this->actingAs($admin)
+            ->get(route('admin.workshop.craftsman', ['tab' => 'on_delivery', 'focus_order' => $order->id]))
+            ->assertStatus(200)
+            ->assertSee('navigateAfterAction')
+            ->assertSee('focusedOrderId: ' . $order->id, false)
+            ->assertSee('4. Kurye');
+
+        // Kesin Netgsm adet kontrolü: her aşamadan müşteri & görsel bildirimi tam 1 kez gönderilmiş olmalı
+        $imageCalls = Http::recorded(fn ($req) => str_contains($req->url(), '/messages/image'));
+        $customerOrderTexts = Http::recorded(fn ($req) => str_contains($req->url(), '/messages/text')
+            && ($req['to'] ?? '') === '905327776655'
+            && str_contains((string) ($req['text'] ?? ''), 'alınmıştır'));
+        $customerCourierTexts = Http::recorded(fn ($req) => str_contains($req->url(), '/messages/text')
+            && ($req['to'] ?? '') === '905327776655'
+            && str_contains((string) ($req['text'] ?? ''), 'kuryemize teslim edildi'));
+
+        $this->assertCount(1, $imageCalls);
+        $this->assertCount(1, $customerOrderTexts);
+        $this->assertCount(1, $customerCourierTexts);
+    }
 }

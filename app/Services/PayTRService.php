@@ -84,6 +84,15 @@ class PayTRService
             ];
             $basketSum += $unit * $qty;
         }
+        if ((float) ($order->region_shipping_fee ?? 0) > 0) {
+            $rFee = round((float) $order->region_shipping_fee, 2);
+            $basketItems[] = [
+                'Bölge Gönderim Ücreti (' . ($order->recipient_district ?: 'İstanbul') . ')',
+                number_format($rFee, 2, '.', ''),
+                1,
+            ];
+            $basketSum += $rFee;
+        }
         if ($order->delivery_fee > 0) {
             $fee = round((float) $order->delivery_fee, 2);
             $basketItems[] = [

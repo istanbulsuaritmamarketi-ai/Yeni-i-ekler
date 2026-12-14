@@ -7,13 +7,16 @@
                         Sipariş #{{ $order->order_number }}
                     </h2>
                     @php
-                        $statusBadge = match($order->status) {
-                            'Yeni Sipariş', 'pending' => 'bg-amber-100 text-amber-800 border-amber-200',
-                            'Atölyede Hazırlanıyor', 'Hazırlanıyor', 'processing' => 'bg-blue-100 text-blue-800 border-blue-200',
-                            'Fotoğraf Onayında' => 'bg-purple-100 text-purple-800 border-purple-200',
-                            'Kuryede / Dağıtımda', 'Yolda', 'on_delivery', 'Kuryede' => 'bg-indigo-100 text-indigo-800 border-indigo-200',
-                            'Teslim Edildi', 'Tamamlandı' => 'bg-emerald-100 text-emerald-800 border-emerald-200',
-                            'İptal Edildi', 'İptal edildi', 'cancelled' => 'bg-red-100 text-red-800 border-red-200',
+                        $currentStage = \App\Services\OrderWorkflowService::resolveStage($order->status);
+                        $wizardStep = \App\Services\OrderWorkflowService::wizardStepForOrder($order);
+                        $statusBadge = match($currentStage) {
+                            'payment_pending' => 'bg-rose-100 text-rose-800 border-rose-200',
+                            'pending' => 'bg-amber-100 text-amber-800 border-amber-200',
+                            'preparing' => 'bg-blue-100 text-blue-800 border-blue-200',
+                            'photo_review' => 'bg-purple-100 text-purple-800 border-purple-200',
+                            'on_delivery' => 'bg-indigo-100 text-indigo-800 border-indigo-200',
+                            'completed' => 'bg-emerald-100 text-emerald-800 border-emerald-200',
+                            'cancelled' => 'bg-red-100 text-red-800 border-red-200',
                             default => 'bg-slate-100 text-slate-800 border-slate-200'
                         };
                     @endphp
@@ -61,6 +64,9 @@
             @endphp
 
             <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route('admin.workshop.craftsman', ['search' => $order->order_number]) }}" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-3.5 py-2.5 rounded-xl text-xs flex items-center gap-1.5 shadow-xs transition">
+                    <i class="fas fa-tablet-alt"></i> Usta KDS
+                </a>
                 <a href="{{ route('admin.workshop.index', ['search' => $order->order_number]) }}" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-3.5 py-2.5 rounded-xl text-xs flex items-center gap-1.5 shadow-xs transition">
                     <i class="fas fa-camera"></i> Atölye &amp; Kamera
                 </a>
@@ -85,7 +91,7 @@
     </x-slot>
 
     <div class="py-6" x-data="{ 
-        step: {{ request()->has('step') ? (int) request('step') : (in_array($order->status, ['Kuryede / Dağıtımda', 'Yolda', 'on_delivery', 'Teslim Edildi', 'Tamamlandı']) ? 4 : ($order->preparation_photo || $order->status === 'Fotoğraf Onayında' ? 3 : ($order->status === 'Atölyede Hazırlanıyor' ? 2 : 1))) }},
+        step: {{ request()->has('step') ? (int) request('step') : $wizardStep }},
         slipPrinted: false
     }">
         <div class="max-w-[1536px] mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
@@ -94,6 +100,13 @@
                 <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-5 py-4 rounded-2xl text-xs font-bold flex items-center gap-3">
                     <i class="fas fa-check-circle text-emerald-500 text-lg"></i>
                     <span>{{ session('success') }}</span>
+                </div>
+            @endif
+
+            @if(session('error'))
+                <div class="bg-rose-50 border border-rose-200 text-rose-800 px-5 py-4 rounded-2xl text-xs font-bold flex items-center gap-3">
+                    <i class="fas fa-exclamation-triangle text-rose-500 text-lg"></i>
+                    <span>{{ session('error') }}</span>
                 </div>
             @endif
 
@@ -187,6 +200,10 @@
                                 @if($order->delivery_fee > 0)
                                     <span class="bg-blue-600 text-white text-[11px] font-black px-3 py-1 rounded-full flex items-center gap-1">
                                         <i class="fas fa-bolt"></i> VIP Hızlı Kurye (+₺{{ number_format($order->delivery_fee, 0, ',', '.') }})
+                                    </span>
+                                @elseif((float) ($order->region_shipping_fee ?? 0) > 0)
+                                    <span class="bg-amber-100 text-amber-900 text-[11px] font-black px-3 py-1 rounded-full border border-amber-200">
+                                        Bölge Gönderimi (+₺{{ number_format((float) $order->region_shipping_fee, 0, ',', '.') }})
                                     </span>
                                 @else
                                     <span class="bg-emerald-100 text-emerald-800 text-[11px] font-black px-3 py-1 rounded-full">
@@ -354,6 +371,24 @@
                                     <span class="text-slate-500">Sipariş Tutarı:</span>
                                     <span class="font-black text-slate-900">₺{{ number_format($order->total_amount, 2, ',', '.') }}</span>
                                 </div>
+                                @if((float) ($order->region_shipping_fee ?? 0) > 0)
+                                    <div class="flex justify-between">
+                                        <span class="text-slate-500">Bölge Gönderim Ücreti:</span>
+                                        <span class="font-bold text-rose-600">+₺{{ number_format((float) $order->region_shipping_fee, 2, ',', '.') }}</span>
+                                    </div>
+                                @endif
+                                @if((float) ($order->delivery_fee ?? 0) > 0)
+                                    <div class="flex justify-between">
+                                        <span class="text-slate-500">VIP Hızlı Kurye:</span>
+                                        <span class="font-bold text-blue-600">+₺{{ number_format((float) $order->delivery_fee, 2, ',', '.') }}</span>
+                                    </div>
+                                @endif
+                                @if((float) ($order->region_courier_cost ?? 0) > 0)
+                                    <div class="flex justify-between">
+                                        <span class="text-slate-500">Uygulama Gönderim Maliyeti (İç Gider):</span>
+                                        <span class="font-black text-amber-700">₺{{ number_format((float) $order->region_courier_cost, 2, ',', '.') }}</span>
+                                    </div>
+                                @endif
                                 <div class="flex justify-between items-center">
                                     <span class="text-slate-500">Ödeme Durumu:</span>
                                     @if($paymentSummary['state'] === 'paid')
@@ -373,17 +408,31 @@
                             </div>
                         </div>
 
-                        <!-- ADIM 1 DEVAM ET BUTONU -->
+                        <!-- ADIM 1 DEVAM ET BUTONU (KDS İle Eşit Akış) -->
                         <div class="bg-blue-600 rounded-3xl p-6 text-white text-center space-y-3 shadow-lg shadow-blue-600/20">
                             <span class="text-[11px] font-black uppercase tracking-wider text-blue-100 block">Sıradaki Aşama</span>
                             <h4 class="font-black text-base text-white">Çiçek Hazırlığı ve Atölye</h4>
-                            <p class="text-xs text-blue-100">Fişi yazdırdıysanız buket malzemeleri ve ek hediyeleri kontrol etmek için devam ediniz.</p>
-                            
-                            <button type="button" @click="step = 2" 
-                                    class="w-full py-3.5 bg-white hover:bg-blue-50 text-blue-600 rounded-2xl font-black text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer">
-                                <span>Devam Et: Çiçek Hazırlığına Geç</span>
-                                <i class="fas fa-arrow-right"></i>
-                            </button>
+                            <p class="text-xs text-blue-100">Hazırlamaya başla dediğinizde sipariş KDS ve webde "Atölyede Hazırlanıyor" adımına geçer.</p>
+
+                            @if($currentStage === 'pending')
+                                <form action="{{ route('admin.orders.update', $order) }}" method="POST">
+                                    @csrf
+                                    @method('PUT')
+                                    <input type="hidden" name="status" value="Atölyede Hazırlanıyor">
+                                    <input type="hidden" name="next_step" value="2">
+                                    <button type="submit"
+                                            class="w-full py-3.5 bg-white hover:bg-blue-50 text-blue-600 rounded-2xl font-black text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer">
+                                        <i class="fas fa-play text-xs"></i>
+                                        <span>Hazırlamaya Başla (Adım 2'ye Geç)</span>
+                                    </button>
+                                </form>
+                            @else
+                                <button type="button" @click="step = 2" 
+                                        class="w-full py-3.5 bg-white hover:bg-blue-50 text-blue-600 rounded-2xl font-black text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer">
+                                    <span>Devam Et: Çiçek Hazırlığına Geç</span>
+                                    <i class="fas fa-arrow-right"></i>
+                                </button>
+                            @endif
                         </div>
 
                     </div>
@@ -533,9 +582,10 @@
                                 @csrf
                                 @method('PUT')
                                 <input type="hidden" name="status" value="Atölyede Hazırlanıyor">
-                                <input type="hidden" name="step" value="2">
+                                <input type="hidden" name="next_step" value="3">
                                 <button type="submit" class="w-full py-3 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-2xl font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer">
-                                    <i class="fas fa-paint-brush"></i> Durumu "Atölyede Hazırlanıyor" Olarak İşaretle
+                                    <i class="fas fa-paint-brush"></i>
+                                    <span>{{ $currentStage === 'preparing' ? 'Hazırlıkta — Fotoğraf Adımına Geç →' : 'Durumu "Atölyede Hazırlanıyor" Yap & İlerle' }}</span>
                                 </button>
                             </form>
                         </div>
@@ -604,20 +654,21 @@
                                 <div>
                                     <label class="block text-xs font-bold text-slate-700 mb-1.5">Aşama Durumunu Güncelle:</label>
                                     <select name="status" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-800 focus:bg-white focus:outline-none focus:border-purple-500">
-                                        <option value="Fotoğraf Onayında" selected>Fotoğraf Paylaşıldı (Göndericiye Gider — Onay Beklemez)</option>
+                                        <option value="Atölyede Hazırlanıyor">Ön İzleme / Hazırlıkta Tut (Müşteriye Henüz Bildirim Gitmez)</option>
+                                        <option value="Fotoğraf Onayında" selected>Hazır / Fotoğraf Onayında (Göndericiye Gider)</option>
                                         <option value="Kuryede / Dağıtımda">Doğrudan Kuryeye Sevk Et (Kuryede / Dağıtımda)</option>
                                     </select>
                                 </div>
 
                                 <button type="submit" class="w-full py-3.5 bg-purple-600 hover:bg-purple-700 text-white rounded-2xl font-black text-xs shadow-md shadow-purple-600/20 transition flex items-center justify-center gap-2 cursor-pointer">
                                     <i class="fas fa-cloud-upload-alt"></i>
-                                    <span>Fotoğrafı Kaydet &amp; Gönderici Takibine Yansıt</span>
+                                    <span>Fotoğrafı Kaydet &amp; Aşamayı Güncelle</span>
                                 </button>
 
-                                <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+                                <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
                                     <span class="text-[11px] text-slate-500">Telefondan mı bağlanıyorsunuz?</span>
-                                    <a href="{{ route('admin.workshop.index', ['search' => $order->order_number]) }}" class="text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1">
-                                        <i class="fas fa-camera"></i> Mobil Hızlı Kamera Modunu Aç &rarr;
+                                    <a href="{{ route('admin.workshop.craftsman', ['search' => $order->order_number]) }}" class="text-xs font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1">
+                                        <i class="fas fa-tablet-alt"></i> Usta KDS Ekranını Aç &rarr;
                                     </a>
                                 </div>
                             </form>
@@ -648,6 +699,32 @@
                                     </a>
                                 </div>
 
+                                <!-- Fotoğraf Yüklendiyse Hızlı Hazır / Onay veya Kuryeye Ver -->
+                                @if($currentStage === 'preparing')
+                                    <form action="{{ route('admin.orders.update', $order) }}" method="POST">
+                                        @csrf
+                                        @method('PUT')
+                                        <input type="hidden" name="status" value="Fotoğraf Onayında">
+                                        <input type="hidden" name="require_photo" value="1">
+                                        <input type="hidden" name="next_step" value="4">
+                                        <button type="submit" class="w-full py-3.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-black text-xs flex items-center justify-center gap-2 shadow-md transition cursor-pointer">
+                                            <i class="fas fa-check-circle"></i>
+                                            <span>Hazır / Onay Ver (Fotoğraf Onayına &amp; Kuryeye Geç)</span>
+                                        </button>
+                                    </form>
+                                @elseif($currentStage === 'photo_review')
+                                    <form action="{{ route('admin.orders.update', $order) }}" method="POST">
+                                        @csrf
+                                        @method('PUT')
+                                        <input type="hidden" name="status" value="Kuryede / Dağıtımda">
+                                        <input type="hidden" name="next_step" value="4">
+                                        <button type="submit" class="w-full py-3.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-black text-xs flex items-center justify-center gap-2 shadow-md transition cursor-pointer">
+                                            <i class="fas fa-motorcycle"></i>
+                                            <span>Kuryeye Teslim Et (Yola Çıktı)</span>
+                                        </button>
+                                    </form>
+                                @endif
+
                                 <!-- WhatsApp İle Göndericiye Fotoğraflı Takip Linki Gönder -->
                                 <a href="{{ $whatsappUrl }}" target="_blank" 
                                    class="w-full py-3 px-4 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-2xl font-bold text-xs flex items-center justify-center gap-2 transition text-center">
@@ -661,7 +738,7 @@
                                     </div>
                                     <span class="text-sm font-bold text-slate-700">Henüz Fotoğraf Yüklenmedi</span>
                                     <p class="text-xs text-slate-400 mt-1 max-w-xs">
-                                        Çiçek atölyede hazırlandıktan sonra sol taraftaki formu kullanarak fotoğraf yükleyebilirsiniz.
+                                        Çiçek atölyede hazırlandıktan sonra sol taraftan fotoğraf yükleyebilirsiniz. Fotoğraf eklenmeden "Hazır / Onay" verilemez.
                                     </p>
                                 </div>
                             @endif
@@ -804,31 +881,61 @@
                                 Kurye Aşaması &amp; Siparişi Sonuçlandır
                             </h3>
 
+                            @if($currentStage === 'photo_review')
+                                <form action="{{ route('admin.orders.update', $order) }}" method="POST">
+                                    @csrf
+                                    @method('PUT')
+                                    <input type="hidden" name="status" value="Kuryede / Dağıtımda">
+                                    <input type="hidden" name="next_step" value="4">
+                                    <button type="submit" class="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-black text-xs shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
+                                        <i class="fas fa-motorcycle"></i>
+                                        <span>Kuryeye Ver (Yola Çıktı — Müşteriye Bildir)</span>
+                                    </button>
+                                </form>
+                            @elseif($currentStage === 'on_delivery')
+                                <form action="{{ route('admin.orders.update', $order) }}" method="POST">
+                                    @csrf
+                                    @method('PUT')
+                                    <input type="hidden" name="status" value="Teslim Edildi">
+                                    <input type="hidden" name="next_step" value="4">
+                                    <button type="submit" class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-black text-xs shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
+                                        <i class="fas fa-check-double"></i>
+                                        <span>Teslim Edildi (Siparişi Tamamla)</span>
+                                    </button>
+                                </form>
+                            @endif
+
                             <form action="{{ route('admin.orders.update', $order) }}" method="POST" class="space-y-4">
                                 @csrf
                                 @method('PUT')
-                                <input type="hidden" name="step" value="4">
+                                <input type="hidden" name="next_step" value="4">
 
                                 <div>
-                                    <label class="block text-xs font-bold text-slate-700 mb-1">Durumu Değiştir:</label>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1">Durumu Değiştir (Tüm Aşamalar — KDS İle Ortak):</label>
                                     <select name="status" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-800 focus:bg-white focus:outline-none focus:border-indigo-500">
                                         <option value="Ödeme Bekliyor (PayTR)" {{ $order->status === 'Ödeme Bekliyor (PayTR)' ? 'selected' : '' }}>
                                             Ödeme Bekliyor (PayTR)
                                         </option>
-                                        <option value="Ödeme Alındı (Onaylandı)" {{ $order->status === 'Ödeme Alındı (Onaylandı)' ? 'selected' : '' }}>
-                                            Ödeme Alındı (Onaylandı)
+                                        <option value="Ödeme Bekliyor (Havale/EFT)" {{ $order->status === 'Ödeme Bekliyor (Havale/EFT)' ? 'selected' : '' }}>
+                                            Ödeme Bekliyor (Havale/EFT)
                                         </option>
-                                        <option value="Kuryede / Dağıtımda" {{ in_array($order->status, ['Kuryede / Dağıtımda', 'Yolda', 'on_delivery', 'Kuryede']) ? 'selected' : '' }}>
-                                            Kuryede / Dağıtımda (Yola Çıktı)
+                                        <option value="Ödeme Alındı (Onaylandı)" {{ $currentStage === 'pending' ? 'selected' : '' }}>
+                                            1. Sipariş Onaylandı / Yeni Sipariş
                                         </option>
-                                        <option value="Teslim Edildi" {{ in_array($order->status, ['Teslim Edildi', 'Tamamlandı']) ? 'selected' : '' }}>
-                                            Teslim Edildi (Tamamlandı)
+                                        <option value="Atölyede Hazırlanıyor" {{ $currentStage === 'preparing' ? 'selected' : '' }}>
+                                            2. Atölyede Hazırlanıyor
                                         </option>
-                                        <option value="Atölyede Hazırlanıyor" {{ in_array($order->status, ['Atölyede Hazırlanıyor', 'Hazırlanıyor', 'processing']) ? 'selected' : '' }}>
-                                            Atölyede Hazırlanıyor
+                                        <option value="Fotoğraf Onayında" {{ $currentStage === 'photo_review' ? 'selected' : '' }} {{ empty($order->preparation_photo) && $currentStage !== 'photo_review' ? 'disabled' : '' }}>
+                                            3. Fotoğraf Onayında {{ empty($order->preparation_photo) && $currentStage !== 'photo_review' ? '(Önce Fotoğraf Çekilmeli)' : '' }}
                                         </option>
-                                        <option value="İptal Edildi" {{ in_array($order->status, ['İptal Edildi', 'İptal edildi', 'cancelled']) ? 'selected' : '' }}>
-                                            İptal Edildi
+                                        <option value="Kuryede / Dağıtımda" {{ $currentStage === 'on_delivery' ? 'selected' : '' }}>
+                                            4. Kuryede / Dağıtımda (Yola Çıktı)
+                                        </option>
+                                        <option value="Teslim Edildi" {{ $currentStage === 'completed' ? 'selected' : '' }}>
+                                            5. Teslim Edildi (Tamamlandı)
+                                        </option>
+                                        <option value="İptal Edildi" {{ $currentStage === 'cancelled' ? 'selected' : '' }}>
+                                            İptal Edildi / Ödeme Başarısız
                                         </option>
                                     </select>
                                 </div>

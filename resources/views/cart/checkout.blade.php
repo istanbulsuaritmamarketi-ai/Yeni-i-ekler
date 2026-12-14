@@ -1,8 +1,17 @@
 <x-frontend-layout title="Sipariş &amp; Ödeme — TazeBuketler">
     @php
-        $regionsByCity = $regions->groupBy('city')->map(fn ($items) => $items->map(fn ($r) => ['id' => $r->id, 'name' => $r->name])->values());
+        $regionsByCity = $regions->groupBy('city')->map(fn ($items) => $items->map(fn ($r) => [
+            'id' => $r->id,
+            'name' => $r->name,
+            'delivery_fee' => (float) ($r->delivery_fee ?? 0),
+            'free_shipping_threshold' => (float) ($r->free_shipping_threshold ?? 0),
+        ])->values());
         $defaultCity = old('delivery_city', $selectedRegion?->city ?? ($regionsByCity->keys()->first() ?? 'İstanbul'));
         $defaultRegionId = old('region_id', $selectedRegion?->id ?? ($flowerDelivery['region_id'] ?? ''));
+        $regionShippingSloganVal = $regionShippingSlogan ?? \App\Services\RegionShippingService::slogan();
+        $regionShippingDescriptionVal = $regionShippingDescription ?? \App\Services\RegionShippingService::description();
+        $maxThresholdVal = (float) ($maxShippingThreshold ?? \App\Services\RegionShippingService::maxActiveThreshold());
+        $hasPaidRegionVal = (bool) ($hasAnyPaidActiveRegion ?? \App\Services\RegionShippingService::hasAnyPaidActiveRegion());
         $checkoutCfg = $checkoutScheduleConfig ?? \App\Services\DeliveryScheduleService::clientConfig();
         $resolvedCheckout = $resolvedCheckoutSchedule ?? \App\Services\DeliveryScheduleService::resolveDefaultSchedule(
             old('delivery_date', $flowerDelivery['delivery_date'] ?? null),
@@ -147,15 +156,20 @@
             selectedCity: @js($defaultCity),
             selectedDistrictId: @js((string) $defaultRegionId),
             editRegion: {{ empty($defaultRegionId) ? 'true' : 'false' }},
+            maxShippingThreshold: {{ $maxThresholdVal }},
+            hasPaidRegion: {{ $hasPaidRegionVal ? 'true' : 'false' }},
             get availableDistricts() {
                 return this.regionsByCity[this.selectedCity] || [];
+            },
+            get currentRegion() {
+                const list = this.availableDistricts;
+                return list.find(r => String(r.id) === String(this.selectedDistrictId)) || null;
             },
             get selectedDistrictLabel() {
                 if (this.savedLocationLabel && !this.editRegion) {
                     return this.savedLocationLabel;
                 }
-                const list = this.availableDistricts;
-                const found = list.find(r => String(r.id) === String(this.selectedDistrictId));
+                const found = this.currentRegion;
                 return found ? (this.selectedCity + ' / ' + found.name) : 'İlçe Seçilmedi';
             },
 
@@ -236,11 +250,36 @@
                 }
             },
 
-            get deliveryFee() {
+            get cartProductTotal() {
+                return Number(this.subtotal) + Number(this.giftsTotal);
+            },
+            get regionThreshold() {
+                return Number(this.currentRegion?.free_shipping_threshold || 0);
+            },
+            get regionBaseFee() {
+                return Number(this.currentRegion?.delivery_fee || 0);
+            },
+            get regionShippingFee() {
+                if (!this.currentRegion || this.regionBaseFee <= 0) return 0;
+                if (this.regionThreshold > 0 && this.cartProductTotal >= this.regionThreshold) return 0;
+                return this.regionBaseFee;
+            },
+            get remainingForFreeShipping() {
+                if (this.regionShippingFee <= 0 || this.regionThreshold <= 0) return 0;
+                return Math.max(0, this.regionThreshold - this.cartProductTotal);
+            },
+            get expressDeliveryFee() {
                 return (this.deliveryType === 'express' && this.expressActive) ? this.expressFee : 0;
             },
+            get deliveryFee() {
+                return this.regionShippingFee + this.expressDeliveryFee;
+            },
+            get isDeliveryKnownFree() {
+                if (this.currentRegion) return this.regionShippingFee <= 0;
+                return !this.hasPaidRegion || (this.maxShippingThreshold > 0 && this.cartProductTotal >= this.maxShippingThreshold);
+            },
             get grandTotal() {
-                return Math.max(0, this.subtotal + this.giftsTotal - this.discount + this.deliveryFee);
+                return Math.max(0, this.cartProductTotal - this.discount + this.deliveryFee);
             },
 
             goToAddonsOrPayment() {
@@ -398,11 +437,13 @@
                                     </div>
                                     <div>
                                         <label class="block text-xs font-bold text-slate-700 mb-1">Teslimat İlçesi *</label>
-                                        <select name="region_id" x-model="selectedDistrictId" required
+                                        <select name="region_id" x-model="selectedDistrictId" @change="savedLocationLabel = ''" required
                                                 class="w-full bg-white border border-slate-300 rounded-sm px-3 py-2 text-xs font-bold text-slate-800">
                                             <option value="">-- İlçe Seçin --</option>
                                             <template x-for="reg in availableDistricts" :key="reg.id">
-                                                <option :value="reg.id" x-text="reg.name" :selected="String(reg.id) === String(selectedDistrictId)"></option>
+                                                <option :value="reg.id"
+                                                        x-text="reg.name + (reg.delivery_fee > 0 && !(reg.free_shipping_threshold > 0 && cartProductTotal >= reg.free_shipping_threshold) ? ' (+₺' + Number(reg.delivery_fee).toLocaleString('tr-TR') + ')' : ' (Ücretsiz Teslimat)')"
+                                                        :selected="String(reg.id) === String(selectedDistrictId)"></option>
                                             </template>
                                         </select>
                                     </div>
@@ -685,7 +726,9 @@
                                                     <div class="text-[11px] text-slate-500">Seçilen saat diliminde</div>
                                                 </div>
                                             </div>
-                                            <span class="text-xs font-black text-emerald-700">Ücretsiz</span>
+                                            <span class="text-xs font-black"
+                                                  :class="regionShippingFee > 0 ? 'text-rose-600' : 'text-emerald-700'"
+                                                  x-text="regionShippingFee > 0 ? ('₺' + Number(regionShippingFee).toLocaleString('tr-TR')) : (isDeliveryKnownFree ? 'Ücretsiz' : 'Bölge Tarifesi')"></span>
                                         </label>
 
                                         <label class="p-3.5 border rounded-sm cursor-pointer flex items-center justify-between transition"
@@ -697,11 +740,36 @@
                                                     <div class="text-[11px] text-slate-500">{{ $expressCourierSubtitle }}</div>
                                                 </div>
                                             </div>
-                                            <span class="text-xs font-black text-rose-600">+₺{{ number_format($expressCourierFee, 0, ',', '.') }}</span>
+                                            <div class="text-right shrink-0">
+                                                <span class="text-xs font-black text-rose-600">+₺{{ number_format($expressCourierFee, 0, ',', '.') }}</span>
+                                                <div x-show="regionShippingFee > 0" x-cloak class="text-[10px] font-bold text-slate-500"
+                                                     x-text="'Toplam teslimat: ₺' + Number(regionShippingFee + expressFee).toLocaleString('tr-TR')"></div>
+                                            </div>
                                         </label>
                                     </div>
                                 </div>
                             @endif
+
+                            <!-- BÖLGE GÖNDERİM ÜCRETİ SLOGANI & AÇIKLAMASI (Sadece Ödeme Sayfasında) -->
+                            <div x-show="regionShippingFee > 0" x-cloak
+                                 class="bg-amber-50/90 border border-amber-200 rounded-md p-4 sm:p-5 space-y-2 shadow-2xs">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-600 text-white text-[11px] font-black tracking-wide">
+                                        <i class="fas fa-store-alt text-[10px]"></i>
+                                        <span>{{ $regionShippingSloganVal }}</span>
+                                    </span>
+                                    <span class="text-xs font-black text-rose-700"
+                                          x-text="(currentRegion?.name || 'Seçili Bölge') + ' Gönderim Ücreti: ₺' + Number(regionShippingFee).toLocaleString('tr-TR')"></span>
+                                </div>
+                                <p class="text-xs text-slate-700 font-medium leading-relaxed">
+                                    {{ $regionShippingDescriptionVal }}
+                                </p>
+                                <div x-show="remainingForFreeShipping > 0" x-cloak
+                                     class="text-[11px] font-extrabold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded px-3 py-1.5 flex items-center gap-1.5">
+                                    <i class="fas fa-gift text-emerald-600 shrink-0"></i>
+                                    <span x-text="Number(regionThreshold).toLocaleString('tr-TR') + ' TL ve üzeri siparişlerde bu bölgeye teslimat ücretsiz! Sepetinize ₺' + Number(remainingForFreeShipping).toLocaleString('tr-TR') + ' daha ekleyebilirsiniz.'"></span>
+                                </div>
+                            </div>
 
                             <!-- ÖDEME YÖNTEMİ -->
                             <div class="bg-white border border-slate-200 rounded-md p-5 sm:p-6 shadow-2xs space-y-5">
@@ -808,10 +876,30 @@
                                     <span>+₺<span x-text="Number(giftsTotal).toLocaleString('tr-TR')"></span></span>
                                 </div>
 
-                                <div class="flex justify-between">
-                                    <span>Teslimat / Kurye</span>
-                                    <span class="font-bold" :class="deliveryFee > 0 ? 'text-rose-600' : 'text-emerald-700'"
-                                          x-text="deliveryFee > 0 ? ('+₺' + Number(deliveryFee).toLocaleString('tr-TR')) : 'Ücretsiz'"></span>
+                                <div class="flex justify-between items-start gap-2">
+                                    <div>
+                                        <span>Bölge Gönderim Ücreti</span>
+                                        <div x-show="currentRegion" x-cloak class="text-[10px] text-slate-400" x-text="currentRegion?.name"></div>
+                                    </div>
+                                    <span class="font-bold text-right shrink-0"
+                                          :class="regionShippingFee > 0 ? 'text-rose-600' : (isDeliveryKnownFree ? 'text-emerald-700' : 'text-slate-500')"
+                                          x-text="regionShippingFee > 0 ? ('+₺' + Number(regionShippingFee).toLocaleString('tr-TR')) : (isDeliveryKnownFree ? 'Ücretsiz' : 'İlçe seçilince netleşir')"></span>
+                                </div>
+
+                                <div x-show="expressDeliveryFee > 0" x-cloak class="flex justify-between text-rose-700 font-bold">
+                                    <span>{{ $expressCourierTitle }}</span>
+                                    <span>+₺<span x-text="Number(expressDeliveryFee).toLocaleString('tr-TR')"></span></span>
+                                </div>
+
+                                <div x-show="regionShippingFee > 0" x-cloak
+                                     class="p-2.5 rounded-lg bg-amber-50 border border-amber-200/90 space-y-1 text-[11px]">
+                                    <div class="font-black text-rose-700 flex items-center gap-1">
+                                        <i class="fas fa-store-alt text-[10px]"></i>
+                                        <span>{{ $regionShippingSloganVal }}</span>
+                                    </div>
+                                    <p class="text-slate-600 leading-snug">{{ $regionShippingDescriptionVal }}</p>
+                                    <div x-show="remainingForFreeShipping > 0" x-cloak class="font-bold text-emerald-700 pt-0.5"
+                                         x-text="'₺' + Number(remainingForFreeShipping).toLocaleString('tr-TR') + ' daha eklerseniz ücretsiz teslimat!'"></div>
                                 </div>
 
                                 @if($discount > 0)

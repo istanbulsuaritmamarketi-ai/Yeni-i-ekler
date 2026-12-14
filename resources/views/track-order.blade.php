@@ -150,6 +150,9 @@
                             <div><strong>Bölge:</strong> {{ $order->recipient_district ?? ($order->region->name ?? 'İstanbul') }}</div>
                             <div><strong>Planlanan Tarih:</strong> {{ $order->delivery_date ? \Carbon\Carbon::parse($order->delivery_date)->locale('tr')->isoFormat('D MMMM YYYY') : 'Aynı Gün' }}</div>
                             <div><strong>Saat Aralığı:</strong> {{ $order->delivery_time_slot ?? '12:00 - 15:00' }}</div>
+                            @if((float) ($order->region_shipping_fee ?? 0) > 0)
+                                <div><strong>Bölge Gönderim Ücreti:</strong> ₺{{ number_format((float) $order->region_shipping_fee, 0, ',', '.') }}</div>
+                            @endif
                             @if($order->delivery_fee > 0)
                                 <div class="inline-flex items-center gap-1 text-[10px] font-black bg-rose-600 text-white px-2 py-0.5 rounded-full mt-1">
                                     <i class="fas fa-bolt text-[8px]"></i> VIP Hızlı Kurye Öncelikli Teslimat

@@ -106,7 +106,7 @@
         (function () {
             var orderNo = @js($order->order_number);
             var totalVal = {{ (float) $order->total_amount }};
-            var shippingVal = {{ (float) ($order->delivery_fee ?? 0) }};
+            var shippingVal = {{ (float) ($order->delivery_fee ?? 0) + (float) ($order->region_shipping_fee ?? 0) }};
             var itemsPayload = @js($purchaseItems);
             var dedupeKey = 'tb_tracked_purchase_' + orderNo;
             var alreadySent = false;

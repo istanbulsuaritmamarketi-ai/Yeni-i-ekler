@@ -79,7 +79,29 @@
                 previewActiveIdx: 0,
                 previewStatusUpdated: false,
                 reloadOnPreviewClose: false,
+                currentTab: '{{ addcslashes((string) ($tab ?? 'active'), "\\'") }}',
+                pendingRedirectTab: null,
+                pendingRedirectOrderId: null,
+                focusedOrderId: {{ (int) request('focus_order', 0) }},
                 counts: @json($counts),
+
+                navigateAfterAction(orderId, serverKdsTab = null) {
+                    const keepCurrent = this.currentTab === 'active' || this.currentTab === 'today';
+                    const isCompletedJump = serverKdsTab === 'active' && !keepCurrent;
+                    const nextTab = keepCurrent
+                        ? this.currentTab
+                        : (serverKdsTab || this.currentTab || 'active');
+
+                    const url = new URL('{{ route('admin.workshop.craftsman') }}', window.location.origin);
+                    url.searchParams.set('tab', isCompletedJump ? 'active' : nextTab);
+                    if (orderId && serverKdsTab !== 'active') {
+                        url.searchParams.set('focus_order', String(orderId));
+                    }
+                    if (this.searchFilter) {
+                        url.searchParams.set('search', this.searchFilter);
+                    }
+                    window.location.href = url.toString();
+                },
 
                 get currentPreviewItem() {
                     if (!this.previewOrder || !Array.isArray(this.previewOrder.items) || !this.previewOrder.items.length) {
@@ -108,7 +130,7 @@
                     const needsReload = shouldSyncReload && this.reloadOnPreviewClose;
                     this.reloadOnPreviewClose = false;
                     if (needsReload) {
-                        window.location.reload();
+                        this.navigateAfterAction(this.pendingRedirectOrderId, this.pendingRedirectTab);
                     }
                 },
 
@@ -125,6 +147,19 @@
                     }
 
                     this.requestWakeLock();
+
+                    this.$nextTick(() => {
+                        const activeTabEl = document.querySelector('[data-active-kds-tab="true"]');
+                        if (activeTabEl) {
+                            activeTabEl.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+                        }
+                        if (this.focusedOrderId) {
+                            const focusedCard = document.getElementById('craftsman-order-' + this.focusedOrderId);
+                            if (focusedCard) {
+                                focusedCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            }
+                        }
+                    });
 
                     setInterval(() => {
                         this.pollNewOrders();
@@ -296,7 +331,7 @@
                     .then(res => {
                         if (targetCard) targetCard.classList.remove('opacity-50');
                         if (res.success) {
-                            window.location.reload();
+                            this.navigateAfterAction(orderId, res.kds_tab || 'preparing');
                         } else {
                             this.toastError = res.message || 'Fotoğraf yüklenemedi.';
                         }
@@ -333,7 +368,8 @@
                     .then(r => r.json())
                     .then(res => {
                         if (res.success) {
-                            window.location.reload();
+                            this.toastMessage = res.message || ('#' + orderNumber + ' güncellendi.');
+                            this.navigateAfterAction(orderId, res.kds_tab);
                         } else {
                             if (targetCard) targetCard.classList.remove('opacity-50');
                             this.toastError = res.message || 'Durum güncellenemedi.';
@@ -369,9 +405,11 @@
                         this.preparingOrderId = null;
                         if (targetCard) targetCard.classList.remove('opacity-50');
                         if (res.success) {
+                            this.pendingRedirectOrderId = orderId;
+                            this.pendingRedirectTab = res.kds_tab || 'preparing';
                             this.toastMessage = '#' + orderNumber + ' hazırlanıyor durumuna alındı.';
                             if (!this.openProductPreview(orderId, 0, true)) {
-                                window.location.reload();
+                                this.navigateAfterAction(orderId, this.pendingRedirectTab);
                             }
                         } else {
                             this.toastError = res.message || 'Durum güncellenemedi.';
@@ -480,7 +518,7 @@
     <!-- ============================================================== -->
     <!-- 2. DURUM SEKMELERİ & ANLIK ARAMA ÇUBUĞU (SİPARİŞ SİSTEMİ UYUMLU) -->
     <!-- ============================================================== -->
-    <nav class="bg-[#0c180f] border-b border-white/10 px-4 sm:px-6 py-2.5">
+    <nav class="bg-[#0c180f]/95 backdrop-blur-sm border-b border-white/10 px-4 sm:px-6 py-2.5 sticky top-[57px] z-30">
         <div class="max-w-[1760px] mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
             <div class="flex items-center gap-1.5 overflow-x-auto lg:overflow-visible lg:flex-wrap no-scrollbar py-0.5">
                 @php
@@ -497,6 +535,7 @@
 
                 @foreach($tabs as $t)
                     <a href="{{ route('admin.workshop.craftsman', ['tab' => $t['key']]) }}"
+                       @if($tab === $t['key']) data-active-kds-tab="true" @endif
                        class="px-3 py-1.5 rounded-lg text-xs font-bold transition shrink-0 flex items-center gap-1.5 whitespace-nowrap {{ $tab === $t['key'] ? $t['activeClass'] : $t['idleClass'] }}">
                         <span>{{ $t['label'] }}</span>
                         <span class="px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-black/25 text-white/90"
@@ -535,6 +574,13 @@
         </div>
     @endif
 
+    <div x-show="toastMessage" x-cloak class="max-w-[1760px] mx-auto w-full px-4 sm:px-6 pt-3">
+        <div class="p-3 rounded-xl bg-emerald-950/80 border border-emerald-500/40 text-emerald-200 text-xs font-bold flex items-center justify-between">
+            <span x-text="toastMessage"></span>
+            <button type="button" @click="toastMessage = ''" class="text-emerald-300 hover:text-white cursor-pointer">✕</button>
+        </div>
+    </div>
+
     <div x-show="toastError" x-cloak class="max-w-[1760px] mx-auto w-full px-4 sm:px-6 pt-3">
         <div class="p-3 rounded-xl bg-rose-950/80 border border-rose-500/40 text-rose-200 text-xs font-bold flex items-center justify-between">
             <span x-text="toastError"></span>
@@ -553,12 +599,14 @@
                     $firstItem = $order->items->first();
                     $isVip = $order->delivery_fee > 0;
                     $isToday = $order->delivery_date && \Carbon\Carbon::parse($order->delivery_date)->isToday();
-                    $isPendingStage = in_array($order->status, $groups['pending'], true);
-                    $isPreparingStage = in_array($order->status, $groups['preparing'], true);
-                    $isPhotoStage = in_array($order->status, $groups['photo_review'], true);
-                    $isCourierStage = in_array($order->status, $groups['on_delivery'], true);
-                    $isPaymentPendingStage = in_array($order->status, $groups['payment_pending'], true);
-                    $isCompletedStage = in_array($order->status, $groups['completed'], true);
+                    $resolvedStage = \App\Services\OrderWorkflowService::resolveStage($order->status);
+                    $kdsWizardStep = \App\Services\OrderWorkflowService::wizardStepForOrder($order);
+                    $isPendingStage = $resolvedStage === 'pending';
+                    $isPreparingStage = $resolvedStage === 'preparing';
+                    $isPhotoStage = $resolvedStage === 'photo_review';
+                    $isCourierStage = $resolvedStage === 'on_delivery';
+                    $isPaymentPendingStage = $resolvedStage === 'payment_pending';
+                    $isCompletedStage = $resolvedStage === 'completed';
 
                     $cardClass = 'kds-card rounded-2xl p-4 flex flex-col justify-between space-y-4 shadow-lg';
                     if ($isVip || $isToday) {
@@ -622,6 +670,7 @@
 
                 <div id="craftsman-order-{{ $order->id }}"
                      x-show="matchesFilter('{{ addcslashes($searchHaystack, "\\'") }}')"
+                     :class="focusedOrderId === {{ $order->id }} ? 'ring-2 ring-emerald-400 shadow-emerald-500/30' : ''"
                      class="{{ $cardClass }}">
 
                     <div class="space-y-3">
@@ -646,6 +695,27 @@
                             <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold border shrink-0 {{ $statusBadge }}">
                                 {{ $order->status }}
                             </span>
+                        </div>
+
+                        <!-- ORTAK 4 AŞAMA İLERLEME ÇUBUĞU (SİPARİŞ İNCELE İLE EŞİT) -->
+                        @php
+                            $kdsStages = [
+                                1 => 'Onay',
+                                2 => 'Hazırlık',
+                                3 => 'Foto/Onay',
+                                4 => $isCompletedStage ? 'Teslim' : 'Kurye',
+                            ];
+                        @endphp
+                        <div class="grid grid-cols-4 gap-1 text-[10px] font-extrabold">
+                            @foreach($kdsStages as $stepNum => $stepLabel)
+                                @php
+                                    $isStepDone = $isCompletedStage || $kdsWizardStep > $stepNum;
+                                    $isStepCurr = ! $isCompletedStage && $kdsWizardStep === $stepNum;
+                                @endphp
+                                <div class="px-1.5 py-1 rounded-lg text-center border truncate {{ $isStepCurr ? 'bg-emerald-500/25 border-emerald-400 text-emerald-200' : ($isStepDone ? 'bg-white/10 border-white/15 text-emerald-300/90' : 'bg-black/20 border-white/5 text-white/35') }}">
+                                    {{ $stepNum }}. {{ $stepLabel }}
+                                </div>
+                            @endforeach
                         </div>
 
                         <!-- TESLİMAT ZAMANI, ALICI & ÖDEME BİLGİSİ -->

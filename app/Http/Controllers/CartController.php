@@ -13,6 +13,7 @@ use App\Models\Region;
 use App\Models\Setting;
 use App\Services\DeliveryScheduleService;
 use App\Services\PayTRService;
+use App\Services\RegionShippingService;
 use Illuminate\Http\Request;
 
 class CartController extends Controller
@@ -39,14 +40,28 @@ class CartController extends Controller
             }
         }
 
-        $total = max(0, $subtotal - $discount);
+        $selectedRegion = Region::resolveSelectedFromSession();
+        $shippingMeta = RegionShippingService::shippingMetaForRegion($selectedRegion, (float) $subtotal);
+        $regionShippingFee = $selectedRegion ? (float) $shippingMeta['fee'] : 0.0;
+        $total = max(0, $subtotal - $discount + $regionShippingFee);
         $upsellProducts = Product::where('is_active', true)
             ->whereHas('category', fn ($q) => $q->where('slug', 'cikolata-ve-hediye-eslikcileri'))
             ->whereNotIn('id', collect($cart)->pluck('id')->filter()->unique()->values()->all())
             ->take(4)
             ->get();
 
-        return view('cart.index', compact('cart', 'subtotal', 'discount', 'total', 'couponData', 'flowerDelivery', 'upsellProducts'));
+        return view('cart.index', compact(
+            'cart',
+            'subtotal',
+            'discount',
+            'total',
+            'couponData',
+            'flowerDelivery',
+            'upsellProducts',
+            'selectedRegion',
+            'shippingMeta',
+            'regionShippingFee'
+        ));
     }
 
     public function add(Request $request, $id)
@@ -412,6 +427,11 @@ class CartController extends Controller
         $expressCourierTitle = Setting::get('express_courier_title', 'VIP Hızlı Kurye (60-90 Dk)');
         $expressCourierSubtitle = Setting::get('express_courier_subtitle', 'Öncelikli atölye hazırlığı & ekspres motorlu kurye');
 
+        $regionShippingSlogan = RegionShippingService::slogan();
+        $regionShippingDescription = RegionShippingService::description();
+        $maxShippingThreshold = RegionShippingService::maxActiveThreshold();
+        $hasAnyPaidActiveRegion = RegionShippingService::hasAnyPaidActiveRegion();
+
         $publicCoupons = Coupon::where('is_active', true)
             ->where(function ($q) {
                 $q->whereNull('expires_at')->orWhere('expires_at', '>', now());
@@ -440,6 +460,10 @@ class CartController extends Controller
             'expressCourierFee',
             'expressCourierTitle',
             'expressCourierSubtitle',
+            'regionShippingSlogan',
+            'regionShippingDescription',
+            'maxShippingThreshold',
+            'hasAnyPaidActiveRegion',
             'publicCoupons'
         ));
     }
@@ -530,7 +554,11 @@ class CartController extends Controller
             }
         }
 
-        // Express Courier / Hızlı Kurye Ücret Hesaplama
+        // Bölge Gönderim Ücreti + VIP Hızlı Kurye Hesaplama
+        $selectedRegion = Region::where('is_active', true)->findOrFail($request->region_id);
+        $regionShippingFee = $selectedRegion->calculateShippingFee((float) $subtotal);
+        $regionCourierCost = round((float) ($selectedRegion->courier_cost ?? 0), 2);
+
         $isExpressCourier = $request->input('delivery_type') === 'express' || $request->boolean('is_express_courier');
         $expressActive = (bool) Setting::get('express_courier_active', '1');
         $deliveryFee = 0;
@@ -540,7 +568,7 @@ class CartController extends Controller
             $deliveryFee = (float) Setting::get('express_courier_fee', 150);
         }
 
-        $totalAmount = max(0, $subtotal - $discount + $deliveryFee);
+        $totalAmount = max(0, $subtotal - $discount + $regionShippingFee + $deliveryFee);
 
         // Handle Customer
         $cleanPhone = preg_replace('/[^0-9]/', '', $request->customer_phone);
@@ -601,6 +629,9 @@ class CartController extends Controller
         if ($recipientInstitution !== '') {
             $notes = ($notes ? $notes.' | ' : '')."🏢 Kurum/Bölüm: {$recipientInstitution}";
         }
+        if ($regionShippingFee > 0) {
+            $notes = ($notes ? $notes.' | ' : '').'🚚 [Bölge Gönderim Ücreti ('.$selectedRegion->name.'): +'.$regionShippingFee.' TL]';
+        }
         if ($deliveryFee > 0) {
             $notes = ($notes ? $notes.' | ' : '')."⚡ [{$expressTitle} (+{$deliveryFee} TL)]";
         }
@@ -633,7 +664,6 @@ class CartController extends Controller
             }
         }
 
-        $selectedRegion = Region::find($request->region_id);
         $districtName = $selectedRegion ? $selectedRegion->name : null;
 
         $paymentMethod = 'paytr';
@@ -653,6 +683,8 @@ class CartController extends Controller
             'delivery_date' => $deliveryDate,
             'delivery_time_slot' => $deliveryTimeSlot,
             'delivery_fee' => $deliveryFee,
+            'region_shipping_fee' => $regionShippingFee,
+            'region_courier_cost' => $regionCourierCost,
             'card_note' => $cardNote,
             'sender_name' => $senderName,
             'is_anonymous' => $isAnonymous,

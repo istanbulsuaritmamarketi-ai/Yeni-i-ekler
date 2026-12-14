@@ -389,21 +389,21 @@
                         <tbody class="divide-y divide-slate-200 bg-white text-slate-700">
                             <tr>
                                 <td class="px-4 py-3 font-bold text-slate-900">Aynı Gün Özel Kurye</td>
-                                <td class="px-4 py-3">İstanbul Tüm İlçeler (Anadolu &amp; Avrupa)</td>
+                                <td class="px-4 py-3">İstanbul Açık Bölgeler (Merkez: Esenyurt)</td>
                                 <td class="px-4 py-3 font-bold">Saat 17:30'a kadar</td>
-                                <td class="px-4 py-3"><span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 font-black rounded-sm">Ücretsiz</span></td>
+                                <td class="px-4 py-3"><span class="px-2 py-0.5 bg-slate-100 text-slate-800 font-black rounded-sm">Merkez Bölgeler Ücretsiz / Bölge Tarifesi</span></td>
                             </tr>
                             <tr>
                                 <td class="px-4 py-3 font-bold text-slate-900">Akşam Dilimi Kurye (18:00 - 22:00)</td>
-                                <td class="px-4 py-3">İstanbul Merkez İlçeler</td>
+                                <td class="px-4 py-3">İstanbul Açık İlçeler</td>
                                 <td class="px-4 py-3 font-bold">Saat 18:00'a kadar</td>
-                                <td class="px-4 py-3"><span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 font-black rounded-sm">Ücretsiz</span></td>
+                                <td class="px-4 py-3"><span class="px-2 py-0.5 bg-slate-100 text-slate-800 font-black rounded-sm">Ödeme Adımında Netleşir</span></td>
                             </tr>
                             <tr>
                                 <td class="px-4 py-3 font-bold text-slate-900">Planlı İleri Tarihli Teslimat</td>
                                 <td class="px-4 py-3">Doğum Günü, Yıldönümü &amp; Özel Günler</td>
                                 <td class="px-4 py-3 font-bold">Seçilen Tarih Saat Dilimi</td>
-                                <td class="px-4 py-3"><span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 font-black rounded-sm">Ücretsiz</span></td>
+                                <td class="px-4 py-3"><span class="px-2 py-0.5 bg-slate-100 text-slate-800 font-black rounded-sm">Bölgeye Göre Belirlenir</span></td>
                             </tr>
                             <tr>
                                 <td class="px-4 py-3 font-bold text-slate-900">VIP Hızlı Kurye (60 - 90 Dk)</td>

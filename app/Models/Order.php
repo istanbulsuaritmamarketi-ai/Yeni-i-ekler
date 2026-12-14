@@ -43,6 +43,8 @@ class Order extends Model
         'is_anonymous',
         'preparation_photo',
         'delivery_fee',
+        'region_shipping_fee',
+        'region_courier_cost',
         'payment_method',
         'payment_status',
         'paid_at',
@@ -52,6 +54,8 @@ class Order extends Model
         'delivery_date' => 'date',
         'is_anonymous' => 'boolean',
         'delivery_fee' => 'decimal:2',
+        'region_shipping_fee' => 'decimal:2',
+        'region_courier_cost' => 'decimal:2',
         'total_amount' => 'decimal:2',
         'paid_at' => 'datetime',
     ];

@@ -54,7 +54,7 @@
                         </h1>
 
                         <p class="text-xs sm:text-sm text-slate-700 font-semibold mt-1.5 sm:mt-2 leading-relaxed line-clamp-2">
-                            {{ $b7->subtitle ?? 'Seçili Stüdyo Buketlerde İndirim & Aynı Gün Ücretsiz Kurye' }}
+                            {{ $b7->subtitle ?? 'Seçili Stüdyo Buketlerde İndirim & Aynı Gün Hızlı Kurye' }}
                         </p>
                     </div>
 

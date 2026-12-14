@@ -373,11 +373,15 @@ class NetgsmWhatsappService
     }
 
     /**
-     * Yeni sipariş düştüğünde Yönetici/Atölyeye ve/veya Müşteriye bildirim gönderir.
+     * Yeni sipariş düştüğünde Yönetici/Atölyeye ve/veya Müşteriye bildirim gönderir (sipariş başına en fazla 1 kez).
      */
     public function notifyOrderCreated(Order $order): void
     {
         if (! $this->isEnabled() || ! $this->isConfigured()) {
+            return;
+        }
+
+        if (! $this->claimOnce($order, 'created')) {
             return;
         }
 
@@ -419,7 +423,8 @@ class NetgsmWhatsappService
     }
 
     /**
-     * Atölye fotoğrafı yüklendiğinde müşteriye canlı fotoğraf / takip bildirimi gönderir.
+     * Atölye fotoğrafı yüklendiğinde/onaylandığında müşteriye canlı fotoğraf / takip bildirimi gönderir.
+     * Aynı sipariş ve aynı fotoğraf dosyası için mükerrer gönderimi engeller.
      */
     public function notifyPreparationPhoto(Order $order): void
     {
@@ -428,6 +433,11 @@ class NetgsmWhatsappService
         }
 
         if (! $this->shouldNotify('netgsm_wp_notify_customer_photo', true)) {
+            return;
+        }
+
+        $photoKey = 'photo:' . ($order->preparation_photo ? md5((string) $order->preparation_photo) : 'none');
+        if (! $this->claimOnce($order, $photoKey)) {
             return;
         }
 
@@ -459,7 +469,30 @@ class NetgsmWhatsappService
     }
 
     /**
-     * Sipariş durumu Kurye / Teslim / Onay adımına geçtiğinde bildirim gönderir.
+     * KDS ve Web Sipariş Detay üzerinden yapılan tüm geçişlerde Netgsm bildirimlerini tek merkezden ve tekrarsız yürütür.
+     */
+    public function dispatchTransition(
+        Order $order,
+        ?string $previousStatus = null,
+        ?string $previousPhoto = null,
+        bool $photoJustUploaded = false
+    ): void {
+        if (! $this->isEnabled() || ! $this->isConfigured()) {
+            return;
+        }
+
+        $currStage = OrderWorkflowService::resolveStage((string) $order->status);
+
+        if ($photoJustUploaded && ! in_array($currStage, ['preparing', 'payment_pending', 'pending', 'cancelled'], true)) {
+            $this->notifyPreparationPhoto($order);
+        }
+
+        $this->notifyStatusChanged($order, $previousStatus);
+    }
+
+    /**
+     * Sipariş durumu Kurye / Teslim / Onay aşamasına geçtiğinde bildirim gönderir.
+     * Kanonik aşama aynıysa veya aynı aşama daha önce bildirildiyse döngüye girmez.
      */
     public function notifyStatusChanged(Order $order, ?string $previousStatus = null): void
     {
@@ -472,11 +505,21 @@ class NetgsmWhatsappService
             return;
         }
 
-        if (
-            in_array($previousStatus, WorkshopController::STATUS_GROUPS['payment_pending'], true)
-            && in_array($current, WorkshopController::STATUS_GROUPS['pending'], true)
-        ) {
+        $prevStage = $previousStatus !== null ? OrderWorkflowService::resolveStage($previousStatus) : null;
+        $currStage = OrderWorkflowService::resolveStage($current);
+
+        if ($prevStage !== null && $prevStage === $currStage) {
+            return;
+        }
+
+        if ($prevStage === 'payment_pending' && $currStage === 'pending') {
             $this->notifyOrderCreated($order);
+
+            return;
+        }
+
+        if ($currStage === 'photo_review' && $prevStage === 'preparing' && ! empty($order->preparation_photo)) {
+            $this->notifyPreparationPhoto($order);
 
             return;
         }
@@ -488,7 +531,11 @@ class NetgsmWhatsappService
         $trackUrl = route('order.track', ['order_number' => $order->order_number]);
         $brandName = $this->setting('site_name', config('app.name', 'TazeBuketler.com'));
 
-        if (in_array($current, WorkshopController::STATUS_GROUPS['on_delivery'], true)) {
+        if ($currStage === 'on_delivery') {
+            if (! $this->claimOnce($order, 'stage:on_delivery')) {
+                return;
+            }
+
             $template = trim((string) $this->setting('netgsm_wp_tpl_courier', ''));
             if ($template !== '') {
                 $this->sendTemplate($order->customer_phone, $template, [
@@ -503,7 +550,11 @@ class NetgsmWhatsappService
                     "🛵 Merhaba {$order->customer_name}, *#{$order->order_number}* numaralı çiçeğiniz *kuryemize teslim edildi* ve yola çıktı! Takip: {$trackUrl}"
                 );
             }
-        } elseif (in_array($current, WorkshopController::STATUS_GROUPS['completed'], true)) {
+        } elseif ($currStage === 'completed') {
+            if (! $this->claimOnce($order, 'stage:completed')) {
+                return;
+            }
+
             $template = trim((string) $this->setting('netgsm_wp_tpl_delivered', ''));
             if ($template !== '') {
                 $this->sendTemplate($order->customer_phone, $template, [
@@ -518,6 +569,16 @@ class NetgsmWhatsappService
                 );
             }
         }
+    }
+
+    /**
+     * Bir sipariş için belirli bir Netgsm olayının yalnızca 1 kez gönderilmesini atomik olarak garanti eder.
+     */
+    private function claimOnce(Order $order, string $eventKey): bool
+    {
+        $key = 'netgsm:once:' . $order->id . ':' . $order->order_number . ':' . $eventKey;
+
+        return Cache::add($key, true, now()->addDays(14));
     }
 
     private function shouldNotify(string $key, bool $default = true): bool

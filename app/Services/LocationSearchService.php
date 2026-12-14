@@ -71,13 +71,13 @@ class LocationSearchService
             ['label' => 'Esenyurt / İstanbul', 'subtitle' => 'Esenyurt / İstanbul', 'district' => 'Esenyurt', 'city' => 'İstanbul', 'type' => 'İlçe'],
             ['label' => 'Beylikdüzü / İstanbul', 'subtitle' => 'Beylikdüzü / İstanbul', 'district' => 'Beylikdüzü', 'city' => 'İstanbul', 'type' => 'İlçe'],
             ['label' => 'Avcılar / İstanbul', 'subtitle' => 'Avcılar / İstanbul', 'district' => 'Avcılar', 'city' => 'İstanbul', 'type' => 'İlçe'],
-            ['label' => 'Başakşehir / İstanbul', 'subtitle' => 'Başakşehir / İstanbul', 'district' => 'Başakşehir', 'city' => 'İstanbul', 'type' => 'İlçe'],
+            ['label' => 'Bahçeşehir (1. & 2. Kısım / Gölet)', 'subtitle' => 'Başakşehir / İstanbul', 'district' => 'Başakşehir - Bahçeşehir (1. & 2. Kısım / Gölet)', 'city' => 'İstanbul', 'type' => 'Semt'],
+            ['label' => 'Büyükçekmece / İstanbul', 'subtitle' => 'Büyükçekmece (Merkez) / İstanbul', 'district' => 'Büyükçekmece (Merkez)', 'city' => 'İstanbul', 'type' => 'İlçe'],
             ['label' => 'Caferağa / Moda, Kadıköy', 'subtitle' => 'Kadıköy / İstanbul', 'district' => 'Kadıköy', 'city' => 'İstanbul', 'type' => 'Semt'],
             ['label' => 'Etiler / Levent, Beşiktaş', 'subtitle' => 'Beşiktaş / İstanbul', 'district' => 'Beşiktaş', 'city' => 'İstanbul', 'type' => 'Semt'],
             ['label' => 'Nişantaşı, Şişli', 'subtitle' => 'Şişli / İstanbul', 'district' => 'Şişli', 'city' => 'İstanbul', 'type' => 'Semt'],
             ['label' => 'Acıbadem / Altunizade, Üsküdar', 'subtitle' => 'Üsküdar / İstanbul', 'district' => 'Üsküdar', 'city' => 'İstanbul', 'type' => 'Semt'],
             ['label' => 'Ataköy / Florya, Bakırköy', 'subtitle' => 'Bakırköy / İstanbul', 'district' => 'Bakırköy', 'city' => 'İstanbul', 'type' => 'Semt'],
-            ['label' => 'Batı Ataşehir Finans Merkezi', 'subtitle' => 'Ataşehir / İstanbul', 'district' => 'Ataşehir', 'city' => 'İstanbul', 'type' => 'Plaza / İş Merkezi'],
         ];
 
         $items = collect($defaults)
@@ -98,6 +98,8 @@ class LocationSearchService
                     'full_address' => $item['label'],
                     'deliverable' => true,
                     'unavailable_reason' => null,
+                    'delivery_fee' => (float) ($region->delivery_fee ?? 0),
+                    'free_shipping_threshold' => (float) ($region->free_shipping_threshold ?? 0),
                 ];
             })
             ->filter()
@@ -123,6 +125,8 @@ class LocationSearchService
                     'full_address' => $region->name . ' / ' . $region->city,
                     'deliverable' => true,
                     'unavailable_reason' => null,
+                    'delivery_fee' => (float) ($region->delivery_fee ?? 0),
+                    'free_shipping_threshold' => (float) ($region->free_shipping_threshold ?? 0),
                 ]);
                 $usedIds[] = $region->id;
                 if ($items->count() >= 6) {
@@ -171,6 +175,8 @@ class LocationSearchService
                         'source' => 'local',
                         'deliverable' => $deliverable,
                         'unavailable_reason' => $deliverable ? null : ($region->name . ' / ' . $region->city . ' bölgesi şu anda teslimata kapalıdır.'),
+                        'delivery_fee' => (float) ($region->delivery_fee ?? 0),
+                        'free_shipping_threshold' => (float) ($region->free_shipping_threshold ?? 0),
                         'score' => ($deliverable ? 100 : 0) + (str_starts_with(self::normalize($poi['label']), $normQ) ? 10 : 5),
                     ]);
                 }
@@ -206,6 +212,8 @@ class LocationSearchService
                     'source' => 'local',
                     'deliverable' => $deliverable,
                     'unavailable_reason' => $deliverable ? null : ($reg->name . ' / ' . $reg->city . ' bölgesi şu anda teslimata ve siparişe kapalıdır.'),
+                    'delivery_fee' => (float) ($reg->delivery_fee ?? 0),
+                    'free_shipping_threshold' => (float) ($reg->free_shipping_threshold ?? 0),
                     'score' => ($deliverable ? 100 : 0) + ($isIst ? 5 : 0) + $baseScore,
                 ]);
             }
@@ -340,6 +348,8 @@ class LocationSearchService
                         : ($region
                             ? ($region->name . ' / ' . $region->city . ' bölgesi şu anda teslimata ve siparişe kapalıdır.')
                             : 'Bu adres açık teslimat bölgelerimiz dışındadır.'),
+                    'delivery_fee' => (float) ($region->delivery_fee ?? 0),
+                    'free_shipping_threshold' => (float) ($region->free_shipping_threshold ?? 0),
                     'score' => $deliverable ? 88 : 2,
                 ];
             }
@@ -424,6 +434,8 @@ class LocationSearchService
                     'source' => 'photon',
                     'deliverable' => $deliverable,
                     'unavailable_reason' => $deliverable ? null : ($region->name . ' / ' . $region->city . ' bölgesi şu anda teslimata ve siparişe kapalıdır.'),
+                    'delivery_fee' => (float) ($region->delivery_fee ?? 0),
+                    'free_shipping_threshold' => (float) ($region->free_shipping_threshold ?? 0),
                     'score' => $deliverable ? 85 : 1,
                 ];
             }
@@ -491,6 +503,8 @@ class LocationSearchService
                 'source' => 'google_places',
                 'deliverable' => $deliverable,
                 'unavailable_reason' => $deliverable ? null : ($region->name . ' / ' . $region->city . ' bölgesi şu anda teslimata kapalıdır.'),
+                'delivery_fee' => (float) ($region->delivery_fee ?? 0),
+                'free_shipping_threshold' => (float) ($region->free_shipping_threshold ?? 0),
             ];
         } catch (\Throwable) {
             return null;
@@ -519,6 +533,8 @@ class LocationSearchService
                 'source' => 'osm',
                 'deliverable' => (bool) $first->is_active,
                 'unavailable_reason' => $first->is_active ? null : ($first->name . ' / ' . $first->city . ' bölgesi şu anda teslimata kapalıdır.'),
+                'delivery_fee' => (float) ($first->delivery_fee ?? 0),
+                'free_shipping_threshold' => (float) ($first->free_shipping_threshold ?? 0),
             ];
         }
 
@@ -572,6 +588,8 @@ class LocationSearchService
                 'source' => 'osm',
                 'deliverable' => $deliverable,
                 'unavailable_reason' => $deliverable ? null : ($region->name . ' / ' . $region->city . ' bölgesi şu anda teslimata kapalıdır.'),
+                'delivery_fee' => (float) ($region->delivery_fee ?? 0),
+                'free_shipping_threshold' => (float) ($region->free_shipping_threshold ?? 0),
             ];
         } catch (\Throwable) {
             return null;
@@ -633,6 +651,8 @@ class LocationSearchService
                     'full_address' => $localName . ', ' . $sub,
                     'deliverable' => $deliverable,
                     'unavailable_reason' => $deliverable ? null : ($sub . ' bölgesi şu anda teslimata ve siparişe kapalıdır.'),
+                    'delivery_fee' => (float) ($region->delivery_fee ?? 0),
+                    'free_shipping_threshold' => (float) ($region->free_shipping_threshold ?? 0),
                     'score' => $deliverable ? 80 : 1,
                 ];
             }
@@ -657,12 +677,14 @@ class LocationSearchService
                 ->orderByRaw("CASE WHEN city = 'İstanbul' THEN 0 ELSE 1 END")
                 ->orderBy('city')
                 ->orderBy('name')
-                ->get(['id', 'city', 'name', 'is_active'])
+                ->get(['id', 'city', 'name', 'is_active', 'free_shipping_threshold', 'delivery_fee'])
                 ->map(fn ($r) => [
                     'id' => (int) $r->id,
                     'city' => (string) $r->city,
                     'name' => (string) $r->name,
                     'is_active' => (bool) $r->is_active,
+                    'free_shipping_threshold' => (float) ($r->free_shipping_threshold ?? 0),
+                    'delivery_fee' => (float) ($r->delivery_fee ?? 0),
                 ])
                 ->all();
         });
@@ -803,6 +825,30 @@ class LocationSearchService
             'basaksehir',
         ])) {
             return $findSub('Başakşehir (Merkez / Etaplar)');
+        }
+
+        // 7. Küçükçekmece alt bölgeleri (Sefaköy vs Merkez)
+        if ($hasKeyword(['sefakoy', 'armonipark'])
+            || (str_contains($normText, 'kucukcekmece') && $hasKeyword(['kartaltepe', 'kemalpasa', 'tevfikbey', 'besyol', 'feyzullah', 'inonu mah', 'sultan murat', 'sogutlucesme']))) {
+            return $findSub('Küçükçekmece - Sefaköy');
+        }
+        if ($hasKeyword(['kucukcekmece', 'halkali', 'cennet mah', 'kanarya mah'])
+            || (str_contains($normText, 'kucukcekmece') && $hasKeyword(['atakent', 'istasyon mah', 'cumhuriyet mah']))) {
+            return $findSub('Küçükçekmece (Merkez)');
+        }
+
+        // 8. Büyükçekmece alt bölgeleri (Mimaroba, Sinanoba, Kumburgaz, Merkez)
+        if ($hasKeyword(['mimaroba', 'ekinoba'])) {
+            return $findSub('Büyükçekmece - Mimaroba');
+        }
+        if ($hasKeyword(['sinanoba'])) {
+            return $findSub('Büyükçekmece - Sinanoba');
+        }
+        if ($hasKeyword(['kumburgaz', 'celaliye', 'kamiloba'])) {
+            return $findSub('Büyükçekmece - Kumburgaz');
+        }
+        if ($hasKeyword(['buyukcekmece', 'dizdariye', 'atirus', 'alkent 2000', 'mimarsinan', 'tepecik', 'guzelce'])) {
+            return $findSub('Büyükçekmece (Merkez)');
         }
 
         return null;

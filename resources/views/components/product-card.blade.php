@@ -11,6 +11,16 @@
         $primaryImgUrl = $product->featured_card_src;
         $primarySrcset = $product->featured_card_srcset;
         $hoverImgUrl = $product->secondary_card_src ?: $product->secondary_image_url;
+
+        $cardSelectedRegion = \App\Models\Region::resolveSelectedFromSession();
+        $cardEffectivePrice = (float) ($product->effective_price ?? $product->price ?? 0);
+        if ($cardSelectedRegion) {
+            $isCardDeliveryFree = $cardSelectedRegion->isFreeForAmount($cardEffectivePrice);
+        } else {
+            $hasPaidRegionCard = \App\Services\RegionShippingService::hasAnyPaidActiveRegion();
+            $maxThresholdCard = \App\Services\RegionShippingService::maxActiveThreshold();
+            $isCardDeliveryFree = ! $hasPaidRegionCard || ($maxThresholdCard > 0 && $cardEffectivePrice >= $maxThresholdCard);
+        }
     @endphp
 
 <div class="bg-white rounded-2xl overflow-hidden border border-slate-200/75 hover:border-rose-300/80 surface-soft surface-soft-hover flex flex-col group relative h-full">
@@ -57,7 +67,11 @@
             <a href="{{ route('product.show', $product->slug) }}">{{ $product->name }}</a>
         </h3>
 
-        <div class="text-[10px] sm:text-[11px] font-bold text-emerald-700 leading-tight mb-2 truncate">{{ ($product->same_day_delivery ?? true) ? 'Ücretsiz Teslimat • Aynı Gün' : 'Ücretsiz Teslimat' }}</div>
+        @if($isCardDeliveryFree)
+            <div class="text-[10px] sm:text-[11px] font-bold text-emerald-700 leading-tight mb-2 truncate">{{ ($product->same_day_delivery ?? true) ? 'Ücretsiz Teslimat • Aynı Gün' : 'Ücretsiz Teslimat' }}</div>
+        @else
+            <div class="text-[10px] sm:text-[11px] font-bold text-slate-600 leading-tight mb-2 truncate">{{ ($product->same_day_delivery ?? true) ? 'Aynı Gün Teslimat' : 'Planlı Çiçek Kuryesi' }}</div>
+        @endif
 
         @if(!$product->in_stock)
             <div class="text-[10px] text-amber-800 font-bold mb-2 flex items-center gap-1"><i class="fas fa-clock text-[9px]"></i>Geçici Tükendi • Alternatiflere Bak</div>

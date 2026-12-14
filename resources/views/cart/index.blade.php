@@ -60,9 +60,11 @@
                             <span class="text-[11px] text-slate-600">Buketiniz kuryeye verilmeden önce hazırlanıp onaylanır.</span>
                         </div>
                     </div>
-                    <span class="hidden sm:inline-block bg-emerald-600 text-white text-[10px] font-black px-3 py-1 rounded-full uppercase">
-                        Ücretsiz Teslimat
-                    </span>
+                    @if($shippingMeta['guaranteed_free'] ?? false)
+                        <span class="hidden sm:inline-block bg-emerald-600 text-white text-[10px] font-black px-3 py-1 rounded-full uppercase">
+                            Ücretsiz Teslimat
+                        </span>
+                    @endif
                 </div>
 
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -224,8 +226,14 @@
                                     <span class="font-bold text-slate-800">₺{{ number_format($subtotal, 0, ',', '.') }}</span>
                                 </div>
                                 <div class="flex justify-between">
-                                    <span>Özel Kurye Teslimatı:</span>
-                                    <span class="font-bold text-emerald-600">ÜCRETSİZ</span>
+                                    <span>Teslimat / Kurye{{ $selectedRegion ? ' (' . $selectedRegion->name . ')' : '' }}:</span>
+                                    @if(($shippingMeta['guaranteed_free'] ?? false))
+                                        <span class="font-bold text-emerald-600">ÜCRETSİZ</span>
+                                    @elseif(($regionShippingFee ?? 0) > 0)
+                                        <span class="font-bold text-rose-600">+₺{{ number_format($regionShippingFee, 0, ',', '.') }}</span>
+                                    @else
+                                        <span class="font-bold text-slate-600">Ödeme Adımında</span>
+                                    @endif
                                 </div>
                                 @if($discount > 0)
                                     <div class="flex justify-between text-emerald-600 font-bold">

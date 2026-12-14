@@ -3,7 +3,7 @@
     <channel>
         <title>{{ $settings['site_name'] ?? config('app.name', 'TazeBuketler.com') }}</title>
         <link>{{ url('/') }}</link>
-        <description>{{ $settings['seo_description'] ?? 'Taze buket, en uygun çiçekler ve en uygun buketler aynı gün ücretsiz teslimatla TazeBuketler.com\'da.' }}</description>
+        <description>{{ $settings['seo_description'] ?? 'Taze buket, en uygun çiçekler ve tasarım aranjmanlar aynı gün hızlı teslimatla TazeBuketler.com\'da.' }}</description>
 
         @php
             $ensureAbsUrl = static function (?string $raw): ?string {

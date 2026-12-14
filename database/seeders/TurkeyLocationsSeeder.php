@@ -53,9 +53,17 @@ class TurkeyLocationsSeeder extends Seeder
                 'Başakşehir - Boğazköy',
                 'Başakşehir - İkitelli OSB / Mall of İstanbul',
                 'Başakşehir - Kayaşehir / Kayabaşı & Şamlar',
-                'Bayrampaşa', 'Beşiktaş', 'Beykoz', 'Beylikdüzü', 'Beyoğlu', 'Büyükçekmece', 'Çatalca', 'Çekmeköy',
+                'Bayrampaşa', 'Beşiktaş', 'Beykoz', 'Beylikdüzü', 'Beyoğlu',
+                'Büyükçekmece (Merkez)',
+                'Büyükçekmece - Mimaroba',
+                'Büyükçekmece - Sinanoba',
+                'Büyükçekmece - Kumburgaz',
+                'Çatalca', 'Çekmeköy',
                 'Esenler', 'Esenyurt', 'Eyüpsultan', 'Fatih', 'Gaziosmanpaşa', 'Güngören', 'Kadıköy', 'Kağıthane',
-                'Kartal', 'Küçükçekmece', 'Maltepe', 'Pendik', 'Sancaktepe', 'Sarıyer', 'Silivri', 'Sultanbeyli',
+                'Kartal',
+                'Küçükçekmece (Merkez)',
+                'Küçükçekmece - Sefaköy',
+                'Maltepe', 'Pendik', 'Sancaktepe', 'Sarıyer', 'Silivri', 'Sultanbeyli',
                 'Sultangazi', 'Şile', 'Şişli', 'Tuzla', 'Ümraniye', 'Üsküdar', 'Zeytinburnu'
             ],
             'İzmir' => ['Aliağa', 'Balçova', 'Bayındır', 'Bayraklı', 'Bergama', 'Beydağ', 'Bornova', 'Buca', 'Çeşme', 'Çiğli', 'Dikili', 'Foça', 'Gaziemir', 'Güzelbahçe', 'Karabağlar', 'Karaburun', 'Karşıyaka', 'Kemalpaşa', 'Kınık', 'Kiraz', 'Konak', 'Menderes', 'Menemen', 'Narlıdere', 'Ödemiş', 'Seferihisar', 'Selçuk', 'Tire', 'Torbalı', 'Urla'],
@@ -156,5 +164,8 @@ class TurkeyLocationsSeeder extends Seeder
         foreach (array_chunk($batch, 100) as $chunk) {
             Region::insert($chunk);
         }
+
+        // İstanbul bölge teslimat tarifelerini, alt bölgeleri ve İstanbul dışı pasif durumunu eşitle
+        \App\Services\RegionShippingService::syncIstanbulTariffs();
     }
 }

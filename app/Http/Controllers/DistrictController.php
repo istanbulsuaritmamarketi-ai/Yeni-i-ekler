@@ -73,11 +73,13 @@ class DistrictController extends Controller
                 }, ARRAY_FILTER_USE_KEY);
             }
 
-            $basaksehirRows = \App\Models\Region::where('city', 'İstanbul')
-                ->where('name', 'like', 'Başakşehir%')
-                ->get(['is_active']);
-            if ($basaksehirRows->isNotEmpty() && ! $basaksehirRows->contains(fn ($r) => (bool) $r->is_active)) {
-                unset($all['basaksehir']);
+            foreach (['basaksehir' => 'Başakşehir%', 'kucukcekmece' => 'Küçükçekmece%', 'buyukcekmece' => 'Büyükçekmece%'] as $slugKey => $prefix) {
+                $subRows = \App\Models\Region::where('city', 'İstanbul')
+                    ->where('name', 'like', $prefix)
+                    ->get(['is_active']);
+                if ($subRows->isNotEmpty() && ! $subRows->contains(fn ($r) => (bool) $r->is_active)) {
+                    unset($all[$slugKey]);
+                }
             }
         } catch (\Throwable $e) {
             // DB fallback

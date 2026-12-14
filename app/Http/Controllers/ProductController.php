@@ -89,6 +89,8 @@ class ProductController extends Controller
                 'label' => $displayLabel,
                 'city' => $flowerDelivery['city'],
                 'district' => $flowerDelivery['district'],
+                'delivery_fee' => (float) ($region->delivery_fee ?? 0),
+                'free_shipping_threshold' => (float) ($region->free_shipping_threshold ?? 0),
             ]);
         }
 

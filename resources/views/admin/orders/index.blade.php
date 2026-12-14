@@ -257,6 +257,11 @@
                                                 <i class="fas fa-bolt text-[8px]"></i> VIP Hızlı Kurye (+₺{{ number_format($order->delivery_fee, 0, ',', '.') }})
                                             </span>
                                         @endif
+                                        @if((float) ($order->region_shipping_fee ?? 0) > 0)
+                                            <span class="inline-flex items-center gap-1 mt-1 text-[9px] font-black bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full border border-amber-200">
+                                                Kurye (+₺{{ number_format((float) $order->region_shipping_fee, 0, ',', '.') }})
+                                            </span>
+                                        @endif
                                     </td>
 
                                     <!-- Çiçek & Kalemler -->

@@ -24,7 +24,7 @@
         $rawDesc = trim((string) ($description ?? ($siteSettings['seo_description'] ?? ($siteSettings['site_slogan'] ?? ''))));
         $pageDescription = mb_strlen($rawDesc) >= 120
             ? $rawDesc
-            : 'Taze buket, en uygun çiçekler ve en uygun buketler TazeBuketler.com\'da! Gül, orkide ve papatyalar aynı gün ücretsiz teslimat ve foto onayıyla kapıda.';
+            : 'Taze buket, en uygun çiçekler ve tasarım aranjmanlar TazeBuketler.com\'da! Gül, orkide ve papatyalar aynı gün teslimat ve foto onayıyla kapıda.';
         $metaKeywords = trim((string) ($siteSettings['seo_keywords'] ?? ''));
         $metaRobots = trim((string) ($siteSettings['seo_robots'] ?? '')) ?: 'index, follow';
         $canonicalUrl = $canonical ?? url()->current();

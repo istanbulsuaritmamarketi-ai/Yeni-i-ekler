@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Setting;
+use App\Services\OrderWorkflowService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -74,7 +75,7 @@ class OrderController extends Controller
         return view('admin.orders.show', compact('order', 'settings'));
     }
 
-    public function update(Request $request, Order $order)
+    public function update(Request $request, Order $order, OrderWorkflowService $workflow)
     {
         $request->validate([
             'status' => 'required|string',
@@ -86,11 +87,10 @@ class OrderController extends Controller
             'recipient_phone' => 'nullable|string',
             'recipient_district' => 'nullable|string',
             'payment_status' => 'nullable|string|in:pending,paid,failed,refunded',
+            'require_photo' => 'nullable|boolean',
         ]);
 
-        $previousStatus = $order->status;
-        $data = $request->only([
-            'status',
+        $extraData = $request->only([
             'delivery_date',
             'delivery_time_slot',
             'notes',
@@ -101,71 +101,51 @@ class OrderController extends Controller
             'payment_status',
         ]);
 
-        $newStatus = (string) $data['status'];
-        if (! $request->filled('payment_status')) {
-            if (in_array($newStatus, ['Ödeme Bekliyor (PayTR)', 'Ödeme Bekliyor (Havale/EFT)'], true)) {
-                $data['payment_status'] = 'pending';
-                $data['paid_at'] = null;
-            } elseif (in_array($newStatus, ['Ödeme Başarısız', 'payment_failed'], true)) {
-                $data['payment_status'] = 'failed';
-                $data['paid_at'] = null;
-            } elseif (
-                in_array($newStatus, ['Ödeme Alındı (Onaylandı)', 'Atölyede Hazırlanıyor', 'Fotoğraf Onayında', 'Kuryede / Dağıtımda', 'Teslim Edildi', 'Tamamlandı'], true)
-                && ! in_array($order->payment_method, ['cash', 'cod', 'cash_on_delivery', 'kapida_odeme'], true)
-                && ($order->payment_status === 'pending' || $order->payment_status === 'failed' || $order->payment_status === null)
-                && (
-                    in_array($previousStatus, WorkshopController::STATUS_GROUPS['payment_pending'], true)
-                    || $previousStatus === 'Ödeme Başarısız'
-                    || $newStatus === 'Ödeme Alındı (Onaylandı)'
-                )
-            ) {
-                $data['payment_status'] = 'paid';
-                $data['paid_at'] = $order->paid_at ?: now();
+        $result = $workflow->transitionStatus(
+            $order,
+            (string) $request->input('status'),
+            $extraData,
+            $request->boolean('require_photo')
+        );
+
+        if (! $result['ok']) {
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json(['success' => false, 'message' => $result['message']], $result['status_code']);
             }
-        } else {
-            if ($data['payment_status'] === 'paid') {
-                $data['paid_at'] = $order->paid_at ?: now();
-            } else {
-                $data['paid_at'] = null;
-            }
+
+            return redirect()->back()->with('error', $result['message']);
         }
 
-        $order->update($data);
+        $targetStep = (int) ($request->input('next_step') ?: $result['wizard_step']);
 
-        try {
-            app(\App\Services\NetgsmWhatsappService::class)->notifyStatusChanged($order, $previousStatus);
-        } catch (\Throwable) {
-        }
-
-        return redirect()->route('admin.orders.show', $order)
-            ->with('success', 'Sipariş detayları ve teslimat durumu başarıyla güncellendi.');
+        return redirect()->route('admin.orders.show', ['order' => $order, 'step' => $targetStep])
+            ->with('success', $result['message']);
     }
 
     /**
      * 🌸 Çiçekçilik Özel: Atölye Hazırlık Fotoğrafı Yükleme
      */
-    public function uploadPhoto(Request $request, Order $order)
+    public function uploadPhoto(Request $request, Order $order, OrderWorkflowService $workflow)
     {
         $request->validate([
             'preparation_photo' => 'required|file|mimes:jpeg,png,jpg,webp|max:15360',
+            'status' => 'nullable|string',
         ]);
 
         if ($request->hasFile('preparation_photo')) {
-            $path = $request->file('preparation_photo')->store('orders/preparation', 'public');
-            $newStatus = $request->input('status', 'Fotoğraf Onayında');
-            $order->update([
-                'preparation_photo' => $path,
-                'status' => $newStatus,
-            ]);
+            $result = $workflow->storePreparationPhoto(
+                $order,
+                $request->file('preparation_photo'),
+                (string) $request->input('status', 'Fotoğraf Onayında')
+            );
 
-            try {
-                app(\App\Services\NetgsmWhatsappService::class)->notifyPreparationPhoto($order);
-            } catch (\Throwable) {
-            }
+            $targetStep = (int) ($request->input('next_step') ?: $result['wizard_step']);
+
+            return redirect()->route('admin.orders.show', ['order' => $order, 'step' => $targetStep])
+                ->with('success', '🌸 Atölye hazırlık fotoğrafı yüklendi ve güncel aşamaya işlendi.');
         }
 
-        return redirect()->route('admin.orders.show', $order)
-            ->with('success', '🌸 Atölye hazırlık fotoğrafı yüklendi ve gönderici takip sayfasına yansıtıldı.');
+        return redirect()->back()->with('error', 'Lütfen geçerli bir fotoğraf seçin.');
     }
 
     public function print(Request $request, Order $order)

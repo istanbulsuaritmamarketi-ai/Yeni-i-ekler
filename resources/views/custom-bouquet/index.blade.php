@@ -524,7 +524,8 @@
                                         <span class="text-xs font-bold text-slate-500">Toplam Buket Tutarı:</span>
                                         <div class="text-right">
                                             <div class="text-2xl font-black text-rose-600" x-text="'₺' + totalPrice.toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })"></div>
-                                            <span class="text-[10px] text-emerald-700 font-bold">KDV Dahil • Ücretsiz Teslimat</span>
+                                            <span class="text-[10px] text-emerald-700 font-bold"
+                                                  x-text="totalPrice >= {{ \App\Services\RegionShippingService::maxActiveThreshold() ?: 2000 }} ? 'KDV Dahil • Ücretsiz Teslimat' : 'KDV Dahil'">KDV Dahil</span>
                                         </div>
                                     </div>
 

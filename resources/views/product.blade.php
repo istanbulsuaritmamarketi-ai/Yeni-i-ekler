@@ -90,6 +90,22 @@
         $defaultDeliverySlot = $resolvedSchedule['slot'];
         $hasSavedSchedule = !empty(session('flower_delivery.region_id')) && !empty($defaultDeliverySlot);
         $initialDeliveryError = $errors->first('delivery_time_slot') ?: ($errors->first('delivery_date') ?: '');
+
+        $activeRegionPricingMap = \App\Models\Region::where('is_active', true)
+            ->get(['id', 'delivery_fee', 'free_shipping_threshold'])
+            ->mapWithKeys(fn ($r) => [
+                (int) $r->id => [
+                    'fee' => (float) ($r->delivery_fee ?? 0),
+                    'threshold' => (float) ($r->free_shipping_threshold ?? 0),
+                ],
+            ])
+            ->all();
+        $productMaxFreeThreshold = \App\Services\RegionShippingService::maxActiveThreshold();
+        $productHasPaidRegions = \App\Services\RegionShippingService::hasAnyPaidActiveRegion();
+        $initialSelectedRegion = \App\Models\Region::resolveSelectedFromSession();
+        $initialIsDeliveryFree = $initialSelectedRegion
+            ? $initialSelectedRegion->isFreeForAmount($initialEffectivePrice)
+            : (! $productHasPaidRegions || ($productMaxFreeThreshold > 0 && $initialEffectivePrice >= $productMaxFreeThreshold));
     @endphp
 
     <!-- ÇİÇEK DETAY ANA ALANI -->
@@ -170,6 +186,17 @@
              regionSearchTimer: null,
              selectedRegionId: {{ session('flower_delivery.region_id') ? (int) session('flower_delivery.region_id') : 'null' }},
              selectedRegionLabel: '{{ addslashes(session('flower_delivery.recipient_district') ?? '') }}',
+             regionPricingMap: @js($activeRegionPricingMap),
+             maxFreeThreshold: {{ $productMaxFreeThreshold }},
+             hasPaidRegions: {{ $productHasPaidRegions ? 'true' : 'false' }},
+             get isDeliveryFree() {
+                 if (this.selectedRegionId && this.regionPricingMap && this.regionPricingMap[this.selectedRegionId]) {
+                     const cfg = this.regionPricingMap[this.selectedRegionId];
+                     if (Number(cfg.fee || 0) <= 0) return true;
+                     return Number(cfg.threshold || 0) > 0 && this.activePrice >= Number(cfg.threshold);
+                 }
+                 return !this.hasPaidRegions || (this.maxFreeThreshold > 0 && this.activePrice >= this.maxFreeThreshold);
+             },
              regionDropdown: false,
              regionError: false,
              selectedFullAddress: @js(session('flower_delivery.full_address') ?? ''),
@@ -581,7 +608,8 @@
                         <div class="text-left sm:text-right min-w-0">
                             <span class="inline-flex items-center gap-1 text-[10px] font-black px-2.5 py-1 rounded-full uppercase max-w-full {{ $product->same_day_delivery ? 'bg-emerald-700 text-white' : 'bg-rose-600 text-white' }}">
                                 <i class="fas fa-truck-fast text-[9px] shrink-0"></i>
-                                <span class="truncate">{{ $product->same_day_delivery ? 'Bugün / Yarın Ücretsiz' : 'Ücretsiz Teslimat' }}</span>
+                                <span class="truncate"
+                                      x-text="isDeliveryFree ? ({{ $product->same_day_delivery ? 'true' : 'false' }} ? 'Bugün / Yarın Ücretsiz' : 'Ücretsiz Teslimat') : ({{ $product->same_day_delivery ? 'true' : 'false' }} ? 'Aynı Gün Kurye' : 'Randevulu Kurye')">{{ $initialIsDeliveryFree ? ($product->same_day_delivery ? 'Bugün / Yarın Ücretsiz' : 'Ücretsiz Teslimat') : ($product->same_day_delivery ? 'Aynı Gün Kurye' : 'Randevulu Kurye') }}</span>
                             </span>
                             <span class="text-[11px] text-slate-500 block mt-1">
                                 {{ $product->same_day_delivery ? 'İstanbul İçi Aynı Gün Kurye' : 'Randevulu Çiçek Kuryesi' }}
@@ -885,7 +913,7 @@
                             <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-emerald-50/70 border border-emerald-200/75 text-[11px] font-bold">
                                 <span class="text-emerald-800 flex items-center gap-1.5">
                                     <i class="fas fa-bolt text-emerald-600"></i>
-                                    <span>{{ $product->same_day_delivery ? 'Bugün / Yarın Ücretsiz Teslimat' : 'Planlı Tarihte Ücretsiz Teslimat' }}</span>
+                                    <span x-text="isDeliveryFree ? ({{ $product->same_day_delivery ? 'true' : 'false' }} ? 'Bugün / Yarın Ücretsiz Teslimat' : 'Planlı Tarihte Ücretsiz Teslimat') : ({{ $product->same_day_delivery ? 'true' : 'false' }} ? 'Aynı Gün Hızlı Kurye Teslimatı' : 'Planlı Tarihte Özel Kurye')">{{ $initialIsDeliveryFree ? ($product->same_day_delivery ? 'Bugün / Yarın Ücretsiz Teslimat' : 'Planlı Tarihte Ücretsiz Teslimat') : ($product->same_day_delivery ? 'Aynı Gün Hızlı Kurye Teslimatı' : 'Planlı Tarihte Özel Kurye') }}</span>
                                 </span>
                                 <button type="button" @click="openInstallmentsTab()"
                                         class="text-rose-700 hover:underline font-black flex items-center gap-1 cursor-pointer">

@@ -220,9 +220,11 @@ Route::middleware('auth')->group(function () {
         Route::resource('gifts', GiftController::class);
 
         Route::patch('regions/{region}/toggle', [RegionController::class, 'toggle'])->name('regions.toggle');
+        Route::patch('regions/{region}/pricing', [RegionController::class, 'updatePricing'])->name('regions.updatePricing');
         Route::post('regions/toggle-city', [RegionController::class, 'toggleCity'])->name('regions.toggleCity');
         Route::post('regions/toggle-all', [RegionController::class, 'toggleAll'])->name('regions.toggleAll');
         Route::post('regions/express-settings', [RegionController::class, 'saveExpressSettings'])->name('regions.saveExpressSettings');
+        Route::post('regions/shipping-slogan', [RegionController::class, 'saveShippingSlogan'])->name('regions.saveShippingSlogan');
         Route::resource('regions', RegionController::class)->only(['index', 'store', 'update', 'destroy']);
         Route::get('brands/{brand}/products', [BrandController::class, 'manageProducts'])->name('brands.products');
         Route::post('brands/{brand}/products', [BrandController::class, 'syncProducts'])->name('brands.products.sync');
@@ -368,13 +370,13 @@ Route::middleware('auth')->group(function () {
 // Public Lead Capture Route (Şans Çarkı / Kampanya Talepleri)
 Route::post('/leads', [LeadController::class, 'store'])->name('leads.store');
 
-// 81 İl ve İlçe Lokasyon API
+// İstanbul Bölge & İlçe Lokasyon API
 Route::get('/api/locations', function () {
     return response()->json(
         \App\Models\Region::where('is_active', true)
             ->orderBy('city')
             ->orderBy('name')
-            ->get(['id', 'city', 'name'])
+            ->get(['id', 'city', 'name', 'free_shipping_threshold', 'delivery_fee'])
             ->groupBy('city')
     );
 })->name('api.locations');

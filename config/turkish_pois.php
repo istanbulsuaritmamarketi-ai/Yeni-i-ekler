@@ -94,6 +94,14 @@ return [
         ['label' => 'İkitelli OSB & Masko Mobilya Kenti', 'subtitle' => 'İkitelli OSB / Ziya Gökalp, Başakşehir / İstanbul', 'district' => 'Başakşehir - İkitelli OSB / Mall of İstanbul', 'city' => 'İstanbul', 'type' => 'İş Merkezi'],
         ['label' => 'Altınşehir, Güvercintepe & Şahintepe Mah.', 'subtitle' => 'Başakşehir / İstanbul (Avrupa)', 'district' => 'Başakşehir - Altınşehir / Güvercintepe / Şahintepe', 'city' => 'İstanbul', 'type' => 'Mahalle'],
         ['label' => 'Beylikdüzü Marmara Park & Adnan Kahveci', 'subtitle' => 'Beylikdüzü / İstanbul (Avrupa)', 'district' => 'Beylikdüzü', 'city' => 'İstanbul', 'type' => 'AVM'],
+        ['label' => 'Esenyurt Meydan & Cumhuriyet Mah.', 'subtitle' => 'Esenyurt / İstanbul (Merkez Ücretsiz Bölge)', 'district' => 'Esenyurt', 'city' => 'İstanbul', 'type' => 'Meydan / Merkez'],
+        ['label' => 'Küçükçekmece Merkez (Cennet, Halkalı, Atakent)', 'subtitle' => 'Küçükçekmece / İstanbul (Avrupa)', 'district' => 'Küçükçekmece (Merkez)', 'city' => 'İstanbul', 'type' => 'Semt'],
+        ['label' => 'Sefaköy (Kartaltepe, Kemalpaşa, Tevfikbey)', 'subtitle' => 'Sefaköy, Küçükçekmece / İstanbul (Avrupa)', 'district' => 'Küçükçekmece - Sefaköy', 'city' => 'İstanbul', 'type' => 'Semt'],
+        ['label' => 'Sefaköy ArmoniPark AVM & Metrobüs', 'subtitle' => 'Sefaköy, Küçükçekmece / İstanbul', 'district' => 'Küçükçekmece - Sefaköy', 'city' => 'İstanbul', 'type' => 'AVM'],
+        ['label' => 'Büyükçekmece Merkez & Atirus Çevresi', 'subtitle' => 'Büyükçekmece / İstanbul (Avrupa)', 'district' => 'Büyükçekmece (Merkez)', 'city' => 'İstanbul', 'type' => 'Semt'],
+        ['label' => 'Mimaroba Mah. & Çarşı', 'subtitle' => 'Mimaroba, Büyükçekmece / İstanbul (Avrupa)', 'district' => 'Büyükçekmece - Mimaroba', 'city' => 'İstanbul', 'type' => 'Semt'],
+        ['label' => 'Sinanoba Mah. & Sahil', 'subtitle' => 'Sinanoba, Büyükçekmece / İstanbul (Avrupa)', 'district' => 'Büyükçekmece - Sinanoba', 'city' => 'İstanbul', 'type' => 'Semt'],
+        ['label' => 'Kumburgaz, Celaliye & Kamiloba', 'subtitle' => 'Kumburgaz, Büyükçekmece / İstanbul (Avrupa)', 'district' => 'Büyükçekmece - Kumburgaz', 'city' => 'İstanbul', 'type' => 'Semt'],
 
         // DİĞER BÜYÜKŞEHİRLER (ANKARA, İZMİR, BURSA, ANTALYA)
         ['label' => 'Kızılay & Tunalı Hilmi', 'subtitle' => 'Çankaya / Ankara', 'district' => 'Çankaya', 'city' => 'Ankara', 'type' => 'Semt'],

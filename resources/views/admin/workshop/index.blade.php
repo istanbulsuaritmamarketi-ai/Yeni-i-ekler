@@ -628,13 +628,14 @@
                 incomingOrdersNotice: 0,
 
                 init() {
-                    // Sayfa açıldığında URL'de active_order parametresi varsa o modalı doğrudan aç
+                    // Sayfa açıldığında URL'de capture_order veya focus_order parametresi varsa o karta odaklan
                     const urlParams = new URLSearchParams(window.location.search);
-                    const directOrderId = urlParams.get('capture_order');
+                    const directOrderId = urlParams.get('focus_order') || urlParams.get('capture_order');
                     if (directOrderId) {
                         const card = document.getElementById('order-card-' + directOrderId);
                         if (card) {
-                            card.scrollIntoView({ behavior: 'smooth' });
+                            card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            card.classList.add('ring-2', 'ring-blue-500');
                         }
                     }
 
@@ -733,7 +734,12 @@
 
                         if (result.success) {
                             this.closeCaptureModal();
-                            window.location.reload();
+                            const url = new URL(window.location.href);
+                            if (result.kds_tab && '{{ $tab }}' !== 'all') {
+                                url.searchParams.set('tab', result.kds_tab === 'pending' ? 'preparing' : result.kds_tab);
+                            }
+                            url.searchParams.set('focus_order', String(this.activeOrderId));
+                            window.location.href = url.toString();
                         } else {
                             alert(result.message || 'Fotoğraf yüklenirken bir hata oluştu.');
                         }
@@ -763,10 +769,25 @@
                         const result = await response.json();
                         if (result.success) {
                             if (newStatus === 'Atölyede Hazırlanıyor' && previewImg && typeof previewImageModal === 'function') {
+                                const url = new URL(window.location.href);
+                                if (result.kds_tab && '{{ $tab }}' !== 'all') {
+                                    url.searchParams.set('tab', result.kds_tab === 'pending' ? 'preparing' : result.kds_tab);
+                                }
+                                url.searchParams.set('focus_order', String(orderId));
+                                window.__reloadAfterImagePreviewUrl = url.toString();
                                 window.__reloadAfterImagePreview = true;
                                 previewImageModal(previewImg, (previewTitle ? previewTitle + ' — ' : '') + 'Hazırlanmaya Başlandı');
                             } else {
-                                window.location.reload();
+                                const url = new URL(window.location.href);
+                                if (result.kds_tab && '{{ $tab }}' !== 'all') {
+                                    url.searchParams.set('tab', result.kds_tab === 'pending' ? 'preparing' : result.kds_tab);
+                                }
+                                if (result.kds_tab !== 'active') {
+                                    url.searchParams.set('focus_order', String(orderId));
+                                } else {
+                                    url.searchParams.delete('focus_order');
+                                }
+                                window.location.href = url.toString();
                             }
                         } else if (result.message) {
                             alert(result.message);
@@ -844,7 +865,13 @@
             document.getElementById('image-preview-modal').classList.add('hidden');
             if (window.__reloadAfterImagePreview) {
                 window.__reloadAfterImagePreview = false;
-                window.location.reload();
+                if (window.__reloadAfterImagePreviewUrl) {
+                    const target = window.__reloadAfterImagePreviewUrl;
+                    window.__reloadAfterImagePreviewUrl = null;
+                    window.location.href = target;
+                } else {
+                    window.location.reload();
+                }
             }
         }
     </script>
